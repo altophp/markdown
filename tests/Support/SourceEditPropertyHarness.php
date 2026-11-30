@@ -172,18 +172,27 @@ final class SourceEditPropertyHarness
         usort($ranges, static fn(SourceRange $left, SourceRange $right): int => $left->startOffset <=> $right->startOffset);
 
         $merged = [];
+        $current = null;
 
         foreach ($ranges as $range) {
-            $lastIndex = \count($merged) - 1;
-            $last = $lastIndex >= 0 ? $merged[$lastIndex] : null;
-
-            if (!$last instanceof SourceRange || $range->startOffset > $last->endOffset) {
-                $merged[] = $range;
+            if (null === $current) {
+                $current = $range;
 
                 continue;
             }
 
-            $merged[$lastIndex] = new SourceRange($last->startOffset, \max($last->endOffset, $range->endOffset));
+            if ($range->startOffset > $current->endOffset) {
+                $merged[] = $current;
+                $current = $range;
+
+                continue;
+            }
+
+            $current = new SourceRange($current->startOffset, \max($current->endOffset, $range->endOffset));
+        }
+
+        if (null !== $current) {
+            $merged[] = $current;
         }
 
         return $merged;
