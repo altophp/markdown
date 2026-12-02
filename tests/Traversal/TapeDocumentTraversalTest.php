@@ -132,6 +132,33 @@ final class TapeDocumentTraversalTest extends TestCase
         self::assertSame([9, 19], $visitor->ranges['paragraph']);
     }
 
+    public function testInlineEventsFollowTheTreeInDocumentOrder(): void
+    {
+        $source = "Du **gras *et italique*** puis [lien](/u).\n";
+        $visitor = new RecordingTraversalVisitor();
+
+        new TapeDocumentTraversal()->traverse(
+            Markdown::commonmark()->fromString($source)->model(),
+            $visitor,
+            new TraversalOptions(includeInlines: true),
+        );
+
+        self::assertSame([
+            'text:Du ',
+            'strong:**gras *et italique***',
+            'text:gras ',
+            'emphasis:*et italique*',
+            'text:et italique',
+            'text: puis ',
+            'link:[lien](/u)',
+            'text:lien',
+            'text:.',
+        ], array_map(
+            static fn(array $event): string => $event[0] . ':' . substr($source, $event[1], $event[2] - $event[1]),
+            $visitor->inlineRanges,
+        ));
+    }
+
     public function testTraversalRejectsAnotherDocumentModelImplementation(): void
     {
         $this->expectException(UnsupportedDocumentModelException::class);
@@ -161,6 +188,11 @@ final class RecordingTraversalVisitor implements TraversalVisitor
      */
     public array $ranges = [];
 
+    /**
+     * @var list<array{string, int, int}>
+     */
+    public array $inlineRanges = [];
+
     public function enterBlock(BlockEvent $event): void
     {
         $this->blockLog[] = 'enter:' . $event->kind->name . ':' . $event->depth;
@@ -175,5 +207,6 @@ final class RecordingTraversalVisitor implements TraversalVisitor
     public function inline(InlineEvent $event): void
     {
         $this->inlineLog[] = 'inline:' . $event->kind;
+        $this->inlineRanges[] = [$event->kind, $event->range->startOffset, $event->range->endOffset];
     }
 }
