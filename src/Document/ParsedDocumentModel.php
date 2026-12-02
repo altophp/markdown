@@ -1394,9 +1394,21 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
             return;
         }
 
-        $inlineTape = $this->inlineTape($blockOrdinal);
+        yield from $this->traversalInlineChildren($this->inlineTape($blockOrdinal), 0);
+    }
 
-        for ($inlineOrdinal = 1; $inlineOrdinal < $inlineTape->count(); ++$inlineOrdinal) {
+    /**
+     * Walks the inline tree depth first, parent before children. Delimiter
+     * rows the emphasis pass detached from the tree are not reachable, so they
+     * never surface as text.
+     *
+     * @return \Generator<array{int, string, SourceRange}>
+     */
+    private function traversalInlineChildren(ParseTape $inlineTape, int $parent): \Generator
+    {
+        $inlineOrdinal = $inlineTape->firstChildOrdinal($parent);
+
+        while (ParseTape::NONE !== $inlineOrdinal) {
             yield [
                 $inlineOrdinal,
                 $this->inlineKindName($inlineTape->kindId($inlineOrdinal)),
@@ -1405,6 +1417,8 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
                     $inlineTape->endOffset($inlineOrdinal),
                 ),
             ];
+            yield from $this->traversalInlineChildren($inlineTape, $inlineOrdinal);
+            $inlineOrdinal = $inlineTape->nextSiblingOrdinal($inlineOrdinal);
         }
     }
 

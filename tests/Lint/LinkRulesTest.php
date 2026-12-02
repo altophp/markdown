@@ -109,6 +109,30 @@ final class LinkRulesTest extends TestCase
         self::assertSame(0, Instrumentation::$imageHandles);
     }
 
+    public function testInlineRulesStillSeeNodesNestedInEmphasis(): void
+    {
+        $source = "**See https://example.com** and *![](/a.png)* or ***[x]()***.\n";
+        $report = Markdown::github()->fromString($source)->lint(
+            (new LintConfig())->withRule('no-bare-urls')->withRule('require-image-alt')->withRule('no-empty-links'),
+        );
+
+        self::assertSame(
+            [
+                'no-bare-urls:https://example.com',
+                'require-image-alt:![](/a.png)',
+                'no-empty-links:[x]()',
+            ],
+            array_map(
+                static fn(\Alto\Markdown\Lint\LintProblem $problem): string => $problem->ruleId . ':' . substr(
+                    $source,
+                    $problem->range->startOffset,
+                    $problem->range->endOffset - $problem->range->startOffset,
+                ),
+                $report->problems,
+            ),
+        );
+    }
+
     /**
      * @param list<\Alto\Markdown\Lint\LintProblem> $problems
      *

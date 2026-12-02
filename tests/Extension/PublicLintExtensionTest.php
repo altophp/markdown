@@ -233,6 +233,34 @@ final class PublicLintExtensionTest extends TestCase
         )->isClean());
     }
 
+    public function testInlineSnapshotsFollowTheTreeWithoutConsumedDelimiters(): void
+    {
+        $source = "Text **with *both***.\n";
+        $seen = [];
+        $rule = self::createStub(LintRule::class);
+        $rule->method('check')->willReturnCallback(static function (LintContext $context) use (&$seen, $source): array {
+            foreach ($context->inlines() as $inline) {
+                $seen[] = $inline->kind . ':' . substr($source, $inline->range->startOffset, $inline->range->endOffset - $inline->range->startOffset);
+            }
+
+            return [];
+        });
+        $document = Markdown::commonmark()
+            ->with(new InjectedLintExtension('inline-order', $rule, includeInlines: true))
+            ->fromString($source);
+
+        $document->lint((new LintConfig())->withRule('inline-order:rule'));
+
+        self::assertSame([
+            'text:Text ',
+            'strong:**with *both***',
+            'text:with ',
+            'emphasis:*both*',
+            'text:both',
+            'text:.',
+        ], $seen);
+    }
+
     public function testCustomRuleRejectsInvalidYieldedValues(): void
     {
         $rule = self::createStub(LintRule::class);
