@@ -22,7 +22,7 @@ use Alto\Markdown\Operation\SetCodeBlockLanguageOperation;
 final readonly class RequireCodeBlockLanguageOptions implements LintRuleOptions
 {
     public function __construct(
-        public ?string $defaultLanguage = 'text',
+        public ?string $defaultLanguage = null,
     ) {
         if (null !== $defaultLanguage) {
             SetCodeBlockLanguageOperation::validateLanguage($defaultLanguage);

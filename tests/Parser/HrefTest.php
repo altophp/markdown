@@ -35,4 +35,11 @@ final class HrefTest extends TestCase
         yield 'three bytes' => ['&#8364;', '€'];
         yield 'four bytes' => ['&#128512;', '😀'];
     }
+
+    public function testEscapedAmpersandNeverStartsAnEntity(): void
+    {
+        self::assertSame('/?a&amp;b', Href::resolve('/?a\\&amp;b'));
+        self::assertSame('/?a&b', Href::resolve('/?a&amp;b'));
+        self::assertSame('*\\', Href::resolve('\\*\\\\'));
+    }
 }

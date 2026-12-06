@@ -27,8 +27,28 @@ The result is:
 ```
 
 The formatter can normalize trailing spaces, ATX heading spacing, fence and
-list markers, GFM table delimiters, reference-definition spacing, structural
-blank lines, and the final newline.
+list markers, fence info spacing, GFM table delimiters, reference-definition
+spacing, structural blank lines, and the final newline. Each pass has a
+`MarkdownStyle` switch: `removeTrailingSpaces`, `normalizeHeadingSpacing`,
+`normalizeFenceInfoSpacing`, `normalizeTableDelimiters`,
+`normalizeReferenceDefinitionSpacing`, `normalizeBlankLines` and
+`finalNewline` turn a pass off when false.
+
+Top-level GFM tables have two styles. `MarkdownStyle::TABLE_COMPACT`, the
+default, rewrites only the delimiter row (`| --- | :---: |`). With
+`tableStyle: MarkdownStyle::TABLE_ALIGNED`, every row gets outer pipes and
+cells padded to the width of their column, following the column alignment:
+
+```markdown
+| Name   | Score |
+| :----- | ----: |
+| Élodie |     7 |
+```
+
+Widths count East Asian wide characters as two columns and combining marks
+as none, without mbstring. A row with more cells than the header leaves its
+table unchanged. Set `normalizeTableDelimiters: false` to keep tables as
+written.
 
 Ambiguous changes are skipped. This includes list boundaries that could merge,
 nested table delimiters without a safe source prefix, and multiline reference

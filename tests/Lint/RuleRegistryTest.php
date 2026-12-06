@@ -15,7 +15,9 @@ namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Exception\UnknownLintRuleException;
+use Alto\Markdown\Lint\Link\FilesystemLinkTargetResolver;
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Linter;
 use Alto\Markdown\Lint\LintRuleCategory;
 use Alto\Markdown\Lint\LintRuleMetadata;
 use Alto\Markdown\Lint\LintRuleOptions;
@@ -37,7 +39,9 @@ final class RuleRegistryTest extends TestCase
         'require-image-alt',
         'no-empty-links',
         'no-bare-urls',
+        'no-undefined-references',
         'no-dead-reference-definitions',
+        'no-duplicate-reference-definitions',
         'require-code-block-language',
         'code-fence-info-spacing',
         'prefer-fenced-code-blocks',
@@ -46,18 +50,47 @@ final class RuleRegistryTest extends TestCase
         'no-trailing-spaces',
         'final-newline',
         'no-dead-anchor',
+        'no-dead-relative-links',
+        'no-missing-images',
+        'no-dead-cross-file-anchors',
     ];
 
     private const array RECOMMENDED_IDS = [
         'single-h1',
         'no-skipped-heading-levels',
-        'require-title',
-        'no-duplicate-headings',
+        'require-image-alt',
+        'no-empty-links',
+        'no-dead-reference-definitions',
+        'no-duplicate-reference-definitions',
+        'require-closed-code-fence',
+        'consistent-table-columns',
+        'no-trailing-spaces',
+        'final-newline',
         'no-dead-anchor',
+        'no-dead-relative-links',
+        'no-missing-images',
+        'no-dead-cross-file-anchors',
+    ];
+
+    /**
+     * Errors break the rendered output or navigation; the rest is style.
+     */
+    private const array ERROR_IDS = [
+        'require-image-alt',
+        'no-empty-links',
+        'no-undefined-references',
+        'require-closed-code-fence',
+        'consistent-table-columns',
+        'no-dead-anchor',
+        'no-dead-relative-links',
+        'no-missing-images',
+        'no-dead-cross-file-anchors',
     ];
 
     private const array FIXABLE_IDS = [
         'no-bare-urls',
+        'no-dead-reference-definitions',
+        'no-duplicate-reference-definitions',
         'require-code-block-language',
         'code-fence-info-spacing',
         'prefer-fenced-code-blocks',
@@ -72,12 +105,16 @@ final class RuleRegistryTest extends TestCase
 
         self::assertSame(self::EXPECTED_IDS, $registry->ids());
         self::assertSame(self::EXPECTED_IDS, array_column($metadata, 'id'));
-        self::assertCount(16, array_unique(array_column($metadata, 'id')));
+        self::assertCount(\count(self::EXPECTED_IDS), array_unique(array_column($metadata, 'id')));
 
         foreach ($metadata as $rule) {
             self::assertNotSame('', $rule->summary);
             self::assertInstanceOf(LintRuleCategory::class, $rule->category);
-            self::assertSame(LintSeverity::Error, $rule->defaultSeverity);
+            self::assertSame(
+                \in_array($rule->id, self::ERROR_IDS, true) ? LintSeverity::Error : LintSeverity::Warning,
+                $rule->defaultSeverity,
+                $rule->id,
+            );
             self::assertSame($rule->id, $registry->create($rule->id)?->id());
             self::assertEquals($rule, $registry->metadataFor($rule->id));
         }
@@ -243,22 +280,36 @@ final class RuleRegistryTest extends TestCase
             self::assertSame(0, Instrumentation::$traversals);
         }
     }
+
     public function testEveryRuleDocumentsItselfWithAnExampleThatTheRuleChecks(): void
     {
         $registry = new RuleRegistry();
+        // The examples of the rules that check other files link to these
+        $root = sys_get_temp_dir() . '/alto-markdown-examples-' . bin2hex(random_bytes(6));
+        @mkdir($root . '/docs', 0o777, true);
+        @mkdir($root . '/assets', 0o777, true);
+        file_put_contents($root . '/docs/guide.md', "# Guide\n\n## Install\n");
+        file_put_contents($root . '/assets/logo.png', 'png');
+        $context = new FilesystemLinkTargetResolver($root)->context($root . '/README.md');
 
         foreach ($registry->metadata() as $rule) {
             self::assertNotSame('', $rule->description, $rule->id);
             self::assertNotSame($rule->summary, $rule->description, $rule->id);
             self::assertNotNull($rule->example, $rule->id);
 
-            $config = LintConfig::none()->withRule($rule->id);
-            $invalid = Markdown::gfm()->fromString($rule->example->invalid)->lint($config);
-            $valid = Markdown::gfm()->fromString($rule->example->valid)->lint($config);
+            $linter = new Linter(LintConfig::none()->withRule($rule->id));
+            $invalid = $linter->lint(Markdown::gfm()->fromString($rule->example->invalid), $rule->crossFile ? $context : null);
+            $valid = $linter->lint(Markdown::gfm()->fromString($rule->example->valid), $rule->crossFile ? $context : null);
 
             self::assertGreaterThan(0, \count($invalid), $rule->id . ' must report its invalid example.');
             self::assertCount(0, $valid, $rule->id . ' must accept its valid example.');
         }
+
+        unlink($root . '/docs/guide.md');
+        unlink($root . '/assets/logo.png');
+        rmdir($root . '/docs');
+        rmdir($root . '/assets');
+        rmdir($root);
     }
 
     public function testOptionSchemaIsReadFromTheOptionsClass(): void
@@ -271,7 +322,7 @@ final class RuleRegistryTest extends TestCase
         self::assertSame('default-language', $option->name);
         self::assertSame('defaultLanguage', $option->parameter);
         self::assertSame('?string', $option->type);
-        self::assertSame('text', $option->default);
+        self::assertNull($option->default);
         self::assertNotSame('', $option->description);
         self::assertSame([], new RuleRegistry()->metadataFor('final-newline')?->options);
     }

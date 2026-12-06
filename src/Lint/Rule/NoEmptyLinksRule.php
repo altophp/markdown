@@ -43,13 +43,16 @@ final class NoEmptyLinksRule implements InlineRule
 
         [$destination] = $event->model->inlinePayloadParts($event->blockId->ordinal, $event->id->inlineOrdinal);
 
-        if ('' !== $destination) {
+        $image = 'image' === $event->kind;
+
+        // "#" alone points at the current page, like an empty destination.
+        if ('' !== $destination && ($image || '#' !== $destination)) {
             return;
         }
 
         yield new LintProblem(
             $this->id(),
-            'Link destination must not be empty.',
+            $image ? 'Image source must not be empty.' : 'Link destination must not be empty.',
             $event->range,
             severity: $context->config->severityFor($this->id()),
         );

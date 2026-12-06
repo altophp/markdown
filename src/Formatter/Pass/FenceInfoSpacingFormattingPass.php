@@ -35,6 +35,10 @@ final class FenceInfoSpacingFormattingPass implements FormattingPass
 
     public function format(DocumentModel $model, MarkdownStyle $style): FormatResult
     {
+        if (!$style->normalizeFenceInfoSpacing) {
+            return new FormatResult();
+        }
+
         $factory = new FenceInfoSpacingOperationFactory();
         $operations = [];
 

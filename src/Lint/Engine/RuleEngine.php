@@ -22,6 +22,7 @@ use Alto\Markdown\Lint\BlockRule;
 use Alto\Markdown\Lint\ConfiguredLintRule;
 use Alto\Markdown\Lint\DocumentRule;
 use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\Link\LinkContext;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintReport;
@@ -51,7 +52,7 @@ final readonly class RuleEngine
         private iterable $customRules = [],
     ) {}
 
-    public function run(DocumentModel $model, LintConfig $config): LintReport
+    public function run(DocumentModel $model, LintConfig $config, ?LinkContext $links = null): LintReport
     {
         $documentRules = [];
         $blockRules = [];
@@ -77,7 +78,7 @@ final readonly class RuleEngine
             }
         }
 
-        $context = new RuleContext($this->traversal, $config);
+        $context = new RuleContext($this->traversal, $config, $links);
         $problems = [];
 
         foreach ($documentRules as $rule) {

@@ -35,6 +35,10 @@ final class NoTrailingSpacesFormattingPass implements FormattingPass
 
     public function format(DocumentModel $model, MarkdownStyle $style): FormatResult
     {
+        if (!$style->removeTrailingSpaces) {
+            return new FormatResult();
+        }
+
         return new FormatResult(new TrailingSpaceOperationFactory()->create(
             $model,
             BlockEventCollector::collect($model),

@@ -21,8 +21,6 @@ use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
 use Alto\Markdown\Lint\Options\RequireTitleOptions;
 use Alto\Markdown\Lint\RuleContext;
-use Alto\Markdown\Node\FrontMatter;
-use Alto\Markdown\Node\NodeHandle;
 use Alto\Markdown\Parser\ParseTape;
 use Alto\Markdown\Source\SourceRange;
 
@@ -59,7 +57,7 @@ final readonly class RequireTitleRule implements DocumentRule, ConfigurableRule
         // still the first block: the one after it, unless the front matter
         // declares the title itself.
         if (ParseTape::NONE !== $first && $first === $model->frontMatterOrdinal()) {
-            if ($this->frontMatterDeclaresTitle($model->node($model->currentNodeId($first)))) {
+            if (FrontMatterTitle::isDeclared($model, $this->options->frontMatterTitle, $this->options->frontMatterDecoder)) {
                 return;
             }
 
@@ -72,6 +70,7 @@ final readonly class RequireTitleRule implements DocumentRule, ConfigurableRule
             if (
                 ('atx-heading' === $model->nodeKind($id)->name || 'setext-heading' === $model->nodeKind($id)->name)
                 && 1 === $model->headingLevel($first)
+                && '' !== trim($model->plainText($first))
             ) {
                 return;
             }
@@ -87,46 +86,5 @@ final readonly class RequireTitleRule implements DocumentRule, ConfigurableRule
             $range,
             severity: $context->config->severityFor($this->id()),
         );
-    }
-
-    private function frontMatterDeclaresTitle(NodeHandle $node): bool
-    {
-        $key = $this->options->frontMatterTitle;
-
-        if (null === $key || !$node instanceof FrontMatter) {
-            return false;
-        }
-
-        $decoder = $this->options->frontMatterDecoder;
-
-        if (null !== $decoder) {
-            try {
-                $data = $node->decode($decoder);
-            } catch (\Exception) {
-                $data = null;
-            }
-
-            if (\is_array($data)) {
-                $value = $data[$key] ?? null;
-
-                return \is_string($value) ? '' !== trim($value) : null !== $value && false !== $value;
-            }
-
-            if (null !== $data) {
-                return false;
-            }
-        }
-
-        $separator = '+++' === $node->fence() ? '=' : ':';
-        $quoted = preg_quote($key, '/');
-        $pattern = '/^(?:' . $quoted . '|"' . $quoted . '"|\'' . $quoted . '\')[ \t]*' . $separator . '(?:[ \t]+(.*))?$/m';
-
-        if (1 !== preg_match($pattern, $node->content(), $match)) {
-            return false;
-        }
-
-        $value = trim((string) preg_replace('/(?:^|[ \t])#.*$/', '', $match[1] ?? ''));
-
-        return !\in_array($value, ['', '""', "\'\'", '~', 'null', 'Null', 'NULL'], true);
     }
 }

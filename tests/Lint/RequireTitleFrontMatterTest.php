@@ -17,6 +17,7 @@ use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Extension\FrontMatter\CallbackFrontMatterDecoder;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Lint\Options\RequireTitleOptions;
+use Alto\Markdown\Lint\Rule\FrontMatterTitle;
 use Alto\Markdown\Lint\Rule\RequireTitleRule;
 use Alto\Markdown\Lint\RuleRegistry;
 use Alto\Markdown\Markdown;
@@ -27,6 +28,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(RequireTitleRule::class)]
 #[CoversClass(RequireTitleOptions::class)]
+#[CoversClass(FrontMatterTitle::class)]
 final class RequireTitleFrontMatterTest extends TestCase
 {
     /**
@@ -36,7 +38,7 @@ final class RequireTitleFrontMatterTest extends TestCase
     public function testRecommendedRulesAcceptFrontMatterThenTitleUnderGfm(): void
     {
         $report = Markdown::gfm()
-            ->fromString("---\ntitle: Hello\ntags: [a, b]\n---\n\n# Title\n")
+            ->fromString("---\ndescription: Hello\ntags: [a, b]\n---\n\n# Title\n")
             ->lint(LintConfig::recommended());
 
         self::assertTrue($report->isClean());

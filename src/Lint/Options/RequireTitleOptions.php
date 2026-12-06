@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Lint\Options;
 
-use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Extension\FrontMatter\FrontMatterDecoder;
 use Alto\Markdown\Lint\LintRuleOptions;
+use Alto\Markdown\Lint\Rule\FrontMatterTitle;
 
 /**
  * Options of the require-title rule.
@@ -41,8 +41,6 @@ final readonly class RequireTitleOptions implements LintRuleOptions
         public ?string $frontMatterTitle = 'title',
         public ?FrontMatterDecoder $frontMatterDecoder = null,
     ) {
-        if (null !== $frontMatterTitle && 1 !== preg_match('/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/', $frontMatterTitle)) {
-            throw new InvalidMarkdownArgumentException(\sprintf('Front matter title key "%s" must contain only letters, digits, "_", "." and "-".', $frontMatterTitle));
-        }
+        FrontMatterTitle::assertKey($frontMatterTitle);
     }
 }

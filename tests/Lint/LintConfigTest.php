@@ -44,18 +44,18 @@ final class LintConfigTest extends TestCase
      */
     public function testEnablingARuleKeepsThePreset(): void
     {
-        $config = LintConfig::recommended()->withRule('no-trailing-spaces', LintSeverity::Warning);
+        $config = LintConfig::recommended()->withRule('no-bare-urls', LintSeverity::Error);
 
-        self::assertSame([...new RuleRegistry()->recommendedIds(), 'no-trailing-spaces'], $config->enabledRules);
-        self::assertSame(LintSeverity::Warning, $config->severityFor('no-trailing-spaces'));
+        self::assertSame([...new RuleRegistry()->recommendedIds(), 'no-bare-urls'], $config->enabledRules);
+        self::assertSame(LintSeverity::Error, $config->severityFor('no-bare-urls'));
 
-        $report = Markdown::gfm()->fromString("# A\n\n# B \n")->lint($config);
+        $report = Markdown::gfm()->fromString("# A\n\n# B https://example.com\n")->lint($config);
 
-        self::assertSame(['single-h1', 'no-trailing-spaces'], array_map(
+        self::assertSame(['single-h1', 'no-bare-urls'], array_map(
             static fn($problem): string => $problem->ruleId,
             $report->problems,
         ));
-        self::assertSame(LintSeverity::Warning, $report->problems[1]->severity);
+        self::assertSame(LintSeverity::Error, $report->problems[1]->severity);
     }
 
     public function testEnableSetsSeverityAndOptionsAndKeepsThemWhenOmitted(): void
@@ -82,7 +82,7 @@ final class LintConfigTest extends TestCase
     public function testLastChangeWins(): void
     {
         $config = LintConfig::recommended()
-            ->withRule('single-h1', LintSeverity::Warning)
+            ->withRule('single-h1', LintSeverity::Error)
             ->withoutRule('single-h1');
 
         self::assertFalse($config->isEnabled('single-h1'));
@@ -91,7 +91,7 @@ final class LintConfigTest extends TestCase
         $config = $config->withRule('single-h1');
 
         self::assertTrue($config->isEnabled('single-h1'));
-        self::assertSame(LintSeverity::Error, $config->severityFor('single-h1'));
+        self::assertSame(LintSeverity::Warning, $config->severityFor('single-h1'));
     }
 
     public function testSeverityAndOptionsOnADisabledRuleApplyOnceEnabled(): void
@@ -122,10 +122,14 @@ final class LintConfigTest extends TestCase
     {
         $config = LintConfig::recommended();
 
-        self::assertSame(LintSeverity::Error, $config->severityFor('single-h1'));
+        self::assertSame(LintSeverity::Warning, $config->severityFor('single-h1'));
+        self::assertSame(LintSeverity::Error, $config->severityFor('no-dead-anchor'));
         self::assertSame(LintSeverity::Error, $config->severityFor('example:custom'));
         self::assertSame(
-            array_fill_keys(new RuleRegistry()->recommendedIds(), LintSeverity::Error),
+            array_map(
+                static fn(string $id): LintSeverity => new RuleRegistry()->metadataFor($id)->defaultSeverity ?? LintSeverity::Error,
+                array_combine(new RuleRegistry()->recommendedIds(), new RuleRegistry()->recommendedIds()),
+            ),
             $config->enabledSeverities(),
         );
     }

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Tests\Formatter;
 
+use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Operation\DisjointPatchLowerer;
@@ -230,6 +231,36 @@ final class FormatterBlockPassTest extends TestCase
         )['bytes']);
     }
 
+    public function testAlignedTablesPadEveryRow(): void
+    {
+        $source = "Name | Score | Note\r\n:--|--:|:-:\r\n  Élodie | 7 | `a\\|b`\r\n漢字 | 12\r\n";
+        $expected = "| Name   | Score |  Note  |\r\n| :----- | ----: | :----: |\r\n| Élodie |     7 | `a\\|b` |\r\n| 漢字   |    12 |\r\n";
+        $style = new MarkdownStyle(tableStyle: MarkdownStyle::TABLE_ALIGNED);
+
+        $first = $this->format($source, $style);
+        $second = $this->format($first['bytes'], $style);
+
+        self::assertSame($expected, $first['bytes']);
+        self::assertSame($first['bytes'], $second['bytes']);
+        self::assertSame([], $second['operations']);
+        $this->assertSemanticsPreserved($source, $first['bytes']);
+    }
+
+    public function testAlignedTablesKeepATableWithExtraCells(): void
+    {
+        $source = "| A | B |\n|---|---|\n| x | y | z |\n";
+
+        self::assertSame($source, $this->format($source, new MarkdownStyle(tableStyle: MarkdownStyle::TABLE_ALIGNED))['bytes']);
+    }
+
+    public function testInvalidTableStyle(): void
+    {
+        $this->expectException(InvalidMarkdownArgumentException::class);
+        $this->expectExceptionMessage('Invalid table style "wide" (expected compact or aligned).');
+
+        new MarkdownStyle(tableStyle: 'wide');
+    }
+
     public function testReferenceDefinitionSpacingIsSemanticAndIdempotent(): void
     {
         $source = "[foo]:\t\t<https://example.com> \"Title\"\r\n[bar]:/path\r\n\r\n[foo] [bar]\r\n";
@@ -257,6 +288,17 @@ final class FormatterBlockPassTest extends TestCase
         self::assertSame($singleLine, $this->format(
             $singleLine,
             new MarkdownStyle(normalizeReferenceDefinitionSpacing: false),
+        )['bytes']);
+    }
+
+    public function testTrailingSpacesAndFenceInfoSpacingCanBeDisabled(): void
+    {
+        $source = "# T\n\nText   \n\n```  php\necho 1;\n```\n";
+
+        self::assertSame("# T\n\nText\n\n```php\necho 1;\n```\n", $this->format($source)['bytes']);
+        self::assertSame($source, $this->format(
+            $source,
+            new MarkdownStyle(removeTrailingSpaces: false, normalizeFenceInfoSpacing: false),
         )['bytes']);
     }
 

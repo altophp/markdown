@@ -16,8 +16,11 @@ namespace Alto\Markdown\Lint\Rule;
 use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Lint\AfterTraversalRule;
 use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\ConfigurableRule;
 use Alto\Markdown\Lint\InlineRule;
 use Alto\Markdown\Lint\LintProblem;
+use Alto\Markdown\Lint\LintRuleOptions;
+use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Operation\TrailingSpaceOperationFactory;
 use Alto\Markdown\Traversal\BlockEvent;
@@ -28,7 +31,7 @@ use Alto\Markdown\Traversal\InlineEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class NoTrailingSpacesRule implements AfterTraversalRule, BlockRule, InlineRule
+final class NoTrailingSpacesRule implements AfterTraversalRule, BlockRule, ConfigurableRule, InlineRule
 {
     /**
      * @var list<BlockEvent>
@@ -39,6 +42,15 @@ final class NoTrailingSpacesRule implements AfterTraversalRule, BlockRule, Inlin
      * @var list<InlineEvent>
      */
     private array $inlineEvents = [];
+
+    public function __construct(
+        private readonly NoTrailingSpacesOptions $options = new NoTrailingSpacesOptions(),
+    ) {}
+
+    public static function fromOptions(?LintRuleOptions $options): self
+    {
+        return new self($options instanceof NoTrailingSpacesOptions ? $options : new NoTrailingSpacesOptions());
+    }
 
     public function id(): string
     {
@@ -68,12 +80,19 @@ final class NoTrailingSpacesRule implements AfterTraversalRule, BlockRule, Inlin
         $this->events = [];
         $this->inlineEvents = [];
 
-        foreach (new TrailingSpaceOperationFactory()->create($model, $events, $inlineEvents, 'remove trailing spaces') as $operation) {
+        $spaces = $this->options->hardBreakSpaces;
+        $findings = new TrailingSpaceOperationFactory()->findings($model, $events, $inlineEvents, 'remove trailing spaces', $spaces);
+
+        foreach ($findings as [$operation, $hardBreak]) {
             $patch = $operation->toPatch($model);
 
             yield new LintProblem(
                 $this->id(),
-                'Line must not contain trailing spaces.',
+                match (true) {
+                    !$hardBreak => 'Line must not contain trailing spaces.',
+                    0 === $spaces => 'Hard break must be a backslash, not trailing spaces.',
+                    default => \sprintf('Hard break must be exactly %d trailing spaces.', $spaces),
+                },
                 $patch->range,
                 $operation,
                 severity: $context->config->severityFor($this->id()),

@@ -20,6 +20,20 @@ use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
  */
 final readonly class MarkdownStyle
 {
+    /**
+     * Delimiter rows rewritten as "| --- | :---: |", other rows kept.
+     */
+    public const string TABLE_COMPACT = 'compact';
+
+    /**
+     * Every row rewritten with outer pipes and cells padded to the column width.
+     */
+    public const string TABLE_ALIGNED = 'aligned';
+
+    /**
+     * @param bool   $normalizeTableDelimiters whether top-level tables are rewritten at all
+     * @param string $tableStyle               how they are rewritten: TABLE_COMPACT or TABLE_ALIGNED
+     */
     public function __construct(
         public string $bulletMarker = '-',
         public string $fenceMarker = '`',
@@ -29,6 +43,9 @@ final readonly class MarkdownStyle
         public string $orderedListDelimiter = '.',
         public bool $normalizeTableDelimiters = true,
         public bool $normalizeReferenceDefinitionSpacing = true,
+        public string $tableStyle = self::TABLE_COMPACT,
+        public bool $removeTrailingSpaces = true,
+        public bool $normalizeFenceInfoSpacing = true,
     ) {
         if (!\in_array($this->bulletMarker, ['-', '*', '+'], true)) {
             throw new InvalidMarkdownArgumentException(\sprintf('Invalid bullet marker "%s" (expected -, *, or +).', $this->bulletMarker));
@@ -40,6 +57,10 @@ final readonly class MarkdownStyle
 
         if (!\in_array($this->orderedListDelimiter, ['.', ')'], true)) {
             throw new InvalidMarkdownArgumentException(\sprintf('Invalid ordered-list delimiter "%s" (expected . or )).', $this->orderedListDelimiter));
+        }
+
+        if (!\in_array($this->tableStyle, [self::TABLE_COMPACT, self::TABLE_ALIGNED], true)) {
+            throw new InvalidMarkdownArgumentException(\sprintf('Invalid table style "%s" (expected compact or aligned).', $this->tableStyle));
         }
     }
 

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Markdown;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +49,7 @@ final class FixInteractionTest extends TestCase
             ->fix((new LintConfig())
             ->withRule('no-bare-urls')
             ->withRule('no-trailing-spaces')
-            ->withRule('require-code-block-language'));
+            ->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text')));
 
         $firstDiff = $file->diff()->toUnifiedString();
         $secondDiff = $file->diff()->toUnifiedString();
@@ -61,7 +62,7 @@ final class FixInteractionTest extends TestCase
         self::assertSame("Visit <https://example.com>\n```text\necho hi\n```\n", file_get_contents($path));
         self::assertTrue($file->model()->journal()->isEmpty());
         self::assertTrue($file->diff()->isEmpty());
-        self::assertTrue($reparsed->lint((new LintConfig())->withRule('no-bare-urls')->withRule('no-trailing-spaces')->withRule('require-code-block-language'))->isClean());
+        self::assertTrue($reparsed->lint((new LintConfig())->withRule('no-bare-urls')->withRule('no-trailing-spaces')->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text')))->isClean());
     }
 
     #[DataProvider('fixRulePairs')]
@@ -77,7 +78,7 @@ final class FixInteractionTest extends TestCase
 
         $path = $this->writeTempFile($forward);
         $file = Markdown::github()->open($path);
-        $config = (new LintConfig())->withRule($firstRule)->withRule($secondRule);
+        $config = (new LintConfig())->withRule($firstRule)->withRule($secondRule)->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text'));
 
         self::assertTrue($file->lint($config)->isClean());
 
@@ -125,7 +126,7 @@ final class FixInteractionTest extends TestCase
     {
         $path = $this->writeTempFile($source);
         $file = Markdown::github()->open($path);
-        $file->fix((new LintConfig())->withRule($firstRule)->withRule($secondRule));
+        $file->fix((new LintConfig())->withRule($firstRule)->withRule($secondRule)->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text')));
         $file->save();
 
         return (string) file_get_contents($path);

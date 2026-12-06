@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Options\NoDuplicateHeadingsOptions;
 use Alto\Markdown\Markdown;
 use PHPUnit\Framework\TestCase;
 
@@ -80,6 +81,47 @@ final class HeadingRulesTest extends TestCase
         self::assertStringContainsString('Duplicate heading "install"', $report->problems[0]->message);
     }
 
+    public function testNoDuplicateHeadingsSiblingsOnly(): void
+    {
+        $markdown = <<<'MD'
+            # Changelog
+
+            ## 1.1.0
+
+            ### Fixed
+
+            ### Added
+
+            ## 1.0.0
+
+            ### Fixed
+
+            #### Notes
+
+            ### fixed
+
+            Release
+            -------
+
+            ## 1.1.0
+            MD;
+        $config = (new LintConfig())->withRule('no-duplicate-headings', options: new NoDuplicateHeadingsOptions(siblingsOnly: true));
+        $report = Markdown::github()->fromString($markdown)->lint($config);
+
+        // "fixed" repeats a sibling under 1.0.0; "Release" is a setext level 2
+        // heading, so the last "1.1.0" is a sibling of the first one
+        self::assertSame(
+            ['Duplicate heading "fixed".', 'Duplicate heading "1.1.0".'],
+            array_map(static fn($problem): string => $problem->message, $report->problems),
+        );
+
+        $everywhere = Markdown::github()->fromString($markdown)->lint((new LintConfig())->withRule('no-duplicate-headings'));
+        self::assertSame(
+            ['Duplicate heading "Fixed".', 'Duplicate heading "fixed".', 'Duplicate heading "1.1.0".'],
+            array_map(static fn($problem): string => $problem->message, $everywhere->problems),
+        );
+    }
+
     public function testRecommendedIncludesHeadingRules(): void
     {
         $report = Markdown::github()->fromString(<<<'MD'
@@ -90,10 +132,10 @@ final class HeadingRulesTest extends TestCase
             ### Too deep
 
             # Second
+
             MD)->lint(LintConfig::recommended());
 
         self::assertSame([
-            'require-title',
             'no-skipped-heading-levels',
             'single-h1',
         ], self::ruleIds($report->problems));

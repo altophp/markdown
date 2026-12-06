@@ -16,18 +16,32 @@ namespace Alto\Markdown\Lint;
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Exception\UnknownLintRuleException;
 use Alto\Markdown\Extension\Lint\LintRuleDefinition;
+use Alto\Markdown\Lint\Options\NoDeadAnchorOptions;
+use Alto\Markdown\Lint\Options\NoDeadCrossFileAnchorsOptions;
+use Alto\Markdown\Lint\Options\NoDeadReferenceDefinitionsOptions;
+use Alto\Markdown\Lint\Options\NoDeadRelativeLinksOptions;
+use Alto\Markdown\Lint\Options\NoDuplicateHeadingsOptions;
+use Alto\Markdown\Lint\Options\NoMissingImagesOptions;
+use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
+use Alto\Markdown\Lint\Options\NoUndefinedReferencesOptions;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Lint\Options\RequireTitleOptions;
+use Alto\Markdown\Lint\Options\SingleH1Options;
 use Alto\Markdown\Lint\Rule\CodeFenceInfoSpacingRule;
 use Alto\Markdown\Lint\Rule\ConsistentTableColumnsRule;
 use Alto\Markdown\Lint\Rule\FinalNewlineRule;
 use Alto\Markdown\Lint\Rule\NoBareUrlsRule;
 use Alto\Markdown\Lint\Rule\NoDeadAnchorRule;
+use Alto\Markdown\Lint\Rule\NoDeadCrossFileAnchorsRule;
 use Alto\Markdown\Lint\Rule\NoDeadReferenceDefinitionsRule;
+use Alto\Markdown\Lint\Rule\NoDeadRelativeLinksRule;
 use Alto\Markdown\Lint\Rule\NoDuplicateHeadingsRule;
+use Alto\Markdown\Lint\Rule\NoDuplicateReferenceDefinitionsRule;
 use Alto\Markdown\Lint\Rule\NoEmptyLinksRule;
+use Alto\Markdown\Lint\Rule\NoMissingImagesRule;
 use Alto\Markdown\Lint\Rule\NoSkippedHeadingLevelsRule;
 use Alto\Markdown\Lint\Rule\NoTrailingSpacesRule;
+use Alto\Markdown\Lint\Rule\NoUndefinedReferencesRule;
 use Alto\Markdown\Lint\Rule\PreferFencedCodeBlocksRule;
 use Alto\Markdown\Lint\Rule\RequireClosedCodeFenceRule;
 use Alto\Markdown\Lint\Rule\RequireCodeBlockLanguageRule;
@@ -51,7 +65,8 @@ final class RuleRegistry
      *     optionsClass: class-string<LintRuleOptions>|null,
      *     description: string,
      *     options: array<string, string>,
-     *     example: array{invalid: string, valid: string}
+     *     example: array{invalid: string, valid: string},
+     *     crossFile?: bool
      * }>
      */
     private const array RULES = [
@@ -59,12 +74,15 @@ final class RuleRegistry
             'class' => SingleH1Rule::class,
             'summary' => 'Allow only one top-level heading.',
             'category' => LintRuleCategory::Structure,
-            'defaultSeverity' => LintSeverity::Error,
+            'defaultSeverity' => LintSeverity::Warning,
             'recommended' => true,
             'fixable' => false,
-            'optionsClass' => null,
-            'description' => 'A document has one title. A second top-level heading usually means a section was written at the wrong level.',
-            'options' => [],
+            'optionsClass' => SingleH1Options::class,
+            'description' => 'A document has one title. A second top-level heading usually means a section was written at the wrong level. A non-empty front matter title (the front-matter-title key) is the title, so any level 1 heading after it is reported. An empty heading is not a title.',
+            'options' => [
+                'frontMatterTitle' => 'Front matter key that counts as the level 1 heading. Null counts headings only.',
+                'frontMatterDecoder' => 'Decoder that reads the front matter instead of the built-in line scan. PHP only.',
+            ],
             'example' => [
                 'invalid' => "# Guide\n\n# Usage\n",
                 'valid' => "# Guide\n\n## Usage\n",
@@ -74,7 +92,7 @@ final class RuleRegistry
             'class' => NoSkippedHeadingLevelsRule::class,
             'summary' => 'Require heading levels to increase one level at a time.',
             'category' => LintRuleCategory::Structure,
-            'defaultSeverity' => LintSeverity::Error,
+            'defaultSeverity' => LintSeverity::Warning,
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => null,
@@ -89,8 +107,8 @@ final class RuleRegistry
             'class' => RequireTitleRule::class,
             'summary' => 'Require the document to start with a top-level heading.',
             'category' => LintRuleCategory::Structure,
-            'defaultSeverity' => LintSeverity::Error,
-            'recommended' => true,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
             'fixable' => false,
             'optionsClass' => RequireTitleOptions::class,
             'description' => 'The first block of the document must be a level 1 heading. Front matter is skipped, and a non-empty front matter title (the front-matter-title key) counts as the title.',
@@ -107,12 +125,14 @@ final class RuleRegistry
             'class' => NoDuplicateHeadingsRule::class,
             'summary' => 'Disallow headings with duplicate text.',
             'category' => LintRuleCategory::Structure,
-            'defaultSeverity' => LintSeverity::Error,
-            'recommended' => true,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
             'fixable' => false,
-            'optionsClass' => null,
-            'description' => 'Two headings with the same text produce suffixed anchors (#usage, #usage-1) that readers cannot predict.',
-            'options' => [],
+            'optionsClass' => NoDuplicateHeadingsOptions::class,
+            'description' => 'Two headings with the same text produce suffixed anchors (#usage, #usage-1) that readers cannot predict. With siblings-only, the same text under different parent headings is allowed, as in a changelog where each version has its own "Fixed" section.',
+            'options' => [
+                'siblingsOnly' => 'Report a duplicate only when both headings have the same parent heading.',
+            ],
             'example' => [
                 'invalid' => "# Guide\n\n## Usage\n\n## Usage\n",
                 'valid' => "# Guide\n\n## Usage\n\n## Advanced usage\n",
@@ -123,7 +143,7 @@ final class RuleRegistry
             'summary' => 'Require images to have alternative text.',
             'category' => LintRuleCategory::Accessibility,
             'defaultSeverity' => LintSeverity::Error,
-            'recommended' => false,
+            'recommended' => true,
             'fixable' => false,
             'optionsClass' => null,
             'description' => 'Screen readers announce the alternative text of an image. An image without one is either skipped or read as its file name.',
@@ -138,10 +158,10 @@ final class RuleRegistry
             'summary' => 'Disallow links and images with empty destinations.',
             'category' => LintRuleCategory::Links,
             'defaultSeverity' => LintSeverity::Error,
-            'recommended' => false,
+            'recommended' => true,
             'fixable' => false,
             'optionsClass' => null,
-            'description' => 'A link or image without a destination renders as a link to the current page.',
+            'description' => 'A link without a destination, or with a lone "#", points at the current page. An image without a source shows nothing.',
             'options' => [],
             'example' => [
                 'invalid' => "[Documentation]()\n",
@@ -150,31 +170,66 @@ final class RuleRegistry
         ],
         'no-bare-urls' => [
             'class' => NoBareUrlsRule::class,
-            'summary' => 'Require angle brackets around bare URLs.',
+            'summary' => 'Require bare URLs to be explicit links.',
             'category' => LintRuleCategory::Links,
-            'defaultSeverity' => LintSeverity::Error,
+            'defaultSeverity' => LintSeverity::Warning,
             'recommended' => false,
             'fixable' => true,
             'optionsClass' => null,
-            'description' => 'A URL written as plain text is not a link in CommonMark. Angle brackets make it an autolink in every profile. The fix adds them.',
+            'description' => 'In the gfm and github profiles, a bare URL (www., http://, https://, ftp:// or an e-mail address) is an extended autolink: GFM renderers show a link, CommonMark renderers show plain text. The rule reports these URLs so the link survives any renderer. The commonmark profile does not recognize bare URLs, so the rule reports nothing there. The fix writes an angle-bracket autolink, or an inline link for a www. address or an e-mail address that CommonMark autolinks reject, so the rendered link stays the same.',
             'options' => [],
             'example' => [
                 'invalid' => "See https://example.com\n",
                 'valid' => "See <https://example.com>\n",
             ],
         ],
-        'no-dead-reference-definitions' => [
-            'class' => NoDeadReferenceDefinitionsRule::class,
-            'summary' => 'Disallow unused link reference definitions.',
+        'no-undefined-references' => [
+            'class' => NoUndefinedReferencesRule::class,
+            'summary' => 'Disallow references to undefined link labels.',
             'category' => LintRuleCategory::Links,
             'defaultSeverity' => LintSeverity::Error,
             'recommended' => false,
             'fixable' => false,
-            'optionsClass' => null,
-            'description' => 'A link reference definition that no link uses is dead content, often left behind by an edit.',
-            'options' => [],
+            'optionsClass' => NoUndefinedReferencesOptions::class,
+            'description' => 'A full reference [text][label] or a collapsed reference [label][] whose label has no link reference definition is not a link: it renders as the bracketed text. Labels match as in CommonMark, without case and with inner whitespace collapsed. The shortcut form [label] is checked only with shortcut-syntax, because brackets around plain words are common in prose. Brackets in code spans, autolinks and HTML are skipped, and so are footnote labels (^note).',
+            'options' => [
+                'shortcutSyntax' => 'Also check the shortcut form [label].',
+                'ignoredLabels' => 'Labels never reported, such as x for a task list marker written outside a list.',
+            ],
+            'example' => [
+                'invalid' => "Read the [guide][docs].\n",
+                'valid' => "Read the [guide][docs].\n\n[docs]: https://example.com/docs\n",
+            ],
+        ],
+        'no-dead-reference-definitions' => [
+            'class' => NoDeadReferenceDefinitionsRule::class,
+            'summary' => 'Disallow unused link reference definitions.',
+            'category' => LintRuleCategory::Links,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => NoDeadReferenceDefinitionsOptions::class,
+            'description' => 'A link reference definition that no link uses is dead content, often left behind by an edit. A definition whose destination is # is the comment idiom ([//]: # (comment)) and is skipped unless ignore-comments is false. The fix removes a top-level definition when the lines around it parse the same without it.',
+            'options' => [
+                'ignoreComments' => 'Skip definitions whose destination is #, the comment idiom.',
+            ],
             'example' => [
                 'invalid' => "Read the guide.\n\n[guide]: https://example.com/guide\n",
+                'valid' => "Read the [guide].\n\n[guide]: https://example.com/guide\n",
+            ],
+        ],
+        'no-duplicate-reference-definitions' => [
+            'class' => NoDuplicateReferenceDefinitionsRule::class,
+            'summary' => 'Disallow a link reference definition whose label is already defined.',
+            'category' => LintRuleCategory::Links,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => null,
+            'description' => 'CommonMark keeps the first definition of a label and ignores the later ones, so a link may not go where the later definition says. Labels match without case and with inner whitespace collapsed. Repeated comment definitions ([//]: # (comment)) are skipped. The fix removes the later definition when the lines around it parse the same without it.',
+            'options' => [],
+            'example' => [
+                'invalid' => "Read the [guide].\n\n[guide]: https://example.com/guide\n[Guide]: https://example.com/old-guide\n",
                 'valid' => "Read the [guide].\n\n[guide]: https://example.com/guide\n",
             ],
         ],
@@ -182,11 +237,11 @@ final class RuleRegistry
             'class' => RequireCodeBlockLanguageRule::class,
             'summary' => 'Require a language on fenced code blocks.',
             'category' => LintRuleCategory::Code,
-            'defaultSeverity' => LintSeverity::Error,
+            'defaultSeverity' => LintSeverity::Warning,
             'recommended' => false,
             'fixable' => true,
             'optionsClass' => RequireCodeBlockLanguageOptions::class,
-            'description' => 'A fenced code block without a language gets no syntax highlighting. The fix writes the default-language option, unless it is null.',
+            'description' => 'A fenced code block without a language gets no syntax highlighting. The fix writes the default-language option. Its default is null: the problem is reported without a fix, because writing a placeholder such as text would only silence the rule.',
             'options' => [
                 'defaultLanguage' => 'Language the fix writes on a fence without one. Null reports the problem without a fix.',
             ],
@@ -199,7 +254,7 @@ final class RuleRegistry
             'class' => CodeFenceInfoSpacingRule::class,
             'summary' => 'Disallow whitespace before a code fence info string.',
             'category' => LintRuleCategory::Code,
-            'defaultSeverity' => LintSeverity::Error,
+            'defaultSeverity' => LintSeverity::Warning,
             'recommended' => false,
             'fixable' => true,
             'optionsClass' => null,
@@ -214,11 +269,11 @@ final class RuleRegistry
             'class' => PreferFencedCodeBlocksRule::class,
             'summary' => 'Prefer fenced code blocks over indented code blocks.',
             'category' => LintRuleCategory::Code,
-            'defaultSeverity' => LintSeverity::Error,
+            'defaultSeverity' => LintSeverity::Warning,
             'recommended' => false,
             'fixable' => true,
             'optionsClass' => null,
-            'description' => 'Indented code blocks cannot declare a language and are easy to create by accident. The fix rewrites them as fenced blocks.',
+            'description' => 'Indented code blocks cannot declare a language and are easy to create by accident. The fix rewrites a top-level block as a fenced block, with a fence longer than any backtick run in the code. It writes the default-language of require-code-block-language when that rule is enabled with one. Blocks in lists and block quotes are reported without a fix.',
             'options' => [],
             'example' => [
                 'invalid' => "Run:\n\n    composer install\n",
@@ -230,7 +285,7 @@ final class RuleRegistry
             'summary' => 'Require fenced code blocks to have a closing fence.',
             'category' => LintRuleCategory::Code,
             'defaultSeverity' => LintSeverity::Error,
-            'recommended' => false,
+            'recommended' => true,
             'fixable' => false,
             'optionsClass' => null,
             'description' => 'An unclosed fence turns the rest of the document into code.',
@@ -245,7 +300,7 @@ final class RuleRegistry
             'summary' => 'Require table body rows to match the header width.',
             'category' => LintRuleCategory::Structure,
             'defaultSeverity' => LintSeverity::Error,
-            'recommended' => false,
+            'recommended' => true,
             'fixable' => false,
             'optionsClass' => null,
             'description' => 'A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content.',
@@ -259,12 +314,14 @@ final class RuleRegistry
             'class' => NoTrailingSpacesRule::class,
             'summary' => 'Disallow trailing spaces except Markdown hard breaks.',
             'category' => LintRuleCategory::Style,
-            'defaultSeverity' => LintSeverity::Error,
-            'recommended' => false,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
             'fixable' => true,
-            'optionsClass' => null,
-            'description' => 'Trailing spaces are invisible and produce noisy diffs. Two or more spaces before a line break inside a paragraph are a hard break and are allowed. The fix removes the spaces.',
-            'options' => [],
+            'optionsClass' => NoTrailingSpacesOptions::class,
+            'description' => 'Trailing spaces are invisible and produce noisy diffs. Inside a paragraph, spaces before a line break are a hard break: exactly hard-break-spaces of them (2 by default) are allowed, and another count is reported and fixed to that count. Spaces on the last line of a paragraph, in headings and elsewhere are not a hard break; the fix removes them. With hard-break-spaces 0, the fix turns each space hard break into a backslash hard break. Code, HTML and front matter are left alone.',
+            'options' => [
+                'hardBreakSpaces' => 'Trailing spaces accepted as a hard break: 0, or 2 and more. 0 reports every space hard break and fixes it to a backslash.',
+            ],
             'example' => [
                 'invalid' => "Some text \n",
                 'valid' => "Some text\n",
@@ -274,8 +331,8 @@ final class RuleRegistry
             'class' => FinalNewlineRule::class,
             'summary' => 'Require exactly one final newline.',
             'category' => LintRuleCategory::Style,
-            'defaultSeverity' => LintSeverity::Error,
-            'recommended' => false,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
             'fixable' => true,
             'optionsClass' => null,
             'description' => 'POSIX tools and most editors expect a text file to end with a line ending, and empty lines after it are noise. The fix adds the missing line ending or removes the extra empty lines.',
@@ -287,18 +344,85 @@ final class RuleRegistry
         ],
         'no-dead-anchor' => [
             'class' => NoDeadAnchorRule::class,
-            'summary' => 'Disallow fragment links to missing headings.',
+            'summary' => 'Disallow fragment links to missing headings or HTML anchors.',
             'category' => LintRuleCategory::Links,
             'defaultSeverity' => LintSeverity::Error,
             'recommended' => true,
             'fixable' => false,
-            'optionsClass' => null,
-            'description' => 'A fragment link (#section) must match the GitHub anchor of a heading in the same document. Anchors follow GitHub: lowercase, punctuation removed, each space turned into a hyphen, duplicates suffixed with -1, -2.',
-            'options' => [],
+            'optionsClass' => NoDeadAnchorOptions::class,
+            'description' => 'A fragment link (#section) must match the GitHub anchor of a heading in the same document, or an HTML anchor: the id attribute of any element, or the name attribute of an <a> element. Heading anchors follow GitHub: lowercase, punctuation removed, each space turned into a hyphen, duplicates suffixed with -1, -2. The empty fragment (#) is left to no-empty-links. Fragments match without case by default, as on GitHub, where #Usage reaches the usage heading; set ignore-case to false to match with case.',
+            'options' => [
+                'allow' => 'Fragments always accepted, such as top, which browsers resolve to the top of the page.',
+                'htmlAnchors' => 'Count HTML id attributes, and name attributes of <a> elements, as targets.',
+                'ignoreCase' => 'Compare fragments without case. False matches them with case, as a browser matches a plain id.',
+            ],
             'example' => [
                 'invalid' => "# Guide\n\nSee [usage](#usage).\n",
                 'valid' => "# Guide\n\n## Usage\n\nSee [usage](#usage).\n",
             ],
+        ],
+        'no-dead-relative-links' => [
+            'class' => NoDeadRelativeLinksRule::class,
+            'summary' => 'Disallow relative links to missing files.',
+            'category' => LintRuleCategory::Links,
+            'defaultSeverity' => LintSeverity::Error,
+            'recommended' => true,
+            'fixable' => false,
+            'optionsClass' => NoDeadRelativeLinksOptions::class,
+            'description' => 'A link without a scheme, such as guide.md or ../src/, must name a file or directory that exists, resolved from the directory of the document. The query and fragment are ignored and the path is percent-decoded. A path starting with / resolves from the root option, relative to the project root; by default it is skipped, since / means the repository on GitHub and the site on a documentation site. When the target does not exist, the extensions option is tried: guide passes when guide.md exists. A link that resolves outside the project root, or whose path holds a template placeholder ({{, {% or ${), is skipped. The case of each segment must match the name on disk unless case-sensitive is false. The rule needs the document path: without it, as for text read from standard input without a file name, it reports nothing.',
+            'options' => [
+                'root' => 'Directory, relative to the project root, that paths starting with / resolve from. Null skips them.',
+                'extensions' => 'Extensions tried, in order, when the target does not exist: guide passes when guide.md exists.',
+                'ignore' => 'Glob patterns of link paths never checked, matched against the path as written; * also matches /.',
+                'allowDirectories' => 'Accept a link to a directory.',
+                'caseSensitive' => 'Require the case of each path segment to match the name on disk, as on Linux and GitHub.',
+            ],
+            'example' => [
+                'invalid' => "See the [guide](docs/gide.md).\n",
+                'valid' => "See the [guide](docs/guide.md).\n",
+            ],
+            'crossFile' => true,
+        ],
+        'no-missing-images' => [
+            'class' => NoMissingImagesRule::class,
+            'summary' => 'Disallow images whose local file is missing.',
+            'category' => LintRuleCategory::Links,
+            'defaultSeverity' => LintSeverity::Error,
+            'recommended' => true,
+            'fixable' => false,
+            'optionsClass' => NoMissingImagesOptions::class,
+            'description' => 'An image source without a scheme, such as logo.png or ../assets/logo.svg, must name a file that exists, resolved from the directory of the document as no-dead-relative-links resolves links. Sources starting with / follow the root option, and are skipped by default. The rule needs the document path: without it, it reports nothing.',
+            'options' => [
+                'root' => 'Directory, relative to the project root, that sources starting with / resolve from. Null skips them.',
+                'ignore' => 'Glob patterns of image paths never checked, matched against the path as written; * also matches /.',
+                'caseSensitive' => 'Require the case of each path segment to match the name on disk, as on Linux and GitHub.',
+            ],
+            'example' => [
+                'invalid' => "![Project logo](assets/logo.svg)\n",
+                'valid' => "![Project logo](assets/logo.png)\n",
+            ],
+            'crossFile' => true,
+        ],
+        'no-dead-cross-file-anchors' => [
+            'class' => NoDeadCrossFileAnchorsRule::class,
+            'summary' => 'Disallow links to missing headings or HTML anchors of another Markdown file.',
+            'category' => LintRuleCategory::Links,
+            'defaultSeverity' => LintSeverity::Error,
+            'recommended' => true,
+            'fixable' => false,
+            'optionsClass' => NoDeadCrossFileAnchorsOptions::class,
+            'description' => 'A link such as guide.md#usage must match a heading anchor or an HTML anchor of guide.md, read as no-dead-anchor reads the current document, with the same allow, html-anchors and ignore-case options. The target resolves as for no-dead-relative-links, its .md extension omitted or not. A missing file is left to no-dead-relative-links. A file that is not Markdown, and a link with a query (guide.md?plain=1#L10), are skipped. Documents linted together are parsed once. The rule needs the document path: without it, it reports nothing.',
+            'options' => [
+                'allow' => 'Fragments always accepted, such as top, which browsers resolve to the top of the page.',
+                'htmlAnchors' => 'Count HTML id attributes, and name attributes of <a> elements, as targets.',
+                'ignoreCase' => 'Compare fragments without case. False matches them with case, as a browser matches a plain id.',
+                'root' => 'Directory, relative to the project root, that paths starting with / resolve from. Null skips them.',
+            ],
+            'example' => [
+                'invalid' => "See [installation](docs/guide.md#instal).\n",
+                'valid' => "See [installation](docs/guide.md#install).\n",
+            ],
+            'crossFile' => true,
         ],
     ];
 
@@ -527,7 +651,8 @@ final class RuleRegistry
      *     optionsClass: class-string<LintRuleOptions>|null,
      *     description: string,
      *     options: array<string, string>,
-     *     example: array{invalid: string, valid: string}
+     *     example: array{invalid: string, valid: string},
+     *     crossFile?: bool
      * } $definition
      */
     private function metadataFrom(string $id, array $definition): LintRuleMetadata
@@ -543,6 +668,7 @@ final class RuleRegistry
             description: $definition['description'],
             example: new LintRuleExample($definition['example']['invalid'], $definition['example']['valid']),
             options: $this->optionSchema($definition['optionsClass'], $definition['options']),
+            crossFile: $definition['crossFile'] ?? false,
         );
     }
 

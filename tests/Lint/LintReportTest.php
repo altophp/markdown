@@ -80,16 +80,16 @@ final class LintReportTest extends TestCase
     {
         $base = LintConfig::recommended();
         $custom = $base
-            ->withoutRule('require-title')
+            ->withoutRule('single-h1')
             ->withRule('final-newline')
             ->withRule('final-newline')
-            ->withSeverity('final-newline', LintSeverity::Warning);
+            ->withSeverity('final-newline', LintSeverity::Error);
 
-        self::assertContains('require-title', $base->enabledRules);
-        self::assertNotContains('require-title', $custom->enabledRules);
+        self::assertContains('single-h1', $base->enabledRules);
+        self::assertNotContains('single-h1', $custom->enabledRules);
         self::assertSame(1, array_count_values($custom->enabledRules)['final-newline']);
-        self::assertSame(LintSeverity::Warning, $custom->severityFor('final-newline'));
-        self::assertSame(LintSeverity::Error, $base->severityFor('final-newline'));
+        self::assertSame(LintSeverity::Error, $custom->severityFor('final-newline'));
+        self::assertSame(LintSeverity::Warning, $base->severityFor('final-newline'));
     }
 
     public function testLintConfigOptionsAreImmutableAndRemovedWithTheRule(): void
@@ -157,7 +157,7 @@ final class LintReportTest extends TestCase
     public function testToArrayGivesAVersionedFileAgnosticStructure(): void
     {
         $document = Markdown::gfm()->fromString("# T\n\nÉtéé café https://x.y\n\n# Again\n");
-        $config = LintConfig::recommended()->withRule('no-bare-urls', LintSeverity::Warning);
+        $config = LintConfig::recommended()->withRule('no-bare-urls', LintSeverity::Error);
 
         $data = $document->lint($config)->toArray();
 
@@ -169,9 +169,9 @@ final class LintReportTest extends TestCase
                     'column' => 11,
                     'endLine' => 3,
                     'endColumn' => 22,
-                    'severity' => 'warning',
+                    'severity' => 'error',
                     'ruleId' => 'no-bare-urls',
-                    'message' => 'Bare URL should be wrapped in angle brackets.',
+                    'message' => 'Bare URL should be an explicit link.',
                     'fixable' => true,
                 ],
                 [
@@ -179,7 +179,7 @@ final class LintReportTest extends TestCase
                     'column' => 1,
                     'endLine' => 5,
                     'endColumn' => 8,
-                    'severity' => 'error',
+                    'severity' => 'warning',
                     'ruleId' => 'single-h1',
                     'message' => 'Document must contain a single top-level heading.',
                     'fixable' => false,

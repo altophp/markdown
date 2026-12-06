@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Tests\Support\MarkdownCorpus;
 use PHPUnit\Framework\TestCase;
@@ -169,7 +170,7 @@ final class FixerCorpusTest extends TestCase
             $config = $config->withRule($rule);
         }
 
-        return $config;
+        return $config->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text'));
     }
 
     private function read(string $path): string

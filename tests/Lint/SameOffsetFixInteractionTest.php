@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Markdown;
 use PHPUnit\Framework\TestCase;
 
@@ -40,25 +41,25 @@ final class SameOffsetFixInteractionTest extends TestCase
         $path = $this->writeTempFile($source);
         $file = Markdown::github()->open($path);
 
-        $file->fix((new LintConfig())->withRule('require-code-block-language')->withRule('final-newline'));
+        $file->fix((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text'))->withRule('final-newline'));
         $firstDiff = $file->diff()->toUnifiedString();
         $firstEntries = $file->model()->journal()->entries();
 
         self::assertStringContainsString("+\t```text\n", $firstDiff);
 
-        $file->fix((new LintConfig())->withRule('require-code-block-language')->withRule('final-newline'));
+        $file->fix((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text'))->withRule('final-newline'));
 
         self::assertSame($firstDiff, $file->diff()->toUnifiedString());
         self::assertSame($firstEntries, $file->model()->journal()->entries());
 
         $file->save();
         $reparsed = Markdown::github()->open($path);
-        $report = $reparsed->lint((new LintConfig())->withRule('require-code-block-language')->withRule('final-newline'));
+        $report = $reparsed->lint((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text'))->withRule('final-newline'));
 
         self::assertSame($expected, file_get_contents($path));
         self::assertTrue($report->isClean());
 
-        $reparsed->fix((new LintConfig())->withRule('require-code-block-language')->withRule('final-newline'));
+        $reparsed->fix((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text'))->withRule('final-newline'));
 
         self::assertTrue($reparsed->model()->journal()->isEmpty());
         self::assertTrue($reparsed->diff()->isEmpty());
@@ -78,15 +79,15 @@ final class SameOffsetFixInteractionTest extends TestCase
                 $path = $this->writeTempFile($source);
                 $file = Markdown::github()->open($path);
 
-                $file->fix((new LintConfig())->withRule($firstRule));
-                $file->fix((new LintConfig())->withRule($secondRule));
+                $file->fix((new LintConfig())->withRule($firstRule)->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text')));
+                $file->fix((new LintConfig())->withRule($secondRule)->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text')));
                 $firstDiff = $file->diff()->toUnifiedString();
                 $firstEntries = $file->model()->journal()->entries();
 
                 self::assertStringContainsString('text', $firstDiff);
 
-                $file->fix((new LintConfig())->withRule($firstRule));
-                $file->fix((new LintConfig())->withRule($secondRule));
+                $file->fix((new LintConfig())->withRule($firstRule)->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text')));
+                $file->fix((new LintConfig())->withRule($secondRule)->withOptions('require-code-block-language', new RequireCodeBlockLanguageOptions('text')));
 
                 self::assertSame($firstDiff, $file->diff()->toUnifiedString());
                 self::assertSame($firstEntries, $file->model()->journal()->entries());
@@ -95,7 +96,7 @@ final class SameOffsetFixInteractionTest extends TestCase
                 $reparsed = Markdown::github()->open($path);
 
                 self::assertSame($expected, file_get_contents($path));
-                self::assertTrue($reparsed->lint((new LintConfig())->withRule('require-code-block-language')->withRule('final-newline'))->isClean());
+                self::assertTrue($reparsed->lint((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text'))->withRule('final-newline'))->isClean());
             }
         }
     }

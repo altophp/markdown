@@ -27,9 +27,11 @@ The result wraps the bare URL and adds the final newline:
 Visit <https://example.com>
 ```
 
-Built-in fixes cover bare URLs, code-fence info spacing, trailing spaces,
-final newlines, missing code languages when a default is configured, and
-unambiguous conversion of indented code to fenced code.
+Built-in fixes cover bare URLs, unused top-level reference definitions,
+code-fence info spacing, trailing spaces and hard breaks, final newlines,
+missing code languages when a default is configured, and conversion of
+top-level indented code to fenced code. Each fix keeps the rendered output,
+or repairs it as the rule intends.
 
 Report-only rules leave decisions to the caller. For example, Alto does not
 invent missing table cells or choose where an unclosed fence should end.

@@ -37,27 +37,72 @@ final readonly class TrailingSpaceOperationFactory
         array $inlineEvents,
         string $description,
     ): array {
+        return array_map(
+            static fn(array $finding): SourcePatchOperation => $finding[0],
+            $this->findings($model, $events, $inlineEvents, $description),
+        );
+    }
+
+    /**
+     * Each operation, with whether the whitespace is a paragraph hard break.
+     *
+     * A hard break keeps exactly $hardBreakSpaces spaces. With 0, it becomes
+     * a backslash hard break, which renders the same.
+     *
+     * @param list<BlockEvent>  $events
+     * @param list<InlineEvent> $inlineEvents
+     *
+     * @return list<array{SourcePatchOperation, bool}>
+     */
+    public function findings(
+        DocumentModel $model,
+        array $events,
+        array $inlineEvents,
+        string $description,
+        int $hardBreakSpaces = 2,
+    ): array {
         $bytes = $model->source()->bytes;
         $length = \strlen($bytes);
         $lineStart = 0;
-        $operations = [];
+        $findings = [];
 
         while ($lineStart < $length) {
             $lineEnd = $this->lineEnd($bytes, $lineStart);
             $range = $this->trailingWhitespaceRange($bytes, $lineStart, $lineEnd);
 
             if (null !== $range && !$this->isOpaquePayload($bytes, $range, $events, $inlineEvents)) {
-                $replacement = $this->isParagraphHardBreak($bytes, $range, $events) ? '  ' : '';
+                $hardBreak = $this->isParagraphHardBreak($bytes, $range, $events);
+                $replacement = match (true) {
+                    !$hardBreak => '',
+                    $hardBreakSpaces > 0 => str_repeat(' ', $hardBreakSpaces),
+                    default => $this->backslashBreak($bytes, $range->startOffset),
+                };
 
                 if ($replacement !== substr($bytes, $range->startOffset, $range->endOffset - $range->startOffset)) {
-                    $operations[] = new SourcePatchOperation(new SourcePatch($range, $replacement, $range, $description));
+                    $findings[] = [new SourcePatchOperation(new SourcePatch($range, $replacement, $range, $description)), $hardBreak];
                 }
             }
 
             $lineStart = $this->nextLineStart($bytes, $lineEnd);
         }
 
-        return $operations;
+        return $findings;
+    }
+
+    /**
+     * A backslash hard break. A backslash right before the spaces is a
+     * literal one (a space follows it); written before the new backslash it
+     * would escape it, so it is escaped first.
+     */
+    private function backslashBreak(string $bytes, int $offset): string
+    {
+        $backslashes = 0;
+
+        while ($offset - $backslashes > 0 && '\\' === $bytes[$offset - $backslashes - 1]) {
+            ++$backslashes;
+        }
+
+        return 1 === $backslashes % 2 ? '\\\\' : '\\';
     }
 
     private function lineEnd(string $bytes, int $lineStart): int
