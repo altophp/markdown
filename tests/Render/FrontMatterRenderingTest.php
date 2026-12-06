@@ -178,11 +178,13 @@ final class FrontMatterRenderingTest extends TestCase
 
     public function testFrontMatterDoesNotHideTheDocumentTitleFromLint(): void
     {
-        $withTitle = Markdown::github()->fromString("---\ntitle: Hello\n---\n\n# Heading\n");
-        $withoutTitle = Markdown::github()->fromString("---\ntitle: Hello\n---\n\nBody text\n");
+        $withTitle = Markdown::github()->fromString("---\nlayout: page\n---\n\n# Heading\n");
+        $withoutTitle = Markdown::github()->fromString("---\nlayout: page\n---\n\nBody text\n");
+        $frontMatterTitle = Markdown::github()->fromString("---\ntitle: Hello\n---\n\nBody text\n");
 
         self::assertTrue($withTitle->lint((new LintConfig())->withRule('require-title'))->isClean());
         self::assertFalse($withoutTitle->lint((new LintConfig())->withRule('require-title'))->isClean());
+        self::assertTrue($frontMatterTitle->lint((new LintConfig())->withRule('require-title'))->isClean());
     }
 
     private function writeTempFile(string $contents): string

@@ -14,12 +14,22 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint;
 
 /**
+ * Everything a frontend needs to list or explain a rule: identity, category,
+ * descriptions, default severity, presets, fixability, options and an
+ * example.
+ *
  * @author Simon André <smn.andre@gmail.com>
  */
 final readonly class LintRuleMetadata
 {
     /**
+     * Long description; the summary when the rule has none.
+     */
+    public string $description;
+
+    /**
      * @param class-string<LintRuleOptions>|null $optionsClass
+     * @param list<LintRuleOption>               $options      option schema with defaults, empty when the rule takes none
      */
     public function __construct(
         public string $id,
@@ -29,5 +39,10 @@ final readonly class LintRuleMetadata
         public bool $fixable,
         public LintRuleCategory $category = LintRuleCategory::Style,
         public ?string $optionsClass = null,
-    ) {}
+        string $description = '',
+        public ?LintRuleExample $example = null,
+        public array $options = [],
+    ) {
+        $this->description = '' === $description ? $summary : $description;
+    }
 }

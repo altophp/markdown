@@ -8,7 +8,7 @@ profiles define accepted syntax, while `HtmlPolicy` defines output safety.
 | Profile | Language |
 | --- | --- |
 | `commonmark` | CommonMark |
-| `gfm` | GitHub Flavored Markdown |
+| `gfm` | GitHub Flavored Markdown, plus metadata front matter |
 | `github` | GFM plus GitHub alerts and front matter |
 
 The CommonMark and GFM profiles are checked against pinned specification

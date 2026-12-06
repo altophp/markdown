@@ -4,6 +4,12 @@ Quality tools report content problems, apply explicit safe fixes, and normalize
 selected style without silently rewriting unrelated Markdown.
 
 ```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("# Guide\n");
+$config = LintConfig::recommended();
+
 $report = $document->lint($config);
 $document->fix($config);
 $document->format();

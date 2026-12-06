@@ -14,14 +14,17 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
+use Alto\Markdown\Exception\UnknownLintRuleException;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Lint\LintRuleCategory;
+use Alto\Markdown\Lint\LintRuleMetadata;
 use Alto\Markdown\Lint\LintRuleOptions;
 use Alto\Markdown\Lint\LintSeverity;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Lint\RuleRegistry;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Parser\Instrumentation;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class RuleRegistryTest extends TestCase
@@ -239,6 +242,114 @@ final class RuleRegistryTest extends TestCase
             self::assertStringContainsString('expects options of type ' . RequireCodeBlockLanguageOptions::class, $error->getMessage());
             self::assertSame(0, Instrumentation::$traversals);
         }
+    }
+    public function testEveryRuleDocumentsItselfWithAnExampleThatTheRuleChecks(): void
+    {
+        $registry = new RuleRegistry();
+
+        foreach ($registry->metadata() as $rule) {
+            self::assertNotSame('', $rule->description, $rule->id);
+            self::assertNotSame($rule->summary, $rule->description, $rule->id);
+            self::assertNotNull($rule->example, $rule->id);
+
+            $config = LintConfig::none()->withRule($rule->id);
+            $invalid = Markdown::gfm()->fromString($rule->example->invalid)->lint($config);
+            $valid = Markdown::gfm()->fromString($rule->example->valid)->lint($config);
+
+            self::assertGreaterThan(0, \count($invalid), $rule->id . ' must report its invalid example.');
+            self::assertCount(0, $valid, $rule->id . ' must accept its valid example.');
+        }
+    }
+
+    public function testOptionSchemaIsReadFromTheOptionsClass(): void
+    {
+        $metadata = new RuleRegistry()->metadataFor('require-code-block-language');
+
+        self::assertNotNull($metadata);
+        self::assertCount(1, $metadata->options);
+        $option = $metadata->options[0];
+        self::assertSame('default-language', $option->name);
+        self::assertSame('defaultLanguage', $option->parameter);
+        self::assertSame('?string', $option->type);
+        self::assertSame('text', $option->default);
+        self::assertNotSame('', $option->description);
+        self::assertSame([], new RuleRegistry()->metadataFor('final-newline')?->options);
+    }
+
+    public function testDescriptionDefaultsToTheSummary(): void
+    {
+        $metadata = new LintRuleMetadata('x', 'Summary.', LintSeverity::Warning, false, false);
+
+        self::assertSame('Summary.', $metadata->description);
+        self::assertNull($metadata->example);
+        self::assertSame([], $metadata->options);
+    }
+
+    public function testCreateOptionsFromConfigurationValues(): void
+    {
+        $registry = new RuleRegistry();
+
+        $options = $registry->createOptions('require-code-block-language', ['default-language' => 'php']);
+        self::assertEquals(new RequireCodeBlockLanguageOptions('php'), $options);
+
+        $options = $registry->createOptions('require-code-block-language', ['default-language' => null]);
+        self::assertEquals(new RequireCodeBlockLanguageOptions(null), $options);
+
+        self::assertEquals(new RequireCodeBlockLanguageOptions(), $registry->createOptions('require-code-block-language', []));
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    #[DataProvider('provideInvalidOptionValues')]
+    public function testCreateOptionsRejectsInvalidValues(string $ruleId, array $values, string $message): void
+    {
+        $this->expectException(InvalidMarkdownArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        new RuleRegistry()->createOptions($ruleId, $values);
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>, string}>
+     */
+    public static function provideInvalidOptionValues(): iterable
+    {
+        yield 'unknown rule' => ['nope', [], 'Unknown lint rule "nope".'];
+        yield 'rule without options' => ['final-newline', ['x' => 1], 'Lint rule "final-newline" does not accept options.'];
+        yield 'unknown option' => ['require-code-block-language', ['language' => 'php'], 'Unknown option "language" for lint rule "require-code-block-language" (known options: default-language).'];
+        yield 'wrong type' => ['require-code-block-language', ['default-language' => 3], 'Option "default-language" of lint rule "require-code-block-language" expects ?string, int given.'];
+        yield 'rejected by the options class' => ['require-code-block-language', ['default-language' => 'two words'], 'Code block language must be a non-empty token'];
+    }
+
+    public function testAssertKnownSuggestsTheClosestId(): void
+    {
+        $registry = new RuleRegistry();
+        $registry->assertKnown('single-h1');
+
+        try {
+            $registry->assertKnown('singel-h1');
+            self::fail('Expected an unknown rule.');
+        } catch (UnknownLintRuleException $error) {
+            self::assertSame('single-h1', $error->suggestion);
+        }
+
+        try {
+            $registry->assertKnown('completely-unrelated-identifier');
+            self::fail('Expected an unknown rule.');
+        } catch (UnknownLintRuleException $error) {
+            self::assertNull($error->suggestion);
+        }
+    }
+
+    public function testLintTimeErrorsSuggestExtensionAndBuiltInIds(): void
+    {
+        $linter = new \Alto\Markdown\Lint\Linter(new LintConfig(['no-dead-anchors']));
+
+        $this->expectException(UnknownLintRuleException::class);
+        $this->expectExceptionMessage('Unknown lint rule "no-dead-anchors". Did you mean "no-dead-anchor"?');
+
+        $linter->lint(Markdown::gfm()->fromString("# A\n"));
     }
 }
 

@@ -33,18 +33,18 @@ final class FinalNewlineRule implements DocumentRule
 
     public function checkDocument(DocumentModel $model, RuleContext $context): iterable
     {
-        $operation = new FinalNewlineOperationFactory()->create($model, 'append final newline');
+        $operation = new FinalNewlineOperationFactory()->create($model, 'normalize final newline');
 
         if (null === $operation) {
             return;
         }
 
-        $range = $operation->toPatch($model)->range;
+        $patch = $operation->toPatch($model);
 
         yield new LintProblem(
             $this->id(),
-            'Document must end with a newline.',
-            $range,
+            '' === $patch->replacement ? 'Document must end with a single newline.' : 'Document must end with a newline.',
+            $patch->range,
             $operation,
             severity: $context->config->severityFor($this->id()),
         );

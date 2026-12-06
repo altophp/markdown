@@ -58,7 +58,7 @@ final class FixInteractionTest extends TestCase
         $file->save();
         $reparsed = Markdown::github()->open($path);
 
-        self::assertSame("Visit <https://example.com>  \n```text\necho hi\n```\n", file_get_contents($path));
+        self::assertSame("Visit <https://example.com>\n```text\necho hi\n```\n", file_get_contents($path));
         self::assertTrue($file->model()->journal()->isEmpty());
         self::assertTrue($file->diff()->isEmpty());
         self::assertTrue($reparsed->lint((new LintConfig())->withRule('no-bare-urls')->withRule('no-trailing-spaces')->withRule('require-code-block-language'))->isClean());

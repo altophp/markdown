@@ -226,13 +226,63 @@ final class FrontMatterParserTest extends TestCase
         self::assertSame("<hr />\n<h2>title: Hello</h2>\n<p>Body.</p>\n", $document->toHtml());
     }
 
-    public function testGfmProfileStillSeesAThematicBreak(): void
+    public function testGfmProfileRecognizesMetadataFrontMatter(): void
     {
-        $source = "---\ntitle: Hello\n---\n\nBody.\n";
+        $source = "---\ntitle: Hello\ntags: [a, b]\n---\n\n# Title\n";
         $document = Markdown::gfm()->fromString($source);
 
-        self::assertNull($document->frontMatter());
-        self::assertSame("<hr />\n<h2>title: Hello</h2>\n<p>Body.</p>\n", $document->toHtml());
+        self::assertInstanceOf(FrontMatter::class, $document->frontMatter());
+        self::assertSame("title: Hello\ntags: [a, b]\n", $document->frontMatter()->content());
+        self::assertSame("<h1>Title</h1>\n", $document->toHtml());
+        self::assertSame("<h1>Title</h1>\n", Markdown::gfm()->toHtml($source));
+        self::assertSame(['Title'], array_map(
+            static fn($heading): string => $heading->text(),
+            iterator_to_array($document->headings()),
+        ));
+        self::assertSame($source, $document->toMarkdown());
+    }
+
+    /**
+     * @param non-empty-string $source
+     */
+    #[DataProvider('provideGfmFrontMatter')]
+    public function testGfmProfileOpensFrontMatterOnlyForMetadata(string $source, bool $opens): void
+    {
+        $document = Markdown::gfm()->fromString($source);
+
+        self::assertSame($opens, null !== $document->frontMatter());
+        self::assertNotNull(self::github($source)->frontMatter(), 'the github profile accepts every terminated block');
+    }
+
+    /**
+     * @return iterable<string, array{non-empty-string, bool}>
+     */
+    public static function provideGfmFrontMatter(): iterable
+    {
+        yield 'yaml key' => ["---\ntitle: Hello\n---\n", true];
+        yield 'yaml key with empty value' => ["---\ndraft:\n---\n", true];
+        yield 'yaml quoted key' => ["---\n\"title\": Hello\n---\n", true];
+        yield 'yaml namespaced key' => ["---\nog:title: Hello\n---\n", true];
+        yield 'yaml after comments and blank lines' => ["---\n# generated\n\nlayout: page\n---\n", true];
+        yield 'toml key' => ["+++\ntitle = \"Hello\"\n+++\n", true];
+        yield 'toml table' => ["+++\n[params]\nx = 1\n+++\n", true];
+        // The specification examples that start with "---".
+        yield 'setext heading content' => ["---\nFoo\n---\nBar\n---\nBaz\n", false];
+        yield 'empty block' => ["---\n---\n", false];
+        yield 'yaml list' => ["---\n- a\n- b\n---\n", false];
+        yield 'text with a colon inside' => ["---\nNote:this\n---\n", false];
+        yield 'url is not a key' => ["---\nhttps://example.com\n---\n", false];
+        yield 'toml text' => ["+++\nHello\n+++\n", false];
+        yield 'comments only' => ["---\n# nothing\n---\n", false];
+    }
+
+    public function testGfmProfileKeepsTheSpecificationReadingOfTwoBreaks(): void
+    {
+        self::assertSame("<hr />\n<hr />\n", Markdown::gfm()->toHtml("---\n---\n"));
+        self::assertSame(
+            "<hr />\n<h2>Foo</h2>\n<h2>Bar</h2>\n<p>Baz</p>\n",
+            Markdown::gfm()->toHtml("---\nFoo\n---\nBar\n---\nBaz\n"),
+        );
     }
 
     public function testSetextUnderlineAtDocumentStartIsUnaffected(): void

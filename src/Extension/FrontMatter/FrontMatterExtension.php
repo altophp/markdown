@@ -22,9 +22,12 @@ use Alto\Markdown\Profile\Feature;
 /**
  * Opaque front matter block: a document-level convention, not Markdown syntax.
  *
- * Front matter is not in the published GFM spec, so this extension belongs to
- * the github profile only, next to alerts. Core does not decode YAML or TOML
- * and must not depend on a parser for either (SPEC section 11.7).
+ * Front matter is not in the published GFM spec. The github profile accepts
+ * any terminated `---` or `+++` block at the document start. The gfm profile
+ * runs in metadata-only mode: the block must start with a YAML or TOML key,
+ * so the specification's `---` examples keep their CommonMark meaning. The
+ * parser does not decode YAML or TOML and must not depend on a parser for
+ * either (SPEC section 11.7).
  *
  * @internal
  *
@@ -40,6 +43,7 @@ final class FrontMatterExtension extends AbstractExtension
     public function __construct(
         private readonly ?NodeKind $blockKind = null,
         array $nodeKinds = [],
+        private readonly bool $metadataOnly = false,
     ) {
         parent::__construct(
             'frontmatter',
@@ -51,7 +55,7 @@ final class FrontMatterExtension extends AbstractExtension
 
     public function blockConstructs(): array
     {
-        return null === $this->blockKind ? [] : [new FrontMatterParser($this->blockKind->id)];
+        return null === $this->blockKind ? [] : [new FrontMatterParser($this->blockKind->id, $this->metadataOnly)];
     }
 
     public function bindNodeKinds(NodeKindBindings $bindings): self
@@ -59,6 +63,7 @@ final class FrontMatterExtension extends AbstractExtension
         return new self(
             $bindings->get(self::BLOCK_KIND),
             $bindings->all(),
+            $this->metadataOnly,
         );
     }
 }

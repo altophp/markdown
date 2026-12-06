@@ -21,8 +21,9 @@ use Alto\Markdown\Render\MarkdownStyle;
 
 /**
  * GitHub platform profile: GFM plus GitHub behavior outside the published
- * GFM spec. Alerts and front matter are github-only; later platform features
- * must remain separate from the GFM profile.
+ * GFM spec. Alerts are github-only. Front matter is accepted in any form
+ * here, and only when it starts with metadata in the gfm profile. Later
+ * platform features must remain separate from the GFM profile.
  *
  * @internal
  *

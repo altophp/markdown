@@ -32,6 +32,13 @@ use Alto\Markdown\Parser\ParserState;
  * what gives front matter precedence over the thematic break that `---` would
  * otherwise open.
  *
+ * In metadata-only mode (the gfm profile) the block must also hold metadata:
+ * its first line that is neither blank nor a comment must read as a YAML
+ * mapping key (`key:`) under `---`, or as a TOML key or table (`key =`,
+ * `[table]`) under `+++`. This keeps the CommonMark readings of `---` at the
+ * document start that are not front matter, such as the setext examples of
+ * the specification (`---\nFoo\n---`) and two thematic breaks (`---\n---`).
+ *
  * An unterminated block is not opened at all: {@see opensDocument} requires a
  * closing fence to exist. The alternative (open, then run to end of input)
  * would let one stray `---` swallow a whole document, which is exactly the
@@ -57,6 +64,17 @@ final class FrontMatterParser implements OpaqueLeafBlock
     private const int FENCE_LENGTH = 3;
 
     /**
+     * A YAML mapping entry: a plain or quoted key, then a colon followed by
+     * whitespace or the end of the line.
+     */
+    private const string YAML_KEY = '/^(?:"[^"]*"|\'[^\']*\'|[^\s#\'"?:\-\[\]{},|>!&*%@`][^\r\n]*?)[ \t]*:(?:[ \t]|$)/';
+
+    /**
+     * A TOML key/value pair (bare, quoted or dotted key) or a table header.
+     */
+    private const string TOML_KEY = '/^(?:\[[^\]\r\n]+\]|[A-Za-z0-9_\-."\' ]+=)/';
+
+    /**
      * Content bounds of the open block, keyed by ordinal. A document holds at
      * most one front matter block, so these never carry more than one entry.
      *
@@ -69,7 +87,10 @@ final class FrontMatterParser implements OpaqueLeafBlock
      */
     private array $contentEnd = [];
 
-    public function __construct(private readonly int $kind) {}
+    public function __construct(
+        private readonly int $kind,
+        private readonly bool $metadataOnly = false,
+    ) {}
 
     public function kind(): int
     {
@@ -104,7 +125,13 @@ final class FrontMatterParser implements OpaqueLeafBlock
 
         $fence = $this->fenceAt($state->buffer->bytes, $state->offset, $state->lineContentEnd);
 
-        return null !== $fence && $this->hasClosingFence($state, $fence);
+        if (null === $fence) {
+            return false;
+        }
+
+        $closingLine = $this->closingFenceLine($state, $fence);
+
+        return $closingLine > 0 && (!$this->metadataOnly || $this->holdsMetadata($state, $fence, $closingLine));
     }
 
     public function tryContinue(ParserState $state, int $ordinal): ContinueResult
@@ -169,11 +196,11 @@ final class FrontMatterParser implements OpaqueLeafBlock
     }
 
     /**
-     * Whether any line after the first closes the given fence. Reads the line
-     * table directly: the scan is bounded by the input's line count and runs
-     * at most once per parse.
+     * The first line after the opening one that closes the given fence, or 0
+     * when none does. Reads the line table directly: the scan is bounded by
+     * the input's line count and runs at most once per parse.
      */
-    private function hasClosingFence(ParserState $state, string $fence): bool
+    private function closingFenceLine(ParserState $state, string $fence): int
     {
         $scanner = $state->scanner();
         $starts = $scanner->contentStarts();
@@ -183,8 +210,32 @@ final class FrontMatterParser implements OpaqueLeafBlock
 
         for ($line = 1; $line < $lineCount; ++$line) {
             if ($fence === $this->fenceAt($bytes, $starts[$line], $ends[$line])) {
-                return true;
+                return $line;
             }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Whether the first meaningful content line, before the closing fence,
+     * reads as a YAML mapping key or a TOML key or table.
+     */
+    private function holdsMetadata(ParserState $state, string $fence, int $closingLine): bool
+    {
+        $scanner = $state->scanner();
+        $starts = $scanner->contentStarts();
+        $ends = $scanner->contentEnds();
+        $bytes = $state->buffer->bytes;
+
+        for ($line = 1; $line < $closingLine; ++$line) {
+            $text = trim(substr($bytes, $starts[$line], $ends[$line] - $starts[$line]));
+
+            if ('' === $text || '#' === $text[0]) {
+                continue;
+            }
+
+            return 1 === preg_match(self::YAML_FENCE === $fence ? self::YAML_KEY : self::TOML_KEY, $text);
         }
 
         return false;
