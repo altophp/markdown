@@ -26,6 +26,7 @@ use Alto\Markdown\Stats\Traversal\StatsVisitor;
 use Alto\Markdown\Traversal\BlockEvent;
 use Alto\Markdown\Traversal\DocumentTraversal;
 use Alto\Markdown\Traversal\InlineEvent;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DocumentStatsTest extends TestCase
@@ -132,6 +133,31 @@ final class DocumentStatsTest extends TestCase
         self::assertSame(2, $stats->wordCount);
         self::assertSame(5, $stats->characterCount);
         self::assertSame(1, $stats->readingTimeMinutes);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideConsumedDelimiterSources(): iterable
+    {
+        yield 'plain' => ['x y'];
+        yield 'strong' => ['**x** y'];
+        yield 'strong emphasis' => ['***x*** y'];
+        yield 'nested strong' => ['****x**** y'];
+        yield 'underscores' => ['__x__ y'];
+        yield 'strikethrough' => ['~~x~~ y'];
+        yield 'link' => ['[x](/u) y'];
+        yield 'emphasis' => ['_x_ y'];
+        yield 'code span' => ['`x` y'];
+    }
+
+    #[DataProvider('provideConsumedDelimiterSources')]
+    public function testConsumedDelimitersAreNotCounted(string $source): void
+    {
+        $stats = Markdown::github()->fromString($source . "\n")->stats();
+
+        self::assertSame(2, $stats->wordCount);
+        self::assertSame(3, $stats->characterCount);
     }
 
     public function testMultiByteCharactersAreCountedAsCharactersNotBytes(): void
