@@ -17,7 +17,7 @@ use Alto\Markdown\Document\ParsedDocumentModel;
 use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Lint\AfterTraversalRule;
 use Alto\Markdown\Lint\ConfigurableRule;
-use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
 use Alto\Markdown\Lint\Options\NoDeadReferenceDefinitionsOptions;
@@ -29,7 +29,7 @@ use Alto\Markdown\Traversal\InlineEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final readonly class NoDeadReferenceDefinitionsRule implements InlineRule, AfterTraversalRule, ConfigurableRule
+final readonly class NoDeadReferenceDefinitionsRule implements AfterTraversalRule, ConfigurableRule, InlineKindFilter
 {
     public function __construct(
         private NoDeadReferenceDefinitionsOptions $options = new NoDeadReferenceDefinitionsOptions(),
@@ -45,6 +45,11 @@ final readonly class NoDeadReferenceDefinitionsRule implements InlineRule, After
     public function id(): string
     {
         return 'no-dead-reference-definitions';
+    }
+
+    public function inlineKinds(): array
+    {
+        return [];
     }
 
     public function inline(InlineEvent $event, RuleContext $context): iterable

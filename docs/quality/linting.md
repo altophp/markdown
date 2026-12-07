@@ -193,11 +193,13 @@ sources. Their options
 - `case-sensitive` (default `true`): each segment must match the name on
   disk with case, as on Linux and on GitHub, even on a file system that
   ignores case.
+- `html` (default `true`): also check the `href` of `<a>` elements, or the
+  `src` of `<img>` and `<source>` elements, in inline HTML and HTML blocks.
 
 `no-dead-cross-file-anchors` reports `guide.md#usage` when `guide.md` has no
 such heading anchor or HTML anchor. It reads the linked document as
 `no-dead-anchor` reads the current one, with the same `allow`,
-`html-anchors` and `ignore-case` options, plus `root` as above. A missing
+`html-anchors`, `ignore-case` and `html` options, plus `root` as above. A missing
 file is left to `no-dead-relative-links`; a file that is not Markdown, and a
 link with a query (`guide.md?plain=1#L10`), are skipped.
 
@@ -271,8 +273,10 @@ share a parent heading: a changelog can repeat "Fixed" under each version.
 anchor: the `id` of any element and the `name` of an `<a>` element, in HTML
 blocks and inline HTML. `#top` is accepted by default, and a lone `#` is left
 to `no-empty-links`. `NoDeadAnchorOptions` sets `allow` (fragments always
-accepted, default `['top']`), `htmlAnchors` (`html-anchors`, default `true`)
-and `ignoreCase` (`ignore-case`, default `true`). Heading anchors are
+accepted, default `['top']`), `htmlAnchors` (`html-anchors`, default `true`),
+`ignoreCase` (`ignore-case`, default `true`) and `html` (default `true`),
+which also checks the `href` of `<a>` elements in inline HTML and HTML
+blocks. Heading anchors are
 lowercase, yet GitHub-hosted documents commonly link `#FrameworkBundle` to a
 `FrameworkBundle` heading, so matching ignores case by default. Set
 `ignore-case: false` to match with case, as a browser does with a plain id.
@@ -298,6 +302,111 @@ prose. `ignored-labels` (default `['x']`) lists labels never reported. The
 rule is not in the preset: changelogs prefix entries with component tags such
 as `[Form][Validator]`, which are reference syntax meant as text.
 
+`list-marker-style` reports bullet items whose marker differs from the
+expected one. `ListMarkerStyleOptions::$style` (`style`) is `consistent` by
+default, the marker of the first bullet item of the document, or `dash`,
+`asterisk` or `plus`. The fix leaves a marker alone when the change would
+merge two adjacent lists, which CommonMark separates by their marker, or turn
+a line into a thematic break; the problem is then reported without a fix.
+
+`ordered-list-numbering` checks the numbers after the first item of each
+ordered list; the first one is the start of the list and is never reported.
+`OrderedListNumberingOptions::$style` (`style`) is `ordered` (1, 2, 3), `one`
+(1, 1, 1) or `consistent`, the default, which picks `one` for a list whose
+second item repeats the first number and `ordered` otherwise, as markdownlint
+MD029. The fix rewrites a number when it keeps its width, or when the item
+holds one line: a wider number on a longer item would move its content
+column away from the continuation lines.
+
+`list-indent` reports an item whose marker does not start at the column of
+the first item of its list (ordered items may instead align the end of
+their number), and a nested list that does not start at the content column
+of its parent item. It has no fix: moving an item means moving all its
+lines.
+
+`max-line-length` reports lines longer than `max` code points (80 by
+default). `MaxLineLengthOptions` also sets `headings` (default `true`),
+`code-blocks` and `tables` (default `false`): whether the lines of these
+blocks are checked. Front matter, link reference definitions and HTML blocks
+are never checked. With `ignore-urls` (default `true`), a line is accepted
+when its overflow holds no whitespace and ends in a URL, an autolink or a
+link destination, as markdownlint MD013 accepts a line that cannot be broken
+after the limit. `ignore-pattern` (default `null`) is a PCRE pattern, with
+its delimiters, of lines never reported. The rule has no fix.
+
+`no-multiple-blank-lines` reports more than `max` consecutive blank lines (1
+by default) and removes the extra ones. Blank lines inside code blocks, HTML
+blocks and front matter are content and are skipped, and blank lines at the
+end of the document are left to `final-newline`.
+
+`blank-lines-around` requires a blank line between a heading, a list, a
+fenced code block or a table and the block before or after it in the same
+container, as markdownlint MD022, MD031, MD032 and MD058.
+`BlankLinesAroundOptions` turns each kind off: `headings`, `lists`, `fences`
+and `tables`, all `true` by default. The first and last blocks of a
+container, a block right after the front matter, and a list nested in
+another list need none. The fix inserts the blank line between top-level
+blocks only: inside a list item, a blank line can turn a tight list into a
+loose one, so the problem is reported without a fix.
+
+`max-heading-depth` reports headings deeper than `max` levels
+(`MaxHeadingDepthOptions`, default `4`). `max-heading-length` reports a
+heading whose rendered text is longer than `max` code points
+(`MaxHeadingLengthOptions`, default `60`): markers, emphasis delimiters and
+link destinations do not count. `per-level` sets another maximum for some
+levels, such as `{"1": 50}`.
+
+`heading-punctuation` reports a heading that ends with one of the
+`punctuation` characters (`HeadingPunctuationOptions`, default `.,;:!`), as
+markdownlint MD026; a question mark is accepted by default. Only plain text
+counts: a heading that ends with a code span, a link, emphasis or an entity
+reference (`&amp;`) is not reported. The fix removes the punctuation and the
+spaces before it, but not when the punctuation is escaped (`\!`) or is the
+whole heading.
+
+`no-emphasis-as-heading` reports a top-level paragraph of one line made of a
+single emphasis or strong span of plain text, such as `**Installation**`, as
+markdownlint MD036. A line ending with one of the `punctuation` characters
+(`NoEmphasisAsHeadingOptions`, default `.,;:!?`) is a sentence and is not
+reported.
+
+`no-inline-html` reports each opening tag of inline HTML and HTML blocks
+whose element is not in `allowed-elements` (`NoInlineHtmlOptions`), as
+markdownlint MD033. The default list accepts the elements Markdown has no
+syntax for and that GitHub renders: `picture`, `source`, `img`, `br`,
+`details`, `summary`, `kbd`, `sup` and `sub`. Comments and closing tags are
+never reported.
+
+`require-image-alt` also checks `<img>` elements in inline HTML and HTML
+blocks: each needs a non-empty `alt` attribute, unless it has
+`aria-hidden="true"`. Set `RequireImageAltOptions(html: false)`
+(`html: false`) to check Markdown images only.
+
+`front-matter-valid` reports front matter that does not decode. Set
+`FrontMatterValidOptions::$decoder` (alto/frontmatter, or any YAML or TOML
+library) to decode it: an exception is reported at the line that
+`getParsedLine()` (symfony/yaml) or a "line N" in its message names, else at
+the opening fence, and a value that is not a mapping at the opening fence.
+Without a decoder, the rule checks the top-level line structure only: each
+top-level line must be a key (`key: value` in `---` front matter,
+`key = value` or a table header in `+++` front matter), YAML lines must not
+start with a tab, and strings and brackets must be closed. It is the only
+front matter rule in the preset.
+
+The other front matter rules read the top-level keys by the same line scan.
+`front-matter-no-duplicate-keys` reports a key defined twice: most YAML
+decoders keep the last value without a warning.
+`front-matter-required-keys` reports each key of `keys` (default `[]`) the
+front matter does not define; a document without front matter is accepted
+unless `require-front-matter` is `true`. `front-matter-allowed-keys` reports
+the keys not in `keys` (default `null`, any key), with the closest allowed
+key in the message. `front-matter-key-style` requires `snake` (the default),
+`kebab` or `camel` case for top-level keys. `front-matter-title-matches-h1`
+compares the first non-empty level 1 heading with the front matter `key`
+(default `title`), trimmed and with case; it reports nothing when either is
+missing, and reads the value through `decoder` when one is set. None of
+these rules has a fix.
+
 ## Built-in rules
 
 A rule defaults to `error` when the problem breaks the rendered output or
@@ -315,12 +424,16 @@ without known false positives.
 | `no-dead-relative-links` | error | yes | no |
 | `no-missing-images` | error | yes | no |
 | `no-dead-cross-file-anchors` | error | yes | no |
+| `front-matter-valid` | error | yes | no |
 | `single-h1` | warning | yes | no |
 | `no-skipped-heading-levels` | warning | yes | no |
 | `no-dead-reference-definitions` | warning | yes | yes |
 | `no-duplicate-reference-definitions` | warning | yes | yes |
 | `no-trailing-spaces` | warning | yes | yes |
 | `final-newline` | warning | yes | yes |
+| `list-marker-style` | warning | yes | yes |
+| `no-multiple-blank-lines` | warning | yes | yes |
+| `blank-lines-around` | warning | yes | yes |
 | `no-undefined-references` | error | no | no |
 | `require-title` | warning | no | no |
 | `no-duplicate-headings` | warning | no | no |
@@ -328,6 +441,19 @@ without known false positives.
 | `require-code-block-language` | warning | no | when configured |
 | `code-fence-info-spacing` | warning | no | yes |
 | `prefer-fenced-code-blocks` | warning | no | yes |
+| `ordered-list-numbering` | warning | no | yes |
+| `list-indent` | warning | no | no |
+| `max-line-length` | warning | no | no |
+| `max-heading-depth` | warning | no | no |
+| `max-heading-length` | warning | no | no |
+| `heading-punctuation` | warning | no | yes |
+| `no-emphasis-as-heading` | warning | no | no |
+| `no-inline-html` | warning | no | no |
+| `front-matter-no-duplicate-keys` | warning | no | no |
+| `front-matter-required-keys` | warning | no | no |
+| `front-matter-allowed-keys` | warning | no | no |
+| `front-matter-key-style` | warning | no | no |
+| `front-matter-title-matches-h1` | warning | no | no |
 
 `require-title` reports README files that open with badges, and
 `no-duplicate-headings` reports changelogs: both stay out of the preset.

@@ -14,14 +14,23 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\DocumentModel;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\BlockRule;
 use Alto\Markdown\Lint\DocumentRule;
 use Alto\Markdown\Lint\Engine\RuleEngine;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\InlineRule;
 use Alto\Markdown\Lint\Link\DocumentAnchors;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Lint\Linter;
 use Alto\Markdown\Lint\LintProblem;
+use Alto\Markdown\Lint\Options\FrontMatterAllowedKeysOptions;
+use Alto\Markdown\Lint\Options\FrontMatterRequiredKeysOptions;
+use Alto\Markdown\Lint\Rule\FrontMatterAllowedKeysRule;
+use Alto\Markdown\Lint\Rule\FrontMatterKeyStyleRule;
+use Alto\Markdown\Lint\Rule\FrontMatterNoDuplicateKeysRule;
+use Alto\Markdown\Lint\Rule\FrontMatterRequiredKeysRule;
+use Alto\Markdown\Lint\Rule\FrontMatterValidRule;
 use Alto\Markdown\Lint\Rule\NoDeadAnchorRule;
 use Alto\Markdown\Lint\Rule\NoDeadReferenceDefinitionsRule;
 use Alto\Markdown\Lint\Rule\NoDuplicateReferenceDefinitionsRule;
@@ -78,6 +87,35 @@ final class RuleEngineTest extends TestCase
         self::assertSame('test-code-span', $report->problems[0]->ruleId);
         self::assertSame(1, Instrumentation::$traversals);
         self::assertSame(2, Instrumentation::$inlineParses);
+    }
+
+    public function testKindFiltersLimitTheEventsARuleReceives(): void
+    {
+        $document = Markdown::github()->fromString(<<<'MD'
+            # Title
+
+            Paragraph with `code` and [link](https://example.com).
+
+            ```php
+            echo 1;
+            ```
+            MD);
+
+        $block = new KindFilteredRule(['fenced-code', 'atx-heading'], ['link']);
+        $everything = new KindRecordingRule();
+        $none = new KindFilteredRule([], []);
+
+        Instrumentation::reset();
+        new RuleEngine(rules: [$block, $everything, $none])->run($document->model(), new LintConfig());
+
+        self::assertSame(['atx-heading', 'fenced-code'], $block->blocks);
+        self::assertSame(['link'], $block->inlines);
+        self::assertSame(['atx-heading', 'paragraph', 'fenced-code'], $everything->blocks);
+        self::assertContains('code-span', $everything->inlines);
+        self::assertSame([], $none->blocks);
+        self::assertSame([], $none->inlines);
+        self::assertSame(1, Instrumentation::$traversals, 'The engine traverses once for all rules');
+        self::assertGreaterThan(0, Instrumentation::$inlineParses, 'An inline rule with no kind still parses inline content');
     }
 
     public function testDocumentRulesDoNotForceTraversal(): void
@@ -174,6 +212,10 @@ final class RuleEngineTest extends TestCase
         self::assertSame([], [...(new NoDuplicateReferenceDefinitionsRule())->checkDocument($model, $context)]);
         self::assertSame([], [...(new NoUndefinedReferencesRule())->inline($event, $context)]);
         self::assertSame([], [...(new NoDeadAnchorRule())->afterTraversal($model, $context)]);
+
+        foreach ([new FrontMatterValidRule(), new FrontMatterNoDuplicateKeysRule(), new FrontMatterRequiredKeysRule(new FrontMatterRequiredKeysOptions(['title'])), new FrontMatterAllowedKeysRule(new FrontMatterAllowedKeysOptions([])), new FrontMatterKeyStyleRule()] as $rule) {
+            self::assertSame([], [...$rule->checkDocument($model, $context)]);
+        }
     }
 
     public function testLinterAndAnchorsAcceptOtherDocumentModels(): void
@@ -232,6 +274,65 @@ final class CodeSpanInlineRule implements InlineRule
         }
 
         yield new LintProblem($this->id(), 'code span', $event->range);
+    }
+}
+
+/**
+ * Records the block and inline kinds it receives.
+ */
+class KindRecordingRule implements BlockRule, InlineRule
+{
+    /**
+     * @var list<string>
+     */
+    public array $blocks = [];
+
+    /**
+     * @var list<string>
+     */
+    public array $inlines = [];
+
+    public function id(): string
+    {
+        return 'test-kinds';
+    }
+
+    public function enterBlock(BlockEvent $event, RuleContext $context): iterable
+    {
+        if ('document' !== $event->kind->name) {
+            $this->blocks[] = $event->kind->name;
+        }
+
+        return [];
+    }
+
+    public function inline(InlineEvent $event, RuleContext $context): iterable
+    {
+        $this->inlines[] = $event->kind;
+
+        return [];
+    }
+}
+
+final class KindFilteredRule extends KindRecordingRule implements BlockKindFilter, InlineKindFilter
+{
+    /**
+     * @param list<string> $blockKinds
+     * @param list<string> $inlineKinds
+     */
+    public function __construct(
+        private readonly array $blockKinds,
+        private readonly array $inlineKinds,
+    ) {}
+
+    public function blockKinds(): array
+    {
+        return $this->blockKinds;
+    }
+
+    public function inlineKinds(): array
+    {
+        return $this->inlineKinds;
     }
 }
 

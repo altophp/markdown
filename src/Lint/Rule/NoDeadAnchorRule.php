@@ -16,9 +16,10 @@ namespace Alto\Markdown\Lint\Rule;
 use Alto\Markdown\Document\ParsedDocumentModel;
 use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Lint\AfterTraversalRule;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\ConfigurableRule;
-use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\Html\HtmlTags;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\Link\HtmlAnchors;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
@@ -36,7 +37,7 @@ use Alto\Markdown\Traversal\InlineEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class NoDeadAnchorRule implements AfterTraversalRule, BlockRule, ConfigurableRule, InlineRule
+final class NoDeadAnchorRule implements AfterTraversalRule, BlockKindFilter, ConfigurableRule, InlineKindFilter
 {
     /**
      * @var list<array{string, SourceRange}>
@@ -62,10 +63,20 @@ final class NoDeadAnchorRule implements AfterTraversalRule, BlockRule, Configura
         return 'no-dead-anchor';
     }
 
+    public function blockKinds(): array
+    {
+        return $this->options->htmlAnchors || $this->options->html ? ['html-block'] : [];
+    }
+
+    public function inlineKinds(): array
+    {
+        return $this->options->htmlAnchors || $this->options->html ? ['link', 'html-inline'] : ['link'];
+    }
+
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable
     {
-        if ('html-block' === $event->kind->name && $this->options->htmlAnchors) {
-            $this->collectHtmlAnchors($this->source($event->model, $event->range));
+        if ('html-block' === $event->kind->name) {
+            $this->collectHtml($event->model, $event->range);
         }
 
         return [];
@@ -73,8 +84,8 @@ final class NoDeadAnchorRule implements AfterTraversalRule, BlockRule, Configura
 
     public function inline(InlineEvent $event, RuleContext $context): iterable
     {
-        if ('html-inline' === $event->kind && $this->options->htmlAnchors) {
-            $this->collectHtmlAnchors($this->source($event->model, $event->range));
+        if ('html-inline' === $event->kind) {
+            $this->collectHtml($event->model, $event->range);
 
             return [];
         }
@@ -85,9 +96,7 @@ final class NoDeadAnchorRule implements AfterTraversalRule, BlockRule, Configura
 
         [$destination] = $event->model->inlinePayloadParts($event->blockId->ordinal, $event->id->inlineOrdinal);
 
-        if (str_starts_with($destination, '#')) {
-            $this->links[] = [rawurldecode(substr($destination, 1)), $event->range];
-        }
+        $this->collectLink($destination, $event->range);
 
         return [];
     }
@@ -129,10 +138,29 @@ final class NoDeadAnchorRule implements AfterTraversalRule, BlockRule, Configura
         }
     }
 
-    private function collectHtmlAnchors(string $html): void
+    private function collectLink(string $destination, SourceRange $range): void
     {
-        foreach (HtmlAnchors::collect($html) as $anchor) {
-            $this->htmlAnchors[$this->key($anchor)] = true;
+        if (str_starts_with($destination, '#')) {
+            $this->links[] = [rawurldecode(substr($destination, 1)), $range];
+        }
+    }
+
+    /**
+     * Collect the anchors that the HTML declares and the fragments that it
+     * links to.
+     */
+    private function collectHtml(DocumentModel $model, SourceRange $range): void
+    {
+        if ($this->options->htmlAnchors) {
+            foreach (HtmlAnchors::collect($this->source($model, $range)) as $anchor) {
+                $this->htmlAnchors[$this->key($anchor)] = true;
+            }
+        }
+
+        if ($this->options->html) {
+            foreach (HtmlTags::urls($model, $range, ['a' => 'href']) as [$url, $tagRange]) {
+                $this->collectLink($url, $tagRange);
+            }
         }
     }
 

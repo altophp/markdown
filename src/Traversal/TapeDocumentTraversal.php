@@ -40,15 +40,20 @@ final class TapeDocumentTraversal implements DocumentTraversal
 
         $options ??= new TraversalOptions();
         $root = $options->root ?? $model->rootNodeId();
-        $this->traverseOrdinal($model, $root->ordinal, 0, $visitor, $options);
+        $inlineKinds = null === $options->inlineKinds ? null : array_fill_keys($options->inlineKinds, true);
+        $this->traverseOrdinal($model, $root->ordinal, 0, $visitor, $options, $inlineKinds);
     }
 
+    /**
+     * @param array<string, true>|null $inlineKinds
+     */
     private function traverseOrdinal(
         ParsedDocumentModel $model,
         int $ordinal,
         int $depth,
         TraversalVisitor $visitor,
         TraversalOptions $options,
+        ?array $inlineKinds,
     ): void {
         $id = $model->currentNodeId($ordinal);
         $event = new BlockEvent(
@@ -63,6 +68,11 @@ final class TapeDocumentTraversal implements DocumentTraversal
 
         if ($options->includeInlines) {
             foreach ($model->traversalInlineEvents($ordinal) as [$inlineOrdinal, $kind, $range]) {
+                // No event object for a kind nobody reads: text nodes are most of them
+                if (null !== $inlineKinds && !isset($inlineKinds[$kind])) {
+                    continue;
+                }
+
                 $visitor->inline(new InlineEvent(
                     $model,
                     $id,
@@ -76,7 +86,7 @@ final class TapeDocumentTraversal implements DocumentTraversal
         $child = $model->firstChildOrdinal($ordinal);
 
         while (ParseTape::NONE !== $child) {
-            $this->traverseOrdinal($model, $child, $depth + 1, $visitor, $options);
+            $this->traverseOrdinal($model, $child, $depth + 1, $visitor, $options, $inlineKinds);
             $child = $model->nextSiblingOrdinal($child);
         }
 

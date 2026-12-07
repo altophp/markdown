@@ -111,6 +111,34 @@ final class RelativeLinkRulesTest extends TestCase
         );
     }
 
+    public function testHtmlLinksAndImagesAreChecked(): void
+    {
+        $source = <<<'MD'
+            Inline <a href="guide.md">ok</a> <a href="gide.md">bad</a> <img src="img/logo.svg" alt="Logo"> <a name="x">
+
+            <p align="center">
+              <a href="https://example.com"><img src="img/logo.png" alt="Logo"></a>
+              <a href="nope.md#x">bad</a>
+              <!-- <a href="commented.md">x</a> -->
+              <picture><source src="img/dark.png"><img src="img/logo.png" alt="Logo"></picture>
+            </p>
+            MD;
+
+        self::assertSame(
+            [
+                ['no-dead-relative-links', '<a href="gide.md">', 'Link target "gide.md" does not exist.'],
+                ['no-missing-images', '<img src="img/logo.svg" alt="Logo">', 'Image "img/logo.svg" does not exist.'],
+                ['no-dead-relative-links', '<a href="nope.md#x">', 'Link target "nope.md" does not exist.'],
+                ['no-missing-images', '<source src="img/dark.png">', 'Image "img/dark.png" does not exist.'],
+            ],
+            $this->problems($source),
+        );
+        self::assertSame(
+            [],
+            $this->problems($source, new NoDeadRelativeLinksOptions(html: false), new NoMissingImagesOptions(html: false)),
+        );
+    }
+
     public function testMetadataAndOptionSchema(): void
     {
         $registry = new RuleRegistry();
@@ -125,7 +153,7 @@ final class RelativeLinkRulesTest extends TestCase
 
         self::assertFalse($registry->metadataFor('no-dead-anchor')?->crossFile);
         self::assertSame(
-            ['root', 'extensions', 'ignore', 'allow-directories', 'case-sensitive'],
+            ['root', 'extensions', 'ignore', 'allow-directories', 'case-sensitive', 'html'],
             array_map(static fn($option): string => $option->name, $registry->metadataFor('no-dead-relative-links')->options ?? []),
         );
 

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Source\SourceRange;
@@ -25,24 +25,39 @@ use Alto\Markdown\Traversal\BlockEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class RequireClosedCodeFenceRule implements BlockRule
+final class RequireClosedCodeFenceRule implements BlockKindFilter
 {
     public function id(): string
     {
         return 'require-closed-code-fence';
     }
 
+    public function blockKinds(): array
+    {
+        return ['fenced-code'];
+    }
+
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable
     {
+        // Decided before the generator: most events are not for this rule,
+        // and a generator per event costs on large documents
         if ('fenced-code' !== $event->kind->name || !$event->model instanceof ParsedDocumentModel) {
+            return [];
+        }
+
+        return $this->checkEnterBlock($event, $event->model, $context);
+    }
+
+    /**
+     * @return \Generator<LintProblem>
+     */
+    private function checkEnterBlock(BlockEvent $event, ParsedDocumentModel $model, RuleContext $context): \Generator
+    {
+        if ($model->codeBlockFenceIsClosed($event->id->ordinal)) {
             return;
         }
 
-        if ($event->model->codeBlockFenceIsClosed($event->id->ordinal)) {
-            return;
-        }
-
-        $bytes = $event->model->source()->bytes;
+        $bytes = $model->source()->bytes;
         $start = $event->range->startOffset;
         $marker = $bytes[$start] ?? '';
 

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Lint\Link;
 
+use Alto\Markdown\Lint\Html\HtmlTags;
+
 /**
  * The anchors an HTML fragment declares: the id attribute of any element and
  * the name attribute of an <a> element. Comments are skipped.
@@ -23,9 +25,6 @@ namespace Alto\Markdown\Lint\Link;
  */
 final class HtmlAnchors
 {
-    private const string TAG = '/<([A-Za-z][A-Za-z0-9-]*)((?:\s+[^\s"\'>\/=]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)*)\s*\/?>/';
-    private const string ATTRIBUTE = '/([^\s"\'>\/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?/';
-
     private function __construct() {}
 
     /**
@@ -33,25 +32,11 @@ final class HtmlAnchors
      */
     public static function collect(string $html): array
     {
-        $html = (string) preg_replace('/<!--.*?-->/s', '', $html);
-
-        if (false === preg_match_all(self::TAG, $html, $tags, \PREG_SET_ORDER)) {
-            return [];
-        }
-
         $anchors = [];
 
-        foreach ($tags as [, $element, $attributes]) {
-            preg_match_all(self::ATTRIBUTE, $attributes, $pairs, \PREG_SET_ORDER | \PREG_UNMATCHED_AS_NULL);
-
-            foreach ($pairs as $pair) {
-                $name = strtolower($pair[1]);
-
-                if ('id' !== $name && ('name' !== $name || 'a' !== strtolower($element))) {
-                    continue;
-                }
-
-                $value = html_entity_decode($pair[2] ?? $pair[3] ?? $pair[4] ?? '', \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+        foreach (HtmlTags::scan($html) as $tag) {
+            foreach ('a' === $tag->name ? ['id', 'name'] : ['id'] as $attribute) {
+                $value = $tag->attribute($attribute) ?? '';
 
                 if ('' !== $value) {
                     $anchors[] = $value;

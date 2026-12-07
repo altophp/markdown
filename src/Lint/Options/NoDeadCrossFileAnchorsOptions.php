@@ -20,6 +20,8 @@ use Alto\Markdown\Lint\LintRuleOptions;
  * and `ignoreCase` mean what they mean for no-dead-anchor, applied to the
  * linked document. `root` is the directory that a path starting with "/"
  * resolves from, as for no-dead-relative-links; null skips these paths.
+ * `html` also checks the `href` of `<a>` elements in inline HTML and HTML
+ * blocks.
  *
  * @author Simon André <smn.andre@gmail.com>
  */
@@ -38,6 +40,7 @@ final readonly class NoDeadCrossFileAnchorsOptions implements LintRuleOptions
         public bool $htmlAnchors = true,
         public bool $ignoreCase = true,
         public ?string $root = null,
+        public bool $html = true,
     ) {
         $this->allow = array_map(
             static fn(string $fragment): string => str_starts_with($fragment, '#') ? substr($fragment, 1) : $fragment,

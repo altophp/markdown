@@ -1109,13 +1109,11 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         $wanted = array_fill_keys($kindIds, true);
 
         foreach ($this->descendants($this->rootOrdinal) as $ordinal) {
-            $id = $this->currentNodeId($ordinal);
-
             if ($filterByKind && !isset($wanted[$this->tape->kindId($ordinal)])) {
                 continue;
             }
 
-            yield $this->node($id);
+            yield $this->node($this->currentNodeId($ordinal));
         }
     }
 
@@ -2066,19 +2064,46 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
     }
 
     /**
-     * @return \Generator<int>
+     * The live blocks below $parent, depth first, parent before children.
+     * A removed block hides its subtree. An explicit stack instead of one
+     * generator per block: rules walk every block of every document.
+     *
+     * @return list<int>
      */
-    private function descendants(int $parent): \Generator
+    private function descendants(int $parent): array
     {
+        $ordinals = [];
+        $pending = [];
         $child = $this->tape->firstChildOrdinal($parent);
 
-        while (ParseTape::NONE !== $child) {
-            if (!isset($this->removedOrdinals[$child])) {
-                yield $child;
-                yield from $this->descendants($child);
+        while (true) {
+            while (ParseTape::NONE !== $child) {
+                $next = $this->tape->nextSiblingOrdinal($child);
+
+                if (isset($this->removedOrdinals[$child])) {
+                    $child = $next;
+
+                    continue;
+                }
+
+                $ordinals[] = $child;
+                $first = $this->tape->firstChildOrdinal($child);
+
+                if (ParseTape::NONE === $first) {
+                    $child = $next;
+
+                    continue;
+                }
+
+                $pending[] = $next;
+                $child = $first;
             }
 
-            $child = $this->tape->nextSiblingOrdinal($child);
+            if ([] === $pending) {
+                return $ordinals;
+            }
+
+            $child = array_pop($pending);
         }
     }
 

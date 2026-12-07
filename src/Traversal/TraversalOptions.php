@@ -20,9 +20,14 @@ use Alto\Markdown\Node\Id\NodeId;
  */
 final readonly class TraversalOptions
 {
+    /**
+     * @param list<string>|null $inlineKinds with $includeInlines, the inline kinds that produce
+     *                                       events; null for every kind
+     */
     public function __construct(
         public ?NodeId $root = null,
         public bool $includeInlines = false,
         public bool $includeSourceLines = false,
+        public ?array $inlineKinds = null,
     ) {}
 }

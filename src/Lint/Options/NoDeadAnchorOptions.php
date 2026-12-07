@@ -33,6 +33,9 @@ use Alto\Markdown\Lint\LintRuleOptions;
  * files, for instance), and GitHub scrolls to it. Turn it off where the
  * target only matches ids with case, as a browser does with a plain id.
  *
+ * `html` also checks the `href` of `<a>` elements in inline HTML and HTML
+ * blocks.
+ *
  * @author Simon André <smn.andre@gmail.com>
  */
 final readonly class NoDeadAnchorOptions implements LintRuleOptions
@@ -49,6 +52,7 @@ final readonly class NoDeadAnchorOptions implements LintRuleOptions
         array $allow = ['top'],
         public bool $htmlAnchors = true,
         public bool $ignoreCase = true,
+        public bool $html = true,
     ) {
         $fragments = [];
 

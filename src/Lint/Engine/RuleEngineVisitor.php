@@ -15,7 +15,9 @@ namespace Alto\Markdown\Lint\Engine;
 
 use Alto\Markdown\Extension\Lint\LintBlock;
 use Alto\Markdown\Extension\Lint\LintInline;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\InlineRule;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\RuleContext;
@@ -56,14 +58,40 @@ final class RuleEngineVisitor implements TraversalVisitor
         private readonly bool $capturePublicContext = false,
     ) {}
 
+    /**
+     * Rules by block kind, built on first sight of each kind.
+     *
+     * @var array<string, list<BlockRule>>
+     */
+    private array $blockRulesByKind = [];
+
+    /**
+     * Rules by inline kind, built on first sight of each kind.
+     *
+     * @var array<string, list<InlineRule>>
+     */
+    private array $inlineRulesByKind = [];
+
     public function enterBlock(BlockEvent $event): void
     {
         if ($this->capturePublicContext) {
             $this->blocks[] = new LintBlock($event->kind->name, $event->range, $event->depth);
         }
 
-        foreach ($this->blockRules as $rule) {
-            array_push($this->problems, ...$rule->enterBlock($event, $this->context));
+        // Called for every rule and every node: most calls find nothing, so
+        // skip the spread call for an empty result
+        $kind = $event->kind->name;
+
+        foreach ($this->blockRulesByKind[$kind] ??= $this->blockRulesFor($kind) as $rule) {
+            $found = $rule->enterBlock($event, $this->context);
+
+            if ([] === $found) {
+                continue;
+            }
+
+            foreach ($found as $problem) {
+                $this->problems[] = $problem;
+            }
         }
     }
 
@@ -75,9 +103,41 @@ final class RuleEngineVisitor implements TraversalVisitor
             $this->inlines[] = new LintInline($event->kind, $event->range);
         }
 
-        foreach ($this->inlineRules as $rule) {
-            array_push($this->problems, ...$rule->inline($event, $this->context));
+        // Called for every rule and every node: most calls find nothing, so
+        // skip the spread call for an empty result
+        foreach ($this->inlineRulesByKind[$event->kind] ??= $this->inlineRulesFor($event->kind) as $rule) {
+            $found = $rule->inline($event, $this->context);
+
+            if ([] === $found) {
+                continue;
+            }
+
+            foreach ($found as $problem) {
+                $this->problems[] = $problem;
+            }
         }
+    }
+
+    /**
+     * @return list<BlockRule>
+     */
+    private function blockRulesFor(string $kind): array
+    {
+        return array_values(array_filter(
+            $this->blockRules,
+            static fn(BlockRule $rule): bool => !$rule instanceof BlockKindFilter || \in_array($kind, $rule->blockKinds(), true),
+        ));
+    }
+
+    /**
+     * @return list<InlineRule>
+     */
+    private function inlineRulesFor(string $kind): array
+    {
+        return array_values(array_filter(
+            $this->inlineRules,
+            static fn(InlineRule $rule): bool => !$rule instanceof InlineKindFilter || \in_array($kind, $rule->inlineKinds(), true),
+        ));
     }
 
     /**
