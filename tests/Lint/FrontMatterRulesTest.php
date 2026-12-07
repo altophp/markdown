@@ -227,10 +227,10 @@ final class FrontMatterRulesTest extends TestCase
         yield 'no title' => ["---\nname: Guide\n---\n\n# Other\n", []];
         yield 'no front matter' => ["# Other\n", []];
         yield 'other key' => ["---\nname: Guide\n---\n\n# Other\n", $mismatch('Other', 'Guide'), new FrontMatterTitleMatchesH1Options('name')];
-        yield 'decoded' => ["---\ntitle: Guide\n---\n\n# Decoded\n", [], new FrontMatterTitleMatchesH1Options(decoder: new CallbackFrontMatterDecoder(static fn(): array => ['title' => 'Decoded']))];
-        yield 'decoded non-string' => ["---\ntitle: Guide\n---\n\n# Other\n", [], new FrontMatterTitleMatchesH1Options(decoder: new CallbackFrontMatterDecoder(static fn(): array => ['title' => 3]))];
-        yield 'decoder fails' => ["---\ntitle: Guide\n---\n\n# Other\n", $mismatch('Other', 'Guide'), new FrontMatterTitleMatchesH1Options(decoder: new CallbackFrontMatterDecoder(static fn(): never => throw new \RuntimeException('no')))];
-        yield 'decoded scalar' => ["---\ntitle: Guide\n---\n\n# Other\n", $mismatch('Other', 'Guide'), new FrontMatterTitleMatchesH1Options(decoder: new CallbackFrontMatterDecoder(static fn(): string => 'text'))];
+        yield 'decoded' => ["---\ntitle: Guide\n---\n\n# Decoded\n", [], new FrontMatterTitleMatchesH1Options(frontMatterDecoder: new CallbackFrontMatterDecoder(static fn(): array => ['title' => 'Decoded']))];
+        yield 'decoded non-string' => ["---\ntitle: Guide\n---\n\n# Other\n", [], new FrontMatterTitleMatchesH1Options(frontMatterDecoder: new CallbackFrontMatterDecoder(static fn(): array => ['title' => 3]))];
+        yield 'decoder fails' => ["---\ntitle: Guide\n---\n\n# Other\n", $mismatch('Other', 'Guide'), new FrontMatterTitleMatchesH1Options(frontMatterDecoder: new CallbackFrontMatterDecoder(static fn(): never => throw new \RuntimeException('no')))];
+        yield 'decoded scalar' => ["---\ntitle: Guide\n---\n\n# Other\n", $mismatch('Other', 'Guide'), new FrontMatterTitleMatchesH1Options(frontMatterDecoder: new CallbackFrontMatterDecoder(static fn(): string => 'text'))];
     }
 
     public function testTitleMatchesH1RejectsAnInvalidKey(): void
@@ -247,10 +247,10 @@ final class FrontMatterRulesTest extends TestCase
         $options = $registry->createOptions('front-matter-allowed-keys', ['keys' => ['title']]);
         self::assertInstanceOf(FrontMatterAllowedKeysOptions::class, $options);
         self::assertSame(['title'], $options->keys);
-        self::assertSame(['decoder' => null], self::defaults('front-matter-valid'));
+        self::assertSame(['front-matter-decoder' => null], self::defaults('front-matter-valid'));
         self::assertSame(['keys' => null], self::defaults('front-matter-allowed-keys'));
         self::assertSame(['style' => 'snake'], self::defaults('front-matter-key-style'));
-        self::assertSame(['key' => 'title', 'decoder' => null], self::defaults('front-matter-title-matches-h1'));
+        self::assertSame(['key' => 'title', 'front-matter-decoder' => null], self::defaults('front-matter-title-matches-h1'));
 
         $this->expectException(InvalidMarkdownArgumentException::class);
         $registry->createOptions('front-matter-required-keys', ['keys' => [1]]);

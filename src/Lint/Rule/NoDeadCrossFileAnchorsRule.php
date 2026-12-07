@@ -19,6 +19,8 @@ use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\ConfigurableRule;
 use Alto\Markdown\Lint\Html\HtmlTags;
 use Alto\Markdown\Lint\InlineKindFilter;
+use Alto\Markdown\Lint\Link\AnchorCheck;
+use Alto\Markdown\Lint\Link\DeferringLinkTargetResolver;
 use Alto\Markdown\Lint\Link\LinkTargetKind;
 use Alto\Markdown\Lint\Link\LinkTargetResolver;
 use Alto\Markdown\Lint\Link\RelativeLink;
@@ -124,23 +126,34 @@ final readonly class NoDeadCrossFileAnchorsRule implements BlockKindFilter, Conf
 
         $target = $link->resolve($links, $this->options->root);
         $target = null === $target ? null : $this->markdownFile($links->resolver, $target);
-        $anchors = null === $target ? null : $links->resolver->anchors($target);
 
-        if (null === $anchors || $anchors->has($fragment, $this->options->htmlAnchors, $this->options->ignoreCase)) {
+        if (null === $target) {
             return null;
         }
 
-        return new LintProblem(
-            $this->id(),
-            \sprintf(
-                'Link target "%s#%s" does not match any %s in that file.',
-                $link->path,
-                $fragment,
-                $this->options->htmlAnchors ? 'heading or HTML anchor' : 'heading',
+        $check = new AnchorCheck(
+            $target,
+            $fragment,
+            $this->options->htmlAnchors,
+            $this->options->ignoreCase,
+            new LintProblem(
+                $this->id(),
+                \sprintf(
+                    'Link target "%s#%s" does not match any %s in that file.',
+                    $link->path,
+                    $fragment,
+                    $this->options->htmlAnchors ? 'heading or HTML anchor' : 'heading',
+                ),
+                $range,
+                severity: $context->config->severityFor($this->id()),
             ),
-            $range,
-            severity: $context->config->severityFor($this->id()),
         );
+
+        if ($links->resolver instanceof DeferringLinkTargetResolver && $links->resolver->defer($check)) {
+            return null;
+        }
+
+        return $check->problemFor($links->resolver->anchors($target));
     }
 
     /**
