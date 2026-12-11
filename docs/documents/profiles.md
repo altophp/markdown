@@ -9,7 +9,7 @@ and fragments.
 | Profile | Adds | Choose it for |
 | --- | --- | --- |
 | `commonmark` | CommonMark only | Portable Markdown |
-| `gfm` | Tables, task lists, strikethrough, extended autolinks, tag filter | GFM documents |
+| `gfm` | Tables, task lists, strikethrough, extended autolinks, tag filter, metadata front matter | GFM documents |
 | `github` | GFM plus GitHub alerts and front matter | Repository files for GitHub |
 
 ```php
@@ -53,10 +53,10 @@ $frontMatter = $profile->supports(Feature::FrontMatter);
 Feature queries describe the factory. The parser itself uses compiled dispatch
 tables rather than checking extensions for every line.
 
-## Work with GitHub front matter
+## Work with front matter
 
-The GitHub profile recognizes a `---` or `+++` block only at the start of the
-document:
+The `gfm` and `github` profiles recognize a `---` or `+++` block only at the
+start of the document:
 
 ```php
 use Alto\Markdown\Markdown;
@@ -98,6 +98,13 @@ fence. It does not change the document. Implement `FrontMatterDecoder` to
 adapt a YAML or TOML library already selected by the application. Decoder
 exceptions propagate unchanged.
 
-Under `commonmark` or `gfm`, the same bytes keep their normal Markdown meaning.
-GitHub alerts follow the same rule: they become dedicated nodes only in the
-`github` profile and remain blockquote content in narrower profiles.
+The `github` profile accepts any block closed by the same fence. The `gfm`
+profile also requires metadata: the first line that is neither blank nor a
+`#` comment must be a YAML key (`title: Guide`) under `---`, or a TOML key or
+table (`title = "Guide"`, `[params]`) under `+++`. Other blocks keep their
+CommonMark meaning, as the GFM specification requires: `---\nFoo\n---` is a
+thematic break and a heading, `---\n---` two thematic breaks.
+
+Under `commonmark`, the same bytes always keep their normal Markdown meaning.
+GitHub alerts become dedicated nodes only in the `github` profile and remain
+blockquote content in narrower profiles.

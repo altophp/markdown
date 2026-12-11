@@ -305,7 +305,7 @@ final class FormatterBlockPassTest extends TestCase
     public static function thematicBreakRiskProvider(): iterable
     {
         yield 'nested dash plus dash' => ["- + -\n\t*", "- + -\n\t-\n"];
-        yield 'nested stars and plus' => ["* * +\n\ta@b.com>   ", "* * +\n\ta@b.com>  \n"];
+        yield 'nested stars and plus' => ["* * +\n\ta@b.com>   ", "* * +\n\ta@b.com>\n"];
         yield 'nested star dash plus' => ["* - +\n\t_", "* - +\n\t_\n"];
     }
 

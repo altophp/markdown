@@ -63,7 +63,7 @@ final readonly class FixPlan
 
     public function applyTo(DocumentModel $model): void
     {
-        $operations = $this->pendingOperations($model);
+        $operations = $this->withoutNestedDeletions($model, $this->pendingOperations($model));
 
         $this->assertNoSourcePatchCollisions($model, $operations);
 
@@ -119,6 +119,59 @@ final readonly class FixPlan
         }
 
         return $pending;
+    }
+
+    /**
+     * Drop pure deletions that another pure deletion already covers: removing
+     * the outer range removes the inner bytes too. Trailing spaces on an
+     * empty last line and the final-newline cleanup that removes that line
+     * are the common case. Partial overlaps are kept and still conflict.
+     *
+     * @param list<Operation> $operations
+     *
+     * @return list<Operation>
+     */
+    private function withoutNestedDeletions(DocumentModel $model, array $operations): array
+    {
+        $deletions = [];
+
+        foreach ($operations as $index => $operation) {
+            $patch = $operation->toPatch($model);
+
+            if ($patch instanceof SourcePatch && '' === $patch->replacement && $patch->range->endOffset > $patch->range->startOffset) {
+                $deletions[] = [$patch->range->startOffset, $patch->range->endOffset, $index];
+            }
+        }
+
+        if (\count($deletions) < 2) {
+            return $operations;
+        }
+
+        usort($deletions, static fn(array $left, array $right): int => [$left[0], -$left[1], $left[2]] <=> [$right[0], -$right[1], $right[2]]);
+        $coverEnd = -1;
+        $dropped = [];
+
+        foreach ($deletions as [$start, $end, $index]) {
+            if ($end <= $coverEnd) {
+                $dropped[$index] = true;
+
+                continue;
+            }
+
+            if ($start >= $coverEnd) {
+                $coverEnd = $end;
+            }
+        }
+
+        if ([] === $dropped) {
+            return $operations;
+        }
+
+        return array_values(array_filter(
+            $operations,
+            static fn(int $index): bool => !isset($dropped[$index]),
+            \ARRAY_FILTER_USE_KEY,
+        ));
     }
 
     /**

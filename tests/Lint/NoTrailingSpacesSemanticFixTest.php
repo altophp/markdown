@@ -36,7 +36,7 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
     public function testFencedCodePayloadIsUntouchedWhileFenceAndParagraphWhitespaceIsFixed(): void
     {
         $source = "```   \ncode   \n```   \nafter   \n";
-        $expected = "```\ncode   \n```\nafter  \n";
+        $expected = "```\ncode   \n```\nafter\n";
 
         $this->assertFixedBytes($source, $expected);
     }
@@ -44,7 +44,7 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
     public function testIndentedCodePayloadIncludingInteriorBlankLinesIsUntouched(): void
     {
         $source = "    first   \n      \n    second\t\n\noutside   \n";
-        $expected = "    first   \n      \n    second\t\n\noutside  \n";
+        $expected = "    first   \n      \n    second\t\n\noutside\n";
 
         $this->assertFixedBytes($source, $expected);
     }
@@ -57,10 +57,14 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
         $this->assertFixedBytes($source, $expected);
     }
 
+    /**
+     * Spaces on the last line of a paragraph are not a hard break (CommonMark
+     * renders none there), so they are removed rather than kept as two.
+     */
     public function testLongerParagraphSpaceRunsNormalizeToExactlyTwoSpaces(): void
     {
         $source = "two  \nthree   \nfour    \n";
-        $expected = "two  \nthree  \nfour  \n";
+        $expected = "two  \nthree  \nfour\n";
 
         $this->assertFixedBytes($source, $expected);
     }
@@ -76,7 +80,7 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
     public function testHtmlBlockPayloadIsUntouchedWhileMarkdownOutsideItIsFixed(): void
     {
         $source = "<div>\nraw html   \n</div>\n\noutside   \n";
-        $expected = "<div>\nraw html   \n</div>\n\noutside  \n";
+        $expected = "<div>\nraw html   \n</div>\n\noutside\n";
 
         $this->assertFixedBytes($source, $expected);
     }
@@ -84,7 +88,7 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
     public function testInlineHtmlPayloadIsUntouchedWhileSurroundingMarkdownIsFixed(): void
     {
         $source = "before <!--\nraw html   \n--> after   \n";
-        $expected = "before <!--\nraw html   \n--> after  \n";
+        $expected = "before <!--\nraw html   \n--> after\n";
 
         $this->assertFixedBytes($source, $expected);
     }
@@ -101,10 +105,20 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
         $this->assertFixedBytes($source, $expected);
     }
 
+    public function testParagraphEndSpacesAreNotAHardBreak(): void
+    {
+        $source = "# T\n\nEnd  \n\n- item  \n- next  \n  more\n\n> quote  \n";
+        $expected = "# T\n\nEnd\n\n- item\n- next  \n  more\n\n> quote\n";
+        $report = Markdown::github()->fromString($source)->lint((new LintConfig())->withRule('no-trailing-spaces'));
+
+        self::assertCount(3, $report);
+        $this->assertFixedBytes($source, $expected);
+    }
+
     public function testLoneCrPreservesBomAndOpaqueCodeAndHtmlPayloads(): void
     {
         $source = "\xEF\xBB\xBF```   \rcode   \r```   \r<div>\rraw html   \r</div>\r\routside   \r";
-        $expected = "\xEF\xBB\xBF```\rcode   \r```\r<div>\rraw html   \r</div>\r\routside  \r";
+        $expected = "\xEF\xBB\xBF```\rcode   \r```\r<div>\rraw html   \r</div>\r\routside\r";
 
         $this->assertFixedBytes($source, $expected);
     }

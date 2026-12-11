@@ -113,7 +113,9 @@ final class HtmlRendererEngine
 
     private function renderDocumentChildren(HtmlRenderSource $source, ParseTapeColumns $columns): string
     {
-        if (null === $this->documentRenderPlan || !$this->documentRenderPlan->hasRootHtmlLayout()) {
+        $plan = $this->documentRenderPlan;
+
+        if (null === $plan || !$plan->hasRootHtmlLayout()) {
             return $this->renderChildren($source, $columns, $source->htmlRootOrdinal(), false, 0);
         }
 
@@ -121,12 +123,12 @@ final class HtmlRendererEngine
         $child = $columns->firstChild[$source->htmlRootOrdinal()];
 
         while (ParseTape::NONE !== $child) {
-            $html .= $this->documentRenderPlan->htmlBeforeRootBlock($child)
+            $html .= $plan->htmlBeforeRootBlock($child)
                 . $this->renderBlock($source, $columns, $child, false, 0);
             $child = $columns->nextSibling[$child];
         }
 
-        return $html . $this->documentRenderPlan->htmlAfterRootBlocks();
+        return $html . $plan->htmlAfterRootBlocks();
     }
 
     public function renderInlineMarkdown(InlineMarkdownRenderSource $source, string $markdown, HtmlPolicy $policy): string

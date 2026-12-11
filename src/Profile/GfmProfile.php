@@ -14,13 +14,16 @@ declare(strict_types=1);
 namespace Alto\Markdown\Profile;
 
 use Alto\Markdown\Extension\CommonMark\CoreExtension;
+use Alto\Markdown\Extension\FrontMatter\FrontMatterExtension;
 use Alto\Markdown\Extension\Gfm\GfmExtension;
 use Alto\Markdown\Render\MarkdownStyle;
 
 /**
  * Published GitHub Flavored Markdown profile: CommonMark plus tables,
  * task list items, strikethrough, extended autolinks, and tagfilter.
- * This profile deliberately excludes GitHub platform behavior.
+ * It also recognizes a leading YAML or TOML front matter block, in
+ * metadata-only mode so the specification examples keep passing. Other
+ * GitHub platform behavior (alerts) stays in the github profile.
  *
  * @internal
  *
@@ -30,6 +33,10 @@ final class GfmProfile extends AbstractProfile
 {
     public function __construct()
     {
-        parent::__construct('gfm', [new CoreExtension(), new GfmExtension()], style: MarkdownStyle::gfm());
+        parent::__construct(
+            'gfm',
+            [new CoreExtension(), new GfmExtension(), new FrontMatterExtension(metadataOnly: true)],
+            style: MarkdownStyle::gfm(),
+        );
     }
 }

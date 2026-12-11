@@ -122,6 +122,14 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
      */
     private array $headingSlugs = [];
 
+    /**
+     * Slug to heading ordinal, the inverse of $headingSlugs. Built with it
+     * and dropped with it, so anchor lookups stay O(1) per link.
+     *
+     * @var array<string, int>
+     */
+    private array $headingSlugIndex = [];
+
     private int $headingSlugGeneration = -1;
 
     private ?EditJournal $journal = null;
@@ -1184,10 +1192,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
     public function headingSlug(int $ordinal): string
     {
-        if ($this->headingSlugGeneration !== $this->generation) {
-            $this->headingSlugs = $this->buildHeadingSlugs();
-            $this->headingSlugGeneration = $this->generation;
-        }
+        $this->refreshHeadingSlugs();
 
         return $this->headingSlugs[$ordinal]
             ?? throw new MarkdownInternalException(\sprintf('Block ordinal %d is not a heading.', $ordinal));
@@ -1530,18 +1535,25 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
      */
     private function slugIndex(): array
     {
-        $index = [];
+        $this->refreshHeadingSlugs();
 
-        if ($this->headingSlugGeneration !== $this->generation) {
-            $this->headingSlugs = $this->buildHeadingSlugs();
-            $this->headingSlugGeneration = $this->generation;
+        return $this->headingSlugIndex;
+    }
+
+    /**
+     * Rebuild the heading slugs and their inverse index once per document
+     * generation. Every anchor lookup between two edits reuses them.
+     */
+    private function refreshHeadingSlugs(): void
+    {
+        if ($this->headingSlugGeneration === $this->generation) {
+            return;
         }
 
-        foreach ($this->headingSlugs as $ordinal => $slug) {
-            $index[$slug] = $ordinal;
-        }
-
-        return $index;
+        ++Instrumentation::$headingSlugIndexBuilds;
+        $this->headingSlugs = $this->buildHeadingSlugs();
+        $this->headingSlugIndex = array_flip($this->headingSlugs);
+        $this->headingSlugGeneration = $this->generation;
     }
 
     /**

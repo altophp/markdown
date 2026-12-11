@@ -35,9 +35,11 @@ final readonly class Linter
             : [];
         $rules = $registry->resolveConfigured($this->config, $definitions);
 
-        return new RuleEngine(
+        $report = new RuleEngine(
             rules: $rules->builtIns,
             customRules: $rules->custom,
         )->run($model, $this->config);
+
+        return new LintReport($report->problems, $model->source());
     }
 }

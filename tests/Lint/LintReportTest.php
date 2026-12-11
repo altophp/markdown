@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
+use Alto\Markdown\Exception\InvalidMarkdownOperationException;
+use Alto\Markdown\Exception\UnknownLintRuleException;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Lint\Linter;
 use Alto\Markdown\Lint\LintProblem;
@@ -23,6 +25,8 @@ use Alto\Markdown\Lint\LintRuleMetadata;
 use Alto\Markdown\Lint\LintSeverity;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Markdown;
+use Alto\Markdown\Source\LineEnding;
+use Alto\Markdown\Source\SourceDocument;
 use Alto\Markdown\Source\SourceRange;
 use PHPUnit\Framework\TestCase;
 
@@ -134,11 +138,85 @@ final class LintReportTest extends TestCase
 
     public function testLinterRejectsUnknownRule(): void
     {
-        $linter = new Linter((new LintConfig())->withRule('not-a-rule'));
+        $linter = new Linter(new LintConfig(['not-a-rule']));
 
         $this->expectException(InvalidMarkdownArgumentException::class);
         $this->expectExceptionMessage('Unknown lint rule "not-a-rule".');
 
         $linter->lint(Markdown::github()->fromString("# Title\n"));
+    }
+
+    public function testConfigBuilderRejectsUnknownRuleBeforeLinting(): void
+    {
+        $this->expectException(UnknownLintRuleException::class);
+        $this->expectExceptionMessage('Unknown lint rule "not-a-rule".');
+
+        (new LintConfig())->withRule('not-a-rule');
+    }
+
+    public function testToArrayGivesAVersionedFileAgnosticStructure(): void
+    {
+        $document = Markdown::gfm()->fromString("# T\n\nÉtéé café https://x.y\n\n# Again\n");
+        $config = LintConfig::recommended()->withRule('no-bare-urls', LintSeverity::Warning);
+
+        $data = $document->lint($config)->toArray();
+
+        self::assertSame([
+            'version' => 1,
+            'problems' => [
+                [
+                    'line' => 3,
+                    'column' => 11,
+                    'endLine' => 3,
+                    'endColumn' => 22,
+                    'severity' => 'warning',
+                    'ruleId' => 'no-bare-urls',
+                    'message' => 'Bare URL should be wrapped in angle brackets.',
+                    'fixable' => true,
+                ],
+                [
+                    'line' => 5,
+                    'column' => 1,
+                    'endLine' => 5,
+                    'endColumn' => 8,
+                    'severity' => 'error',
+                    'ruleId' => 'single-h1',
+                    'message' => 'Document must contain a single top-level heading.',
+                    'fixable' => false,
+                ],
+            ],
+            'summary' => ['problems' => 2, 'errors' => 1, 'warnings' => 1, 'fixable' => 1],
+        ], $data);
+        self::assertSame(LintReport::FORMAT_VERSION, $data['version']);
+        self::assertJson(json_encode($data, \JSON_THROW_ON_ERROR));
+    }
+
+    public function testToArrayOfACleanReport(): void
+    {
+        $data = Markdown::gfm()->fromString("# T\n")->lint(LintConfig::recommended())->toArray();
+
+        self::assertSame([], $data['problems']);
+        self::assertSame(['problems' => 0, 'errors' => 0, 'warnings' => 0, 'fixable' => 0], $data['summary']);
+    }
+
+    public function testLinterAttachesTheLintedSource(): void
+    {
+        $document = Markdown::gfm()->fromString("# T\n");
+
+        self::assertSame($document->model()->source(), $document->lint(LintConfig::recommended())->source);
+    }
+
+    public function testToArrayNeedsASource(): void
+    {
+        $report = new LintReport([new LintProblem('x', 'message', new SourceRange(2, 3))]);
+
+        self::assertSame(
+            ['line' => 2, 'column' => 1, 'endLine' => 2, 'endColumn' => 2],
+            \array_slice($report->toArray(new SourceDocument("a\nb", LineEnding::Lf, false))['problems'][0], 0, 4),
+        );
+
+        $this->expectException(InvalidMarkdownOperationException::class);
+
+        $report->toArray();
     }
 }

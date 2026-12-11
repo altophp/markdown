@@ -113,7 +113,7 @@ final class ProfileCompilerTest extends TestCase
             $github->nodeKinds->find(GitHubAlertsExtension::ALERT_KIND)?->name,
         );
         self::assertTrue($github->supports(Feature::FrontMatter));
-        self::assertFalse($gfm->supports(Feature::FrontMatter));
+        self::assertTrue($gfm->supports(Feature::FrontMatter));
         self::assertSame(
             FrontMatterExtension::BLOCK_KIND,
             $github->nodeKinds->find(FrontMatterExtension::BLOCK_KIND)?->name,

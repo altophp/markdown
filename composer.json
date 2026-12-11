@@ -63,11 +63,15 @@
         "cs": "vendor/bin/php-cs-fixer fix --dry-run --diff --sequential",
         "cs:fix": "vendor/bin/php-cs-fixer fix --sequential",
         "qa": [
+            "@validate:composer",
             "@cs",
             "@sa",
-            "@test"
+            "@test",
+            "@snippets"
         ],
         "sa": "vendor/bin/phpstan analyse --memory-limit=-1",
-        "test": "phpunit"
+        "snippets": "php tests/snippets-check.php",
+        "test": "phpunit",
+        "validate:composer": "@composer validate --strict --no-check-lock"
     }
 }

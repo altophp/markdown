@@ -129,6 +129,9 @@ final readonly class TrailingSpaceOperationFactory
     }
 
     /**
+     * Whether the whitespace is two or more spaces ending a paragraph line
+     * that another line of the same paragraph follows.
+     *
      * @param list<BlockEvent> $events
      */
     private function isParagraphHardBreak(string $bytes, SourceRange $range, array $events): bool
@@ -139,12 +142,16 @@ final readonly class TrailingSpaceOperationFactory
             return false;
         }
 
+        // A hard break needs a following line in the same paragraph: on the
+        // last line, CommonMark drops the spaces and renders no break.
+        $nextLineStart = $this->nextLineStart($bytes, $range->endOffset);
+
         foreach ($events as $event) {
             if ('paragraph' === $event->kind->name
                 && $event->range->startOffset <= $range->startOffset
                 && $range->endOffset <= $event->range->endOffset
             ) {
-                return true;
+                return $nextLineStart < $event->range->endOffset;
             }
         }
 
