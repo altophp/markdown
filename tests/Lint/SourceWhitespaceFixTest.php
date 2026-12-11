@@ -53,6 +53,18 @@ final class SourceWhitespaceFixTest extends TestCase
         self::assertTrue(Markdown::github()->open($path)->lint((new LintConfig())->withRule('no-trailing-spaces'))->isClean());
     }
 
+    public function testNoTrailingSpacesFindsEveryLineEnding(): void
+    {
+        $source = "cr \rcrlf\t\r\n  \t \nmid  dle\n" . str_repeat(' ', 5000) . "x\nend   ";
+        $ranges = array_map(
+            static fn($problem): array => [$problem->range->startOffset, $problem->range->endOffset],
+            Markdown::github()->fromString($source)->lint((new LintConfig())->withRule('no-trailing-spaces'))->problems,
+        );
+
+        // "cr ", "crlf\t", the blank line and "end   "; inner and leading runs are content
+        self::assertSame([[2, 3], [8, 9], [11, 15], [\strlen($source) - 3, \strlen($source)]], $ranges);
+    }
+
     public function testWhitespaceFixesPreserveCrLfAndBomThroughSave(): void
     {
         $path = $this->writeTempFile("\xEF\xBB\xBFline \r\nlast");

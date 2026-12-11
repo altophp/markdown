@@ -15,9 +15,9 @@ namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Lint\AfterTraversalRule;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\ConfigurableRule;
-use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
 use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
@@ -31,7 +31,7 @@ use Alto\Markdown\Traversal\InlineEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class NoTrailingSpacesRule implements AfterTraversalRule, BlockRule, ConfigurableRule, InlineRule
+final class NoTrailingSpacesRule implements AfterTraversalRule, ConfigurableRule, BlockKindFilter, InlineKindFilter
 {
     /**
      * @var list<BlockEvent>
@@ -55,6 +55,16 @@ final class NoTrailingSpacesRule implements AfterTraversalRule, BlockRule, Confi
     public function id(): string
     {
         return 'no-trailing-spaces';
+    }
+
+    public function blockKinds(): array
+    {
+        return ['paragraph', 'fenced-code', 'indented-code', 'html-block', 'frontmatter:block'];
+    }
+
+    public function inlineKinds(): array
+    {
+        return ['code-span', 'html-inline'];
     }
 
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable

@@ -15,7 +15,7 @@ namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
 use Alto\Markdown\Extension\Gfm\GfmExtension;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Traversal\BlockEvent;
@@ -25,11 +25,16 @@ use Alto\Markdown\Traversal\BlockEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class ConsistentTableColumnsRule implements BlockRule
+final class ConsistentTableColumnsRule implements BlockKindFilter
 {
     public function id(): string
     {
         return 'consistent-table-columns';
+    }
+
+    public function blockKinds(): array
+    {
+        return [GfmExtension::TABLE_KIND];
     }
 
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\ConfigurableRule;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
@@ -27,7 +27,7 @@ use Alto\Markdown\Traversal\BlockEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class SingleH1Rule implements BlockRule, ConfigurableRule
+final class SingleH1Rule implements ConfigurableRule, BlockKindFilter
 {
     /**
      * Whether the title is already taken, by a level 1 heading or by the
@@ -51,21 +51,36 @@ final class SingleH1Rule implements BlockRule, ConfigurableRule
         return 'single-h1';
     }
 
+    public function blockKinds(): array
+    {
+        return ['atx-heading', 'setext-heading'];
+    }
+
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable
     {
+        // Decided before the generator: most events are not for this rule,
+        // and a generator per event costs on large documents
         if (!$event->model instanceof ParsedDocumentModel || !$this->isHeading($event)) {
-            return;
+            return [];
         }
 
+        return $this->checkEnterBlock($event, $event->model, $context);
+    }
+
+    /**
+     * @return \Generator<LintProblem>
+     */
+    private function checkEnterBlock(BlockEvent $event, ParsedDocumentModel $model, RuleContext $context): \Generator
+    {
         $ordinal = $event->id->ordinal;
 
         // An empty heading renders no title.
-        if (1 !== $event->model->headingLevel($ordinal) || '' === trim($event->model->plainText($ordinal))) {
+        if (1 !== $model->headingLevel($ordinal) || '' === trim($model->plainText($ordinal))) {
             return;
         }
 
         if (null === $this->seenTitle) {
-            $this->frontMatterTitle = FrontMatterTitle::isDeclared($event->model, $this->options->frontMatterTitle, $this->options->frontMatterDecoder);
+            $this->frontMatterTitle = FrontMatterTitle::isDeclared($model, $this->options->frontMatterTitle, $this->options->frontMatterDecoder);
             $this->seenTitle = $this->frontMatterTitle;
         }
 

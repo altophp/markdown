@@ -16,20 +16,49 @@ namespace Alto\Markdown\Lint;
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Exception\UnknownLintRuleException;
 use Alto\Markdown\Extension\Lint\LintRuleDefinition;
+use Alto\Markdown\Lint\Options\BlankLinesAroundOptions;
+use Alto\Markdown\Lint\Options\FrontMatterAllowedKeysOptions;
+use Alto\Markdown\Lint\Options\FrontMatterKeyStyleOptions;
+use Alto\Markdown\Lint\Options\FrontMatterRequiredKeysOptions;
+use Alto\Markdown\Lint\Options\FrontMatterTitleMatchesH1Options;
+use Alto\Markdown\Lint\Options\FrontMatterValidOptions;
+use Alto\Markdown\Lint\Options\HeadingPunctuationOptions;
+use Alto\Markdown\Lint\Options\ListMarkerStyleOptions;
+use Alto\Markdown\Lint\Options\MaxHeadingDepthOptions;
+use Alto\Markdown\Lint\Options\MaxHeadingLengthOptions;
+use Alto\Markdown\Lint\Options\MaxLineLengthOptions;
 use Alto\Markdown\Lint\Options\NoDeadAnchorOptions;
 use Alto\Markdown\Lint\Options\NoDeadCrossFileAnchorsOptions;
 use Alto\Markdown\Lint\Options\NoDeadReferenceDefinitionsOptions;
 use Alto\Markdown\Lint\Options\NoDeadRelativeLinksOptions;
 use Alto\Markdown\Lint\Options\NoDuplicateHeadingsOptions;
+use Alto\Markdown\Lint\Options\NoEmphasisAsHeadingOptions;
+use Alto\Markdown\Lint\Options\NoInlineHtmlOptions;
 use Alto\Markdown\Lint\Options\NoMissingImagesOptions;
+use Alto\Markdown\Lint\Options\NoMultipleBlankLinesOptions;
 use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
 use Alto\Markdown\Lint\Options\NoUndefinedReferencesOptions;
+use Alto\Markdown\Lint\Options\OrderedListNumberingOptions;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
+use Alto\Markdown\Lint\Options\RequireImageAltOptions;
 use Alto\Markdown\Lint\Options\RequireTitleOptions;
 use Alto\Markdown\Lint\Options\SingleH1Options;
+use Alto\Markdown\Lint\Rule\BlankLinesAroundRule;
 use Alto\Markdown\Lint\Rule\CodeFenceInfoSpacingRule;
 use Alto\Markdown\Lint\Rule\ConsistentTableColumnsRule;
 use Alto\Markdown\Lint\Rule\FinalNewlineRule;
+use Alto\Markdown\Lint\Rule\FrontMatterAllowedKeysRule;
+use Alto\Markdown\Lint\Rule\FrontMatterKeyStyleRule;
+use Alto\Markdown\Lint\Rule\FrontMatterNoDuplicateKeysRule;
+use Alto\Markdown\Lint\Rule\FrontMatterRequiredKeysRule;
+use Alto\Markdown\Lint\Rule\FrontMatterTitleMatchesH1Rule;
+use Alto\Markdown\Lint\Rule\FrontMatterValidRule;
+use Alto\Markdown\Lint\Rule\HeadingPunctuationRule;
+use Alto\Markdown\Lint\Rule\ListIndentRule;
+use Alto\Markdown\Lint\Rule\ListMarkerStyleRule;
+use Alto\Markdown\Lint\Rule\MaxHeadingDepthRule;
+use Alto\Markdown\Lint\Rule\MaxHeadingLengthRule;
+use Alto\Markdown\Lint\Rule\MaxLineLengthRule;
 use Alto\Markdown\Lint\Rule\NoBareUrlsRule;
 use Alto\Markdown\Lint\Rule\NoDeadAnchorRule;
 use Alto\Markdown\Lint\Rule\NoDeadCrossFileAnchorsRule;
@@ -37,11 +66,15 @@ use Alto\Markdown\Lint\Rule\NoDeadReferenceDefinitionsRule;
 use Alto\Markdown\Lint\Rule\NoDeadRelativeLinksRule;
 use Alto\Markdown\Lint\Rule\NoDuplicateHeadingsRule;
 use Alto\Markdown\Lint\Rule\NoDuplicateReferenceDefinitionsRule;
+use Alto\Markdown\Lint\Rule\NoEmphasisAsHeadingRule;
 use Alto\Markdown\Lint\Rule\NoEmptyLinksRule;
+use Alto\Markdown\Lint\Rule\NoInlineHtmlRule;
 use Alto\Markdown\Lint\Rule\NoMissingImagesRule;
+use Alto\Markdown\Lint\Rule\NoMultipleBlankLinesRule;
 use Alto\Markdown\Lint\Rule\NoSkippedHeadingLevelsRule;
 use Alto\Markdown\Lint\Rule\NoTrailingSpacesRule;
 use Alto\Markdown\Lint\Rule\NoUndefinedReferencesRule;
+use Alto\Markdown\Lint\Rule\OrderedListNumberingRule;
 use Alto\Markdown\Lint\Rule\PreferFencedCodeBlocksRule;
 use Alto\Markdown\Lint\Rule\RequireClosedCodeFenceRule;
 use Alto\Markdown\Lint\Rule\RequireCodeBlockLanguageRule;
@@ -65,7 +98,7 @@ final class RuleRegistry
      *     optionsClass: class-string<LintRuleOptions>|null,
      *     description: string,
      *     options: array<string, string>,
-     *     example: array{invalid: string, valid: string},
+     *     example: array{invalid: string, valid: string, options?: array<string, mixed>},
      *     crossFile?: bool
      * }>
      */
@@ -145,9 +178,11 @@ final class RuleRegistry
             'defaultSeverity' => LintSeverity::Error,
             'recommended' => true,
             'fixable' => false,
-            'optionsClass' => null,
-            'description' => 'Screen readers announce the alternative text of an image. An image without one is either skipped or read as its file name.',
-            'options' => [],
+            'optionsClass' => RequireImageAltOptions::class,
+            'description' => 'Screen readers announce the alternative text of an image. An image without one is either skipped or read as its file name. With html, an <img> element of inline HTML or of an HTML block needs a non-empty alt attribute too, unless it has aria-hidden="true", as markdownlint MD045.',
+            'options' => [
+                'html' => 'Also check <img> elements in inline HTML and HTML blocks.',
+            ],
             'example' => [
                 'invalid' => "![](logo.png)\n",
                 'valid' => "![Project logo](logo.png)\n",
@@ -355,6 +390,7 @@ final class RuleRegistry
                 'allow' => 'Fragments always accepted, such as top, which browsers resolve to the top of the page.',
                 'htmlAnchors' => 'Count HTML id attributes, and name attributes of <a> elements, as targets.',
                 'ignoreCase' => 'Compare fragments without case. False matches them with case, as a browser matches a plain id.',
+                'html' => 'Also check the href of <a> elements in inline HTML and HTML blocks.',
             ],
             'example' => [
                 'invalid' => "# Guide\n\nSee [usage](#usage).\n",
@@ -376,6 +412,7 @@ final class RuleRegistry
                 'ignore' => 'Glob patterns of link paths never checked, matched against the path as written; * also matches /.',
                 'allowDirectories' => 'Accept a link to a directory.',
                 'caseSensitive' => 'Require the case of each path segment to match the name on disk, as on Linux and GitHub.',
+                'html' => 'Also check the href of <a> elements in inline HTML and HTML blocks.',
             ],
             'example' => [
                 'invalid' => "See the [guide](docs/gide.md).\n",
@@ -396,6 +433,7 @@ final class RuleRegistry
                 'root' => 'Directory, relative to the project root, that sources starting with / resolve from. Null skips them.',
                 'ignore' => 'Glob patterns of image paths never checked, matched against the path as written; * also matches /.',
                 'caseSensitive' => 'Require the case of each path segment to match the name on disk, as on Linux and GitHub.',
+                'html' => 'Also check the src of <img> and <source> elements in inline HTML and HTML blocks.',
             ],
             'example' => [
                 'invalid' => "![Project logo](assets/logo.svg)\n",
@@ -417,12 +455,311 @@ final class RuleRegistry
                 'htmlAnchors' => 'Count HTML id attributes, and name attributes of <a> elements, as targets.',
                 'ignoreCase' => 'Compare fragments without case. False matches them with case, as a browser matches a plain id.',
                 'root' => 'Directory, relative to the project root, that paths starting with / resolve from. Null skips them.',
+                'html' => 'Also check the href of <a> elements in inline HTML and HTML blocks.',
             ],
             'example' => [
                 'invalid' => "See [installation](docs/guide.md#instal).\n",
                 'valid' => "See [installation](docs/guide.md#install).\n",
             ],
             'crossFile' => true,
+        ],
+        'list-marker-style' => [
+            'class' => ListMarkerStyleRule::class,
+            'summary' => 'Require one bullet list marker.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => ListMarkerStyleOptions::class,
+            'description' => 'Bullet list items marked with -, * and + render the same, so a mix only adds noise to the source. With the default style, consistent, the marker of the first bullet item of the document is the expected one, as markdownlint MD004. Ordered lists are left to ordered-list-numbering. The fix rewrites the marker, except where the change would merge two adjacent lists or turn a line into a thematic break.',
+            'options' => [
+                'style' => 'Expected marker: consistent (the first bullet marker of the document), dash, asterisk or plus.',
+            ],
+            'example' => [
+                'invalid' => "- Install\n* Configure\n",
+                'valid' => "- Install\n- Configure\n",
+            ],
+        ],
+        'ordered-list-numbering' => [
+            'class' => OrderedListNumberingRule::class,
+            'summary' => 'Require ordered list items to follow one numbering style.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => true,
+            'optionsClass' => OrderedListNumberingOptions::class,
+            'description' => 'Renderers number the items of an ordered list from the first number, whatever the source says, so a source that says otherwise misleads its readers. The first number is the start of the list and is never reported. With ordered, the next items count up by one; with one, they repeat the first number; with the default, consistent, a list whose second item repeats the first number follows one, any other list follows ordered, as markdownlint MD029. The fix rewrites the number when it keeps its width or the item is one line long.',
+            'options' => [
+                'style' => 'Numbering after the first item: consistent (chosen per list), ordered (1, 2, 3) or one (1, 1, 1).',
+            ],
+            'example' => [
+                'invalid' => "1. Install\n3. Configure\n",
+                'valid' => "1. Install\n2. Configure\n",
+            ],
+        ],
+        'list-indent' => [
+            'class' => ListIndentRule::class,
+            'summary' => 'Require list items to line up and nested lists to start at the parent content.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => null,
+            'description' => 'The items of one list must start their marker at the same column, as markdownlint MD005; ordered items may instead align the end of their number (9. and 10.). A nested list must start at the content column of its parent item: two columns under "- ", three under "1. ". Columns count from the start of the line, block quote markers included; a line with a tab before the marker is skipped.',
+            'options' => [],
+            'example' => [
+                'invalid' => "- Install\n    - Composer\n",
+                'valid' => "- Install\n  - Composer\n",
+            ],
+        ],
+        'max-line-length' => [
+            'class' => MaxLineLengthRule::class,
+            'summary' => 'Limit the length of lines.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => MaxLineLengthOptions::class,
+            'description' => 'Long lines are hard to read in a terminal and produce wide diffs. Length counts Unicode code points. Front matter, link reference definitions and HTML blocks are never checked; headings are checked by default, code blocks and tables are not. With ignore-urls, a line whose overflow holds no whitespace and ends in a URL, an autolink or a link destination is accepted, since it cannot be broken there. A line that ignore-pattern matches is accepted.',
+            'options' => [
+                'max' => 'Longest line accepted, in code points.',
+                'headings' => 'Check heading lines.',
+                'codeBlocks' => 'Check the lines of fenced and indented code blocks.',
+                'tables' => 'Check table lines.',
+                'ignoreUrls' => 'Accept a line whose overflow is the end of a URL, an autolink or a link destination.',
+                'ignorePattern' => 'PCRE pattern, delimiters included, of lines never reported. Null checks every line.',
+            ],
+            'example' => [
+                'invalid' => "This sentence runs on and on, well past the eighty characters that the rule accepts by default.\n",
+                'valid' => "This sentence runs on and on, well past the eighty characters\nthat the rule accepts by default.\n",
+            ],
+        ],
+        'no-multiple-blank-lines' => [
+            'class' => NoMultipleBlankLinesRule::class,
+            'summary' => 'Disallow consecutive blank lines.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => NoMultipleBlankLinesOptions::class,
+            'description' => 'More than max consecutive blank lines render as one and only add noise to the source, as markdownlint MD012. Blank lines inside code blocks, HTML blocks and front matter are content and are not counted. Blank lines at the end of the document are left to final-newline. The fix removes the extra lines.',
+            'options' => [
+                'max' => 'Consecutive blank lines accepted.',
+            ],
+            'example' => [
+                'invalid' => "# Guide\n\n\nIntroduction.\n",
+                'valid' => "# Guide\n\nIntroduction.\n",
+            ],
+        ],
+        'blank-lines-around' => [
+            'class' => BlankLinesAroundRule::class,
+            'summary' => 'Require blank lines around headings, lists, fenced code blocks and tables.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => BlankLinesAroundOptions::class,
+            'description' => 'A heading, list, fenced code block or table written against its neighbour is hard to spot in the source, and some renderers read it differently. Each of these blocks must be separated from the previous and next block of its container by a blank line, as markdownlint MD022, MD031, MD032 and MD058. The first and last blocks of a container, and a block right after the front matter, need none. The fix inserts the blank line between top-level blocks; inside a list item or a block quote, the problem is reported without a fix, since a blank line there can turn a tight list into a loose one.',
+            'options' => [
+                'headings' => 'Check headings.',
+                'lists' => 'Check lists.',
+                'fences' => 'Check fenced code blocks.',
+                'tables' => 'Check tables.',
+            ],
+            'example' => [
+                'invalid' => "# Guide\nRun:\n```sh\ncomposer install\n```\n",
+                'valid' => "# Guide\n\nRun:\n\n```sh\ncomposer install\n```\n",
+            ],
+        ],
+        'max-heading-depth' => [
+            'class' => MaxHeadingDepthRule::class,
+            'summary' => 'Limit the depth of headings.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => MaxHeadingDepthOptions::class,
+            'description' => 'A heading deeper than max levels usually means the document needs splitting, and most tables of contents stop before it.',
+            'options' => [
+                'max' => 'Deepest heading level accepted, from 1 to 6.',
+            ],
+            'example' => [
+                'invalid' => "# Guide\n\n## Install\n\n### Linux\n\n#### Debian\n\n##### Bookworm\n",
+                'valid' => "# Guide\n\n## Install\n\n### Linux\n\n#### Debian\n\nOn Bookworm:\n",
+            ],
+        ],
+        'max-heading-length' => [
+            'class' => MaxHeadingLengthRule::class,
+            'summary' => 'Limit the length of heading text.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => MaxHeadingLengthOptions::class,
+            'description' => 'Long headings make long anchors and crowd tables of contents. The length is the one of the rendered text, in Unicode code points: markers, emphasis delimiters and link destinations do not count. per-level sets another maximum for some levels.',
+            'options' => [
+                'max' => 'Longest heading text accepted, in code points.',
+                'perLevel' => 'Longest heading text accepted for some levels, keyed by level, such as {"1": 50}.',
+            ],
+            'example' => [
+                'invalid' => "# How to install, configure and run the application on every supported platform\n",
+                'valid' => "# Installation\n",
+            ],
+        ],
+        'heading-punctuation' => [
+            'class' => HeadingPunctuationRule::class,
+            'summary' => 'Disallow trailing punctuation in headings.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => true,
+            'optionsClass' => HeadingPunctuationOptions::class,
+            'description' => 'A heading is a title, not a sentence: it does not end with a period, a comma, a semicolon, a colon or an exclamation mark, as markdownlint MD026. A question mark is accepted by default. Only plain text counts: a heading that ends with a code span, a link, emphasis or an entity reference (&amp;) is not reported. The fix removes the punctuation, except when it is escaped or is the whole heading text.',
+            'options' => [
+                'punctuation' => 'Characters a heading must not end with.',
+            ],
+            'example' => [
+                'invalid' => "# Installation:\n",
+                'valid' => "# Installation\n",
+            ],
+        ],
+        'no-emphasis-as-heading' => [
+            'class' => NoEmphasisAsHeadingRule::class,
+            'summary' => 'Disallow emphasis used instead of a heading.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => NoEmphasisAsHeadingOptions::class,
+            'description' => 'A line in bold or italics looks like a heading but is not one: it gets no anchor and is missing from the outline. The rule reports a top-level paragraph of one line whose only content is one emphasis or strong span of plain text, as markdownlint MD036. A line ending with punctuation is a sentence and is not reported.',
+            'options' => [
+                'punctuation' => 'Characters that end a sentence: an emphasized line ending with one is not reported.',
+            ],
+            'example' => [
+                'invalid' => "**Installation**\n\nRun composer.\n",
+                'valid' => "## Installation\n\nRun composer.\n",
+            ],
+        ],
+        'no-inline-html' => [
+            'class' => NoInlineHtmlRule::class,
+            'summary' => 'Disallow raw HTML elements.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => NoInlineHtmlOptions::class,
+            'description' => 'Raw HTML ties the document to an HTML renderer: other outputs drop it or show it as text, and many sites strip it. The rule reports each opening tag, in inline HTML and in HTML blocks, whose element is not in allowed-elements, as markdownlint MD033. Comments and closing tags are never reported. The default list accepts the elements Markdown has no syntax for and that GitHub renders.',
+            'options' => [
+                'allowedElements' => 'Element names accepted, without case.',
+            ],
+            'example' => [
+                'invalid' => "Press <b>Save</b>.\n",
+                'valid' => "Press **Save**.\n",
+            ],
+        ],
+        'front-matter-valid' => [
+            'class' => FrontMatterValidRule::class,
+            'summary' => 'Require front matter that decodes.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Error,
+            'recommended' => true,
+            'fixable' => false,
+            'optionsClass' => FrontMatterValidOptions::class,
+            'description' => 'Front matter that does not decode breaks site generators, or is silently read as nothing. With a decoder, an exception it throws is reported at the line it names, and a value that is not a mapping at the opening fence. Without one, the rule checks the top-level line structure: each top-level line must be a key ("key: value" in --- front matter, "key = value" or a table header in +++ front matter), YAML lines must not be indented with a tab, and strings and brackets must be closed.',
+            'options' => [
+                'decoder' => 'Decoder that reads the front matter (alto/frontmatter, or any YAML or TOML library). Null checks the line structure only. PHP only.',
+            ],
+            'example' => [
+                'invalid' => "---\ntitle: Guide\ndate 2026-01-01\n---\n\n# Guide\n",
+                'valid' => "---\ntitle: Guide\n---\n\n# Guide\n",
+            ],
+        ],
+        'front-matter-no-duplicate-keys' => [
+            'class' => FrontMatterNoDuplicateKeysRule::class,
+            'summary' => 'Disallow top-level front matter keys defined twice.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => null,
+            'description' => 'Most YAML decoders keep the last value of a repeated key without a warning, so the first one is dead text. The rule scans the raw block and reports each later definition of a top-level key.',
+            'options' => [],
+            'example' => [
+                'invalid' => "---\ntitle: Guide\ntitle: Usage\n---\n",
+                'valid' => "---\ntitle: Guide\n---\n",
+            ],
+        ],
+        'front-matter-required-keys' => [
+            'class' => FrontMatterRequiredKeysRule::class,
+            'summary' => 'Require top-level front matter keys.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => FrontMatterRequiredKeysOptions::class,
+            'description' => 'Site generators and documentation tools read some keys from every page. Each key of keys the front matter does not define is reported at the opening fence. A document without front matter is accepted, unless require-front-matter is set.',
+            'options' => [
+                'keys' => 'Top-level keys the front matter must define.',
+                'requireFrontMatter' => 'Report a document without front matter when keys is not empty.',
+            ],
+            'example' => [
+                'invalid' => "---\ntitle: Guide\n---\n",
+                'valid' => "---\ntitle: Guide\ndescription: Install and configure.\n---\n",
+                'options' => ['keys' => ['title', 'description']],
+            ],
+        ],
+        'front-matter-allowed-keys' => [
+            'class' => FrontMatterAllowedKeysRule::class,
+            'summary' => 'Restrict top-level front matter keys to a list.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => FrontMatterAllowedKeysOptions::class,
+            'description' => 'A misspelled key is ignored by the tool that reads the front matter. Each top-level key not in keys is reported, with the closest allowed key when one is near. Null accepts any key.',
+            'options' => [
+                'keys' => 'Top-level keys accepted. Null accepts any key.',
+            ],
+            'example' => [
+                'invalid' => "---\ntitel: Guide\n---\n",
+                'valid' => "---\ntitle: Guide\n---\n",
+                'options' => ['keys' => ['title', 'description']],
+            ],
+        ],
+        'front-matter-key-style' => [
+            'class' => FrontMatterKeyStyleRule::class,
+            'summary' => 'Require one naming style for top-level front matter keys.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => FrontMatterKeyStyleOptions::class,
+            'description' => 'Mixed key styles make keys hard to guess and easy to misspell. Each top-level key must follow style: snake (publish_date), kebab (publish-date) or camel (publishDate). Nested keys are not checked.',
+            'options' => [
+                'style' => 'Key style: snake, kebab or camel.',
+            ],
+            'example' => [
+                'invalid' => "---\npublishDate: 2026-01-01\n---\n",
+                'valid' => "---\npublish_date: 2026-01-01\n---\n",
+            ],
+        ],
+        'front-matter-title-matches-h1' => [
+            'class' => FrontMatterTitleMatchesH1Rule::class,
+            'summary' => 'Require the front matter title to match the level 1 heading.',
+            'category' => LintRuleCategory::Structure,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => false,
+            'fixable' => false,
+            'optionsClass' => FrontMatterTitleMatchesH1Options::class,
+            'description' => 'The front matter title feeds the page title and listings, the level 1 heading the page itself: when they differ, one of them is usually stale. When both exist, the first non-empty level 1 heading must have the same plain text as the title, after trimming, with case.',
+            'options' => [
+                'key' => 'Front matter key that holds the title.',
+                'decoder' => 'Decoder that reads the front matter instead of the built-in line scan. PHP only.',
+            ],
+            'example' => [
+                'invalid' => "---\ntitle: Install guide\n---\n\n# Installation\n",
+                'valid' => "---\ntitle: Installation\n---\n\n# Installation\n",
+            ],
         ],
     ];
 
@@ -651,7 +988,7 @@ final class RuleRegistry
      *     optionsClass: class-string<LintRuleOptions>|null,
      *     description: string,
      *     options: array<string, string>,
-     *     example: array{invalid: string, valid: string},
+     *     example: array{invalid: string, valid: string, options?: array<string, mixed>},
      *     crossFile?: bool
      * } $definition
      */
@@ -666,7 +1003,7 @@ final class RuleRegistry
             fixable: $definition['fixable'],
             optionsClass: $definition['optionsClass'],
             description: $definition['description'],
-            example: new LintRuleExample($definition['example']['invalid'], $definition['example']['valid']),
+            example: new LintRuleExample($definition['example']['invalid'], $definition['example']['valid'], $definition['example']['options'] ?? []),
             options: $this->optionSchema($definition['optionsClass'], $definition['options']),
             crossFile: $definition['crossFile'] ?? false,
         );

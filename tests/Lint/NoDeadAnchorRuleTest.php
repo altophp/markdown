@@ -65,6 +65,21 @@ final class NoDeadAnchorRuleTest extends TestCase
         self::assertSame(['#custom'], self::anchors("# T\n\n<a id=\"custom\"></a>\n\n[a](#custom)\n", $options));
     }
 
+    public function testHtmlLinksAreChecked(): void
+    {
+        $source = "# Guide\n\n<a href=\"#guide\">ok</a> <a href=\"#nope\">bad</a>\n\n<p>\n<a href='#gone'>bad</a> <a href=\"other.md#x\">skip</a>\n</p>\n";
+        $messages = static fn(?NoDeadAnchorOptions $options): array => array_map(
+            static fn($problem): string => $problem->message,
+            Markdown::github()->fromString($source)->lint(LintConfig::none()->withRule('no-dead-anchor', options: $options))->problems,
+        );
+
+        self::assertSame(
+            ['Link target "#nope" does not match any heading or HTML anchor.', 'Link target "#gone" does not match any heading or HTML anchor.'],
+            $messages(null),
+        );
+        self::assertSame([], $messages(new NoDeadAnchorOptions(html: false)));
+    }
+
     public function testTopAndEmptyFragmentAreAcceptedByDefault(): void
     {
         self::assertSame([], self::anchors("# T\n\n[top](#top) [empty](#)\n"));

@@ -18,7 +18,9 @@ use Alto\Markdown\Lint\LintRuleOptions;
 /**
  * Options of the no-missing-images rule, read as those of
  * no-dead-relative-links: `root` for sources starting with "/" (null skips
- * them), `ignore` glob patterns, and `caseSensitive`.
+ * them), `ignore` glob patterns, and `caseSensitive`. `html` also checks
+ * the `src` of `<img>` and `<source>` elements in inline HTML and HTML
+ * blocks.
  *
  * @author Simon André <smn.andre@gmail.com>
  */
@@ -36,6 +38,7 @@ final readonly class NoMissingImagesOptions implements LintRuleOptions
         public ?string $root = null,
         array $ignore = [],
         public bool $caseSensitive = true,
+        public bool $html = true,
     ) {
         $this->ignore = StringList::from($ignore, 'Ignore patterns');
     }

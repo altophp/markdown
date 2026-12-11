@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Traversal\BlockEvent;
@@ -24,7 +24,7 @@ use Alto\Markdown\Traversal\BlockEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class NoSkippedHeadingLevelsRule implements BlockRule
+final class NoSkippedHeadingLevelsRule implements BlockKindFilter
 {
     private ?int $previousLevel = null;
 
@@ -33,13 +33,28 @@ final class NoSkippedHeadingLevelsRule implements BlockRule
         return 'no-skipped-heading-levels';
     }
 
+    public function blockKinds(): array
+    {
+        return ['atx-heading', 'setext-heading'];
+    }
+
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable
     {
+        // Decided before the generator: most events are not for this rule,
+        // and a generator per event costs on large documents
         if (!$event->model instanceof ParsedDocumentModel || !$this->isHeading($event)) {
-            return;
+            return [];
         }
 
-        $level = $event->model->headingLevel($event->id->ordinal);
+        return $this->checkEnterBlock($event, $event->model, $context);
+    }
+
+    /**
+     * @return \Generator<LintProblem>
+     */
+    private function checkEnterBlock(BlockEvent $event, ParsedDocumentModel $model, RuleContext $context): \Generator
+    {
+        $level = $model->headingLevel($event->id->ordinal);
         $previous = $this->previousLevel;
         $this->previousLevel = $level;
 

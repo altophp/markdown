@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Lint\Rule;
 
-use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Operation\SourcePatch;
@@ -25,7 +25,7 @@ use Alto\Markdown\Traversal\InlineEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class NoBareUrlsRule implements InlineRule
+final class NoBareUrlsRule implements InlineKindFilter
 {
     private const string COMMONMARK_EMAIL = '/^[a-zA-Z0-9.!#$%&\'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/';
 
@@ -34,12 +34,27 @@ final class NoBareUrlsRule implements InlineRule
         return 'no-bare-urls';
     }
 
+    public function inlineKinds(): array
+    {
+        return ['autolink'];
+    }
+
     public function inline(InlineEvent $event, RuleContext $context): iterable
     {
+        // Decided before the generator: most events are not for this rule,
+        // and a generator per event costs on large documents
         if ('autolink' !== $event->kind) {
-            return;
+            return [];
         }
 
+        return $this->checkInline($event, $context);
+    }
+
+    /**
+     * @return \Generator<LintProblem>
+     */
+    private function checkInline(InlineEvent $event, RuleContext $context): \Generator
+    {
         $source = substr(
             $event->model->source()->bytes,
             $event->range->startOffset,

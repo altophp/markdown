@@ -14,14 +14,19 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
+use Alto\Markdown\DocumentModel;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\ConfigurableRule;
-use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\Html\HtmlTags;
+use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\Link\LinkTargetKind;
 use Alto\Markdown\Lint\Link\RelativeLink;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
 use Alto\Markdown\Lint\Options\NoMissingImagesOptions;
 use Alto\Markdown\Lint\RuleContext;
+use Alto\Markdown\Source\SourceRange;
+use Alto\Markdown\Traversal\BlockEvent;
 use Alto\Markdown\Traversal\InlineEvent;
 
 /**
@@ -31,7 +36,7 @@ use Alto\Markdown\Traversal\InlineEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final readonly class NoMissingImagesRule implements ConfigurableRule, InlineRule
+final readonly class NoMissingImagesRule implements BlockKindFilter, ConfigurableRule, InlineKindFilter
 {
     public function __construct(
         private NoMissingImagesOptions $options = new NoMissingImagesOptions(),
@@ -47,32 +52,79 @@ final readonly class NoMissingImagesRule implements ConfigurableRule, InlineRule
         return 'no-missing-images';
     }
 
+    public function blockKinds(): array
+    {
+        return $this->options->html ? ['html-block'] : [];
+    }
+
+    public function inlineKinds(): array
+    {
+        return $this->options->html ? ['image', 'html-inline'] : ['image'];
+    }
+
+    public function enterBlock(BlockEvent $event, RuleContext $context): iterable
+    {
+        return 'html-block' === $event->kind->name ? $this->checkHtml($event->model, $event->range, $context) : [];
+    }
+
     public function inline(InlineEvent $event, RuleContext $context): iterable
     {
-        $links = $context->links;
+        if ('html-inline' === $event->kind) {
+            return $this->checkHtml($event->model, $event->range, $context);
+        }
 
-        if ('image' !== $event->kind || null === $links || !$event->model instanceof ParsedDocumentModel) {
+        if ('image' !== $event->kind || null === $context->links || !$event->model instanceof ParsedDocumentModel) {
             return [];
         }
 
         [$source] = $event->model->inlinePayloadParts($event->blockId->ordinal, $event->id->inlineOrdinal);
+        $problem = $this->check($source, $event->range, $context);
+
+        return null === $problem ? [] : [$problem];
+    }
+
+    /**
+     * @return list<LintProblem>
+     */
+    private function checkHtml(DocumentModel $model, SourceRange $range, RuleContext $context): array
+    {
+        if (!$this->options->html || null === $context->links) {
+            return [];
+        }
+
+        $problems = [];
+
+        foreach (HtmlTags::urls($model, $range, ['img' => 'src', 'source' => 'src']) as [$url, $tagRange]) {
+            $problem = $this->check($url, $tagRange, $context);
+
+            if (null !== $problem) {
+                $problems[] = $problem;
+            }
+        }
+
+        return $problems;
+    }
+
+    private function check(string $source, SourceRange $range, RuleContext $context): ?LintProblem
+    {
+        $links = $context->links;
         $image = RelativeLink::parse($source);
 
-        if (null === $image || $image->matchesAny($this->options->ignore)) {
-            return [];
+        if (null === $links || null === $image || $image->matchesAny($this->options->ignore)) {
+            return null;
         }
 
         $target = $image->resolve($links, $this->options->root);
 
         if (null === $target || LinkTargetKind::File === $links->resolver->kind($target, $this->options->caseSensitive)) {
-            return [];
+            return null;
         }
 
-        return [new LintProblem(
+        return new LintProblem(
             $this->id(),
             \sprintf('Image "%s" does not exist.', $image->path),
-            $event->range,
+            $range,
             severity: $context->config->severityFor($this->id()),
-        )];
+        );
     }
 }

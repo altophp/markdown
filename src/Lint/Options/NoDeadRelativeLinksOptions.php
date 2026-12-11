@@ -34,6 +34,9 @@ use Alto\Markdown\Lint\LintRuleOptions;
  * requires the case of each segment to match the name on disk, as on Linux
  * and on GitHub, even where the local file system ignores case.
  *
+ * `html` also checks the `href` of `<a>` elements in inline HTML and HTML
+ * blocks.
+ *
  * @author Simon André <smn.andre@gmail.com>
  */
 final readonly class NoDeadRelativeLinksOptions implements LintRuleOptions
@@ -58,6 +61,7 @@ final readonly class NoDeadRelativeLinksOptions implements LintRuleOptions
         array $ignore = [],
         public bool $allowDirectories = true,
         public bool $caseSensitive = true,
+        public bool $html = true,
     ) {
         $this->extensions = array_map(static fn(string $extension): string => ltrim($extension, '.'), StringList::from($extensions, 'Extensions'));
         $this->ignore = StringList::from($ignore, 'Ignore patterns');

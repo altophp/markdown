@@ -159,6 +159,23 @@ final class TapeDocumentTraversalTest extends TestCase
         ));
     }
 
+    public function testInlineKindsLimitTheInlineEvents(): void
+    {
+        $source = "Du **gras *et italique*** puis [lien](/u).\n";
+        $visitor = new RecordingTraversalVisitor();
+
+        new TapeDocumentTraversal()->traverse(
+            Markdown::commonmark()->fromString($source)->model(),
+            $visitor,
+            new TraversalOptions(includeInlines: true, inlineKinds: ['link', 'emphasis']),
+        );
+
+        self::assertSame(['emphasis:*et italique*', 'link:[lien](/u)'], array_map(
+            static fn(array $event): string => $event[0] . ':' . substr($source, $event[1], $event[2] - $event[1]),
+            $visitor->inlineRanges,
+        ));
+    }
+
     public function testTraversalRejectsAnotherDocumentModelImplementation(): void
     {
         $this->expectException(UnsupportedDocumentModelException::class);

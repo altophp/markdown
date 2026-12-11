@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\ConfigurableRule;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
@@ -28,7 +28,7 @@ use Alto\Markdown\Traversal\BlockEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class NoDuplicateHeadingsRule implements BlockRule, ConfigurableRule
+final class NoDuplicateHeadingsRule implements ConfigurableRule, BlockKindFilter
 {
     /**
      * @var array<string, true> scope and folded title => seen
@@ -59,14 +59,29 @@ final class NoDuplicateHeadingsRule implements BlockRule, ConfigurableRule
         return 'no-duplicate-headings';
     }
 
+    public function blockKinds(): array
+    {
+        return ['atx-heading', 'setext-heading'];
+    }
+
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable
     {
+        // Decided before the generator: most events are not for this rule,
+        // and a generator per event costs on large documents
         if (!$event->model instanceof ParsedDocumentModel || !$this->isHeading($event)) {
-            return;
+            return [];
         }
 
-        $title = trim($event->model->plainText($event->id->ordinal));
-        $key = $this->scope($event->model->headingLevel($event->id->ordinal)) . "\0" . CaseFold::fold($title);
+        return $this->checkEnterBlock($event, $event->model, $context);
+    }
+
+    /**
+     * @return \Generator<LintProblem>
+     */
+    private function checkEnterBlock(BlockEvent $event, ParsedDocumentModel $model, RuleContext $context): \Generator
+    {
+        $title = trim($model->plainText($event->id->ordinal));
+        $key = $this->scope($model->headingLevel($event->id->ordinal)) . "\0" . CaseFold::fold($title);
 
         if (!isset($this->seen[$key])) {
             $this->seen[$key] = true;

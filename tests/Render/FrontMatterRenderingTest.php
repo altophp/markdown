@@ -169,7 +169,7 @@ final class FrontMatterRenderingTest extends TestCase
 
     public function testLintAndFormatLeaveOpaqueTrailingSpacesAlone(): void
     {
-        $source = "---\ntitle: Hello   \n---\n\n# Heading\n";
+        $source = "---\ntitle: Hello   \n---\n\n# Hello\n";
         $document = Markdown::github()->fromString($source);
 
         self::assertTrue($document->lint(LintConfig::all()->withoutRule('single-h1'))->isClean());

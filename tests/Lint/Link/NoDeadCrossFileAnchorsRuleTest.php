@@ -98,13 +98,27 @@ final class NoDeadCrossFileAnchorsRuleTest extends TestCase
         self::assertSame('Link target "docs/guide.md#nope" does not match any heading or HTML anchor in that file.', $problems[0]->message);
     }
 
+    public function testHtmlLinksAreChecked(): void
+    {
+        $source = "<a href=\"guide.md#usage\">ok</a> <a href=\"guide.md#nope\">bad</a>\n\n<div>\n<a href='../README.md#instal'>bad</a>\n</div>\n";
+
+        self::assertSame(
+            [
+                ['<a href="guide.md#nope">', 'Link target "guide.md#nope" does not match any heading or HTML anchor in that file.'],
+                ["<a href='../README.md#instal'>", 'Link target "../README.md#instal" does not match any heading or HTML anchor in that file.'],
+            ],
+            $this->problems($source),
+        );
+        self::assertSame([], $this->problems($source, new NoDeadCrossFileAnchorsOptions(html: false)));
+    }
+
     public function testMetadata(): void
     {
         $metadata = new RuleRegistry()->metadataFor('no-dead-cross-file-anchors');
 
         self::assertNotNull($metadata);
         self::assertTrue($metadata->crossFile);
-        self::assertSame(['allow', 'html-anchors', 'ignore-case', 'root'], array_map(static fn($option): string => $option->name, $metadata->options));
+        self::assertSame(['allow', 'html-anchors', 'ignore-case', 'root', 'html'], array_map(static fn($option): string => $option->name, $metadata->options));
     }
 
     /**

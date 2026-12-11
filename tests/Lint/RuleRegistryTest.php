@@ -53,6 +53,23 @@ final class RuleRegistryTest extends TestCase
         'no-dead-relative-links',
         'no-missing-images',
         'no-dead-cross-file-anchors',
+        'list-marker-style',
+        'ordered-list-numbering',
+        'list-indent',
+        'max-line-length',
+        'no-multiple-blank-lines',
+        'blank-lines-around',
+        'max-heading-depth',
+        'max-heading-length',
+        'heading-punctuation',
+        'no-emphasis-as-heading',
+        'no-inline-html',
+        'front-matter-valid',
+        'front-matter-no-duplicate-keys',
+        'front-matter-required-keys',
+        'front-matter-allowed-keys',
+        'front-matter-key-style',
+        'front-matter-title-matches-h1',
     ];
 
     private const array RECOMMENDED_IDS = [
@@ -70,12 +87,17 @@ final class RuleRegistryTest extends TestCase
         'no-dead-relative-links',
         'no-missing-images',
         'no-dead-cross-file-anchors',
+        'list-marker-style',
+        'no-multiple-blank-lines',
+        'blank-lines-around',
+        'front-matter-valid',
     ];
 
     /**
      * Errors break the rendered output or navigation; the rest is style.
      */
     private const array ERROR_IDS = [
+        'front-matter-valid',
         'require-image-alt',
         'no-empty-links',
         'no-undefined-references',
@@ -96,6 +118,11 @@ final class RuleRegistryTest extends TestCase
         'prefer-fenced-code-blocks',
         'no-trailing-spaces',
         'final-newline',
+        'list-marker-style',
+        'ordered-list-numbering',
+        'no-multiple-blank-lines',
+        'blank-lines-around',
+        'heading-punctuation',
     ];
 
     public function testCatalogContainsMetadataForEveryBuiltInRule(): void
@@ -297,7 +324,7 @@ final class RuleRegistryTest extends TestCase
             self::assertNotSame($rule->summary, $rule->description, $rule->id);
             self::assertNotNull($rule->example, $rule->id);
 
-            $linter = new Linter(LintConfig::none()->withRule($rule->id));
+            $linter = new Linter(LintConfig::none()->withRule($rule->id, options: [] === $rule->example->options ? null : $registry->createOptions($rule->id, $rule->example->options)));
             $invalid = $linter->lint(Markdown::gfm()->fromString($rule->example->invalid), $rule->crossFile ? $context : null);
             $valid = $linter->lint(Markdown::gfm()->fromString($rule->example->valid), $rule->crossFile ? $context : null);
 

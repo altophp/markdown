@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Lint\Rule;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
-use Alto\Markdown\Lint\BlockRule;
+use Alto\Markdown\Lint\BlockKindFilter;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Lint\RuleContext;
@@ -27,19 +27,34 @@ use Alto\Markdown\Traversal\BlockEvent;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class PreferFencedCodeBlocksRule implements BlockRule
+final class PreferFencedCodeBlocksRule implements BlockKindFilter
 {
     public function id(): string
     {
         return 'prefer-fenced-code-blocks';
     }
 
+    public function blockKinds(): array
+    {
+        return ['indented-code'];
+    }
+
     public function enterBlock(BlockEvent $event, RuleContext $context): iterable
     {
+        // Decided before the generator: most events are not for this rule,
+        // and a generator per event costs on large documents
         if ('indented-code' !== $event->kind->name) {
-            return;
+            return [];
         }
 
+        return $this->checkEnterBlock($event, $context);
+    }
+
+    /**
+     * @return \Generator<LintProblem>
+     */
+    private function checkEnterBlock(BlockEvent $event, RuleContext $context): \Generator
+    {
         $fix = null;
 
         if ($event->model instanceof ParsedDocumentModel && $event->depth <= 1) {

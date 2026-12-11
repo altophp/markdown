@@ -62,15 +62,17 @@ final readonly class TrailingSpaceOperationFactory
         int $hardBreakSpaces = 2,
     ): array {
         $bytes = $model->source()->bytes;
-        $length = \strlen($bytes);
-        $lineStart = 0;
         $findings = [];
 
-        while ($lineStart < $length) {
-            $lineEnd = $this->lineEnd($bytes, $lineStart);
-            $range = $this->trailingWhitespaceRange($bytes, $lineStart, $lineEnd);
+        // Every run of spaces and tabs before a line ending, in one scan: most
+        // lines have none, so the loop below only sees the few that do. The
+        // lookbehind starts a match at the run start only (linear time).
+        preg_match_all('/(?<![ \t])[ \t]++(?=[\r\n]|\z)/', $bytes, $runs, \PREG_OFFSET_CAPTURE);
 
-            if (null !== $range && !$this->isOpaquePayload($bytes, $range, $events, $inlineEvents)) {
+        foreach ($runs[0] as [$run, $start]) {
+            $range = new SourceRange($start, $start + \strlen($run));
+
+            if (!$this->isOpaquePayload($bytes, $range, $events, $inlineEvents)) {
                 $hardBreak = $this->isParagraphHardBreak($bytes, $range, $events);
                 $replacement = match (true) {
                     !$hardBreak => '',
@@ -78,12 +80,10 @@ final readonly class TrailingSpaceOperationFactory
                     default => $this->backslashBreak($bytes, $range->startOffset),
                 };
 
-                if ($replacement !== substr($bytes, $range->startOffset, $range->endOffset - $range->startOffset)) {
+                if ($replacement !== $run) {
                     $findings[] = [new SourcePatchOperation(new SourcePatch($range, $replacement, $range, $description)), $hardBreak];
                 }
             }
-
-            $lineStart = $this->nextLineStart($bytes, $lineEnd);
         }
 
         return $findings;
@@ -123,17 +123,6 @@ final readonly class TrailingSpaceOperationFactory
         }
 
         return $lineEnd;
-    }
-
-    private function trailingWhitespaceRange(string $bytes, int $lineStart, int $lineEnd): ?SourceRange
-    {
-        $start = $lineEnd;
-
-        while ($start > $lineStart && (' ' === $bytes[$start - 1] || "\t" === $bytes[$start - 1])) {
-            --$start;
-        }
-
-        return $start === $lineEnd ? null : new SourceRange($start, $lineEnd);
     }
 
     /**
