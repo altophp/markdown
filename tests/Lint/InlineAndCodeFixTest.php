@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Markdown;
 use PHPUnit\Framework\TestCase;
 
@@ -41,7 +42,7 @@ final class InlineAndCodeFixTest extends TestCase
         $path = $this->writeTempFile("```\necho hi\n```\n");
         $file = Markdown::github()->open($path);
 
-        $file->fix((new LintConfig())->withRule('require-code-block-language'));
+        $file->fix((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text')));
 
         $entry = $file->model()->journal()->entries()[0];
         $range = $entry->affectedRange;
@@ -54,7 +55,7 @@ final class InlineAndCodeFixTest extends TestCase
         $reparsed = Markdown::github()->open($path);
 
         self::assertSame("```text\necho hi\n```\n", file_get_contents($path));
-        self::assertTrue($reparsed->lint((new LintConfig())->withRule('require-code-block-language'))->isClean());
+        self::assertTrue($reparsed->lint((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text')))->isClean());
         $block = $reparsed->codeBlocks('text')->first();
         self::assertNotNull($block);
         self::assertSame('text', $block->language());

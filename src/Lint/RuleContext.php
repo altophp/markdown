@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Lint;
 
+use Alto\Markdown\Lint\Link\LinkContext;
 use Alto\Markdown\Traversal\DocumentTraversal;
 
 /**
@@ -23,5 +24,9 @@ final readonly class RuleContext
     public function __construct(
         public DocumentTraversal $traversal,
         public LintConfig $config,
+        /**
+         * Where the document lives; null when it was linted alone.
+         */
+        public ?LinkContext $links = null,
     ) {}
 }

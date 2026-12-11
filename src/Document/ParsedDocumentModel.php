@@ -1124,6 +1124,18 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         return isset($this->slugIndex()[$anchor]);
     }
 
+    /**
+     * The GitHub anchors of the headings, in document order.
+     *
+     * @return list<string>
+     *
+     * @internal
+     */
+    public function headingAnchors(): array
+    {
+        return array_map(strval(...), array_keys($this->slugIndex()));
+    }
+
     public function firstChildOrdinal(int $ordinal): int
     {
         return $this->tape->firstChildOrdinal($ordinal);

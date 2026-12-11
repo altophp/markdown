@@ -42,7 +42,7 @@ final class FormatterPassRegistry
             'class' => NoTrailingSpacesFormattingPass::class,
             'summary' => 'Remove trailing whitespace while preserving hard breaks.',
             'level' => FormattingLevel::Source,
-            'styleField' => null,
+            'styleField' => 'removeTrailingSpaces',
         ],
         'atx-heading-spacing' => [
             'class' => AtxHeadingSpacingFormattingPass::class,
@@ -60,7 +60,7 @@ final class FormatterPassRegistry
             'class' => FenceInfoSpacingFormattingPass::class,
             'summary' => 'Remove whitespace before non-empty fence info strings.',
             'level' => FormattingLevel::Block,
-            'styleField' => null,
+            'styleField' => 'normalizeFenceInfoSpacing',
         ],
         'bullet-marker' => [
             'class' => BulletMarkerFormattingPass::class,
@@ -76,7 +76,7 @@ final class FormatterPassRegistry
         ],
         'table-delimiter' => [
             'class' => TableDelimiterFormattingPass::class,
-            'summary' => 'Normalize top-level GFM table delimiter rows.',
+            'summary' => 'Normalize top-level GFM table delimiter rows, or align every row (tableStyle).',
             'level' => FormattingLevel::Block,
             'styleField' => 'normalizeTableDelimiters',
         ],

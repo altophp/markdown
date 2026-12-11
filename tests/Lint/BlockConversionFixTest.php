@@ -45,18 +45,15 @@ final class BlockConversionFixTest extends TestCase
         self::assertSame("echo hi\n", $block->code());
     }
 
-    public function testPreferFencedCodeBlocksLeavesFenceCollisionReportOnly(): void
+    public function testPreferFencedCodeBlocksFenceOutgrowsBackticksInTheCode(): void
     {
-        $file = Markdown::github()->fromString("    ```\n    echo hi\n");
-        $report = $file->lint((new LintConfig())->withRule('prefer-fenced-code-blocks'));
-
-        self::assertCount(1, $report);
-        self::assertNull($report->problems[0]->fix);
-
+        $source = "    ```\n    echo ````hi\n";
+        $file = Markdown::github()->fromString($source);
         $file->fix((new LintConfig())->withRule('prefer-fenced-code-blocks'));
+        $fixed = $file->toMarkdown();
 
-        self::assertTrue($file->model()->journal()->isEmpty());
-        self::assertTrue($file->diff()->isEmpty());
+        self::assertSame("`````\n```\necho ````hi\n`````\n", $fixed);
+        self::assertSame(Markdown::github()->fromString($source)->toHtml(), Markdown::github()->fromString($fixed)->toHtml());
     }
 
     protected function tearDown(): void

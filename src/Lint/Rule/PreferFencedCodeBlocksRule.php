@@ -16,6 +16,7 @@ namespace Alto\Markdown\Lint\Rule;
 use Alto\Markdown\Document\ParsedDocumentModel;
 use Alto\Markdown\Lint\BlockRule;
 use Alto\Markdown\Lint\LintProblem;
+use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Operation\SourcePatch;
 use Alto\Markdown\Operation\SourcePatchOperation;
@@ -44,17 +45,12 @@ final class PreferFencedCodeBlocksRule implements BlockRule
         if ($event->model instanceof ParsedDocumentModel && $event->depth <= 1) {
             $code = $event->model->codeBlockCode($event->id->ordinal);
             $range = $event->model->codeBlockPatchRange($event->id);
-            $fix = str_contains($code, '```')
-                ? null
-                : new SourcePatchOperation(new SourcePatch(
-                    $range,
-                    $this->fenced(
-                        $code,
-                        \in_array('require-code-block-language', $context->config->enabledRules, true),
-                    ),
-                    $range,
-                    'convert indented code block to fenced code block',
-                ));
+            $fix = new SourcePatchOperation(new SourcePatch(
+                $range,
+                $this->fenced($code, $this->language($context)),
+                $range,
+                'convert indented code block to fenced code block',
+            ));
         }
 
         yield new LintProblem(
@@ -66,8 +62,37 @@ final class PreferFencedCodeBlocksRule implements BlockRule
         );
     }
 
-    private function fenced(string $code, bool $withLanguage): string
+    /**
+     * The fence is one backtick longer than the longest backtick run in the
+     * code, and at least three, so no code line can close it.
+     */
+    private function fenced(string $code, ?string $language): string
     {
-        return '```' . ($withLanguage ? 'text' : '') . "\n" . rtrim($code, "\n") . "\n```";
+        $longest = 2;
+
+        if (false !== preg_match_all('/`+/', $code, $runs)) {
+            foreach ($runs[0] as $run) {
+                $longest = max($longest, \strlen($run));
+            }
+        }
+
+        $fence = str_repeat('`', $longest + 1);
+
+        return $fence . ($language ?? '') . "\n" . rtrim($code, "\n") . "\n" . $fence;
+    }
+
+    /**
+     * The language require-code-block-language would write: its
+     * default-language option, when that rule is enabled.
+     */
+    private function language(RuleContext $context): ?string
+    {
+        if (!$context->config->isEnabled('require-code-block-language')) {
+            return null;
+        }
+
+        $options = $context->config->optionsFor('require-code-block-language');
+
+        return $options instanceof RequireCodeBlockLanguageOptions ? $options->defaultLanguage : null;
     }
 }

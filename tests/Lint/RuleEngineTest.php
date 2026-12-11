@@ -18,18 +18,25 @@ use Alto\Markdown\Lint\BlockRule;
 use Alto\Markdown\Lint\DocumentRule;
 use Alto\Markdown\Lint\Engine\RuleEngine;
 use Alto\Markdown\Lint\InlineRule;
+use Alto\Markdown\Lint\Link\DocumentAnchors;
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Linter;
 use Alto\Markdown\Lint\LintProblem;
+use Alto\Markdown\Lint\Rule\NoDeadAnchorRule;
 use Alto\Markdown\Lint\Rule\NoDeadReferenceDefinitionsRule;
+use Alto\Markdown\Lint\Rule\NoDuplicateReferenceDefinitionsRule;
 use Alto\Markdown\Lint\Rule\NoEmptyLinksRule;
+use Alto\Markdown\Lint\Rule\NoUndefinedReferencesRule;
 use Alto\Markdown\Lint\Rule\RequireTitleRule;
 use Alto\Markdown\Lint\RuleContext;
 use Alto\Markdown\Markdown;
+use Alto\Markdown\MarkdownDocument;
 use Alto\Markdown\Node\Id\InlineNodeId;
 use Alto\Markdown\Node\Id\NodeId;
 use Alto\Markdown\Node\NodeHandle;
 use Alto\Markdown\Operation\EditJournal;
 use Alto\Markdown\Parser\Instrumentation;
+use Alto\Markdown\Source\LineEnding;
 use Alto\Markdown\Source\SourceDocument;
 use Alto\Markdown\Source\SourceRange;
 use Alto\Markdown\Traversal\BlockEvent;
@@ -164,6 +171,20 @@ final class RuleEngineTest extends TestCase
         self::assertSame([], [...(new RequireTitleRule())->checkDocument($model, $context)]);
         self::assertSame([], [...(new NoDeadReferenceDefinitionsRule())->afterTraversal($model, $context)]);
         self::assertSame([], [...(new NoEmptyLinksRule())->inline($event, $context)]);
+        self::assertSame([], [...(new NoDuplicateReferenceDefinitionsRule())->checkDocument($model, $context)]);
+        self::assertSame([], [...(new NoUndefinedReferencesRule())->inline($event, $context)]);
+        self::assertSame([], [...(new NoDeadAnchorRule())->afterTraversal($model, $context)]);
+    }
+
+    public function testLinterAndAnchorsAcceptOtherDocumentModels(): void
+    {
+        $model = self::createStub(DocumentModel::class);
+        $model->method('source')->willReturn(new SourceDocument("# Title\n", LineEnding::Lf, false));
+        $document = self::createStub(MarkdownDocument::class);
+        $document->method('model')->willReturn($model);
+
+        self::assertSame([], (new Linter(new LintConfig()))->lint($document)->problems);
+        self::assertFalse(DocumentAnchors::fromDocument($document)->has('title'));
     }
 
     /**

@@ -53,22 +53,27 @@ final class Href
      */
     public static function resolve(string $text): string
     {
-        $text = preg_replace_callback(
-            '/\\\\([!-\/:-@\[-`{-~])/',
-            static fn(array $m): string => $m[1],
-            $text,
-        ) ?? $text;
-
+        // One left-to-right pass: an escaped "&" is a literal ampersand and
+        // never starts an entity reference ("\&amp;" stays "&amp;").
         return preg_replace_callback(
-            '/&(?:([A-Za-z][A-Za-z0-9]{1,47})|#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6}));/',
+            '/\\\\([!-\/:-@\[-`{-~])|&(?:([A-Za-z][A-Za-z0-9]{1,47})|#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6}));/',
             static function (array $m): string {
-                if ('' !== $m[1]) {
-                    return HtmlEntities::decode($m[1]) ?? $m[0];
+                if (null !== $m[1]) {
+                    return $m[1];
                 }
 
-                return self::utf8('' !== $m[2] ? (int) $m[2] : (int) hexdec($m[3]));
+                if (null !== $m[2]) {
+                    return HtmlEntities::decode($m[2]) ?? $m[0];
+                }
+
+                if (null !== $m[3]) {
+                    return self::utf8((int) $m[3]);
+                }
+
+                return null !== $m[4] ? self::utf8((int) hexdec($m[4])) : $m[0];
             },
             $text,
+            flags: \PREG_UNMATCHED_AS_NULL,
         ) ?? $text;
     }
 

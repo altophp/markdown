@@ -30,6 +30,7 @@ final readonly class LintRuleMetadata
     /**
      * @param class-string<LintRuleOptions>|null $optionsClass
      * @param list<LintRuleOption>               $options      option schema with defaults, empty when the rule takes none
+     * @param bool                               $crossFile    the rule checks other files: it needs a LinkContext, and reports nothing without one
      */
     public function __construct(
         public string $id,
@@ -42,6 +43,7 @@ final readonly class LintRuleMetadata
         string $description = '',
         public ?LintRuleExample $example = null,
         public array $options = [],
+        public bool $crossFile = false,
     ) {
         $this->description = '' === $description ? $summary : $description;
     }

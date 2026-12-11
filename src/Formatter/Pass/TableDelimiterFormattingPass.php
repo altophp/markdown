@@ -75,6 +75,12 @@ final class TableDelimiterFormattingPass implements FormattingPass
                 continue;
             }
 
+            if (MarkdownStyle::TABLE_ALIGNED === $style->tableStyle) {
+                array_push($operations, ...$this->align($bytes, (int) $pair[1], $delimiterStart, $payload, $alignments));
+
+                continue;
+            }
+
             $trimmed = trim($line);
             $leadingPipe = str_starts_with($trimmed, '|');
             $trailingPipe = str_ends_with($trimmed, '|');
@@ -101,6 +107,129 @@ final class TableDelimiterFormattingPass implements FormattingPass
         }
 
         return new FormatResult($operations);
+    }
+
+    /**
+     * Rewrites every row of a table with outer pipes and cells padded to the
+     * width of their column, following its alignment. A short row keeps its
+     * cell count: the parsed document stays the same. A table with a row
+     * longer than the header is left as is: GFM drops the extra cells, and
+     * rewriting would drop them from the source too.
+     *
+     * @param list<'left'|'center'|'right'|''> $alignments
+     *
+     * @return list<SourcePatchOperation>
+     */
+    private function align(string $bytes, int $headerStart, int $delimiterStart, string $payload, array $alignments): array
+    {
+        $lines = [$this->lineStart($bytes, $headerStart), $delimiterStart];
+        $rows = explode('|', $payload, 3)[2] ?? '';
+
+        foreach ('' === $rows ? [] : explode(';', $rows) as $row) {
+            $lines[] = $this->lineStart($bytes, (int) explode(':', $row, 2)[0]);
+        }
+
+        $columns = \count($alignments);
+        $widths = array_map(static fn(string $alignment): int => 'center' === $alignment ? 5 : ('' === $alignment ? 3 : 4), $alignments);
+        $cells = [];
+
+        foreach ($lines as $index => $start) {
+            $end = $this->lineEnd($bytes, $start);
+            $text = rtrim(substr($bytes, $start, $end - $start), " \t");
+
+            if (1 === $index) {
+                $cells[$index] = ['start' => $start, 'text' => $text, 'cells' => []];
+
+                continue;
+            }
+
+            $row = GfmTableParser::splitRow($text, raw: true);
+
+            if (\count($row) > $columns) {
+                return [];
+            }
+
+            foreach ($row as $column => $cell) {
+                $widths[$column] = max($widths[$column], self::width($cell));
+            }
+            $cells[$index] = ['start' => $start, 'text' => $text, 'cells' => $row];
+        }
+
+        $operations = [];
+
+        foreach ($cells as $index => $line) {
+            $rendered = [];
+
+            foreach ($alignments as $column => $alignment) {
+                if (1 !== $index && !isset($line['cells'][$column])) {
+                    break;
+                }
+
+                $rendered[] = 1 === $index
+                    ? self::delimiter($alignment, $widths[$column])
+                    : self::pad($line['cells'][$column], $alignment, $widths[$column]);
+            }
+
+            $replacement = '| ' . implode(' | ', $rendered) . ' |';
+
+            if ($line['text'] === $replacement) {
+                continue;
+            }
+
+            // Trailing whitespace stays with NoTrailingSpacesFormattingPass
+            $range = new SourceRange($line['start'], $line['start'] + \strlen($line['text']));
+            $operations[] = new SourcePatchOperation(new SourcePatch($range, $replacement, $range, 'format table row'));
+        }
+
+        return $operations;
+    }
+
+    private static function delimiter(string $alignment, int $width): string
+    {
+        return match ($alignment) {
+            'left' => ':' . str_repeat('-', $width - 1),
+            'center' => ':' . str_repeat('-', $width - 2) . ':',
+            'right' => str_repeat('-', $width - 1) . ':',
+            default => str_repeat('-', $width),
+        };
+    }
+
+    private static function pad(string $cell, string $alignment, int $width): string
+    {
+        $missing = $width - self::width($cell);
+
+        return match ($alignment) {
+            'right' => str_repeat(' ', $missing) . $cell,
+            'center' => str_repeat(' ', intdiv($missing, 2)) . $cell . str_repeat(' ', $missing - intdiv($missing, 2)),
+            default => $cell . str_repeat(' ', $missing),
+        };
+    }
+
+    /**
+     * Display width in a monospace font: one column per code point, two for
+     * East Asian wide characters, none for combining marks. Computed without
+     * mbstring, so every environment pads the same way.
+     */
+    private static function width(string $text): int
+    {
+        if (1 !== preg_match('//u', $text)) {
+            return \strlen($text);
+        }
+
+        $codePoints = (int) preg_match_all('/./su', $text);
+        $marks = (int) preg_match_all('/[\p{Mn}\p{Me}\x{200B}-\x{200D}\x{FE0F}]/u', $text);
+        $wide = (int) preg_match_all('/[\x{1100}-\x{115F}\x{2E80}-\x{303E}\x{3041}-\x{33FF}\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{A000}-\x{A4CF}\x{AC00}-\x{D7A3}\x{F900}-\x{FAFF}\x{FE30}-\x{FE4F}\x{FF00}-\x{FF60}\x{FFE0}-\x{FFE6}\x{1F300}-\x{1F64F}\x{1F900}-\x{1F9FF}\x{20000}-\x{3FFFD}]/u', $text);
+
+        return $codePoints - $marks + $wide;
+    }
+
+    private function lineStart(string $bytes, int $offset): int
+    {
+        while ($offset > 0 && "\n" !== $bytes[$offset - 1] && "\r" !== $bytes[$offset - 1]) {
+            --$offset;
+        }
+
+        return $offset;
     }
 
     private function afterLineEnding(string $bytes, int $offset): ?int

@@ -37,6 +37,16 @@ final class LinkRulesTest extends TestCase
         self::assertSame(['no-empty-links', 'no-empty-links'], self::ruleIds($report->problems));
     }
 
+    public function testNoEmptyLinksReportsALoneHashAndNamesImages(): void
+    {
+        $report = Markdown::github()->fromString("[a](#) [b](#top) ![c]()\n")->lint(LintConfig::none()->withRule('no-empty-links'));
+
+        self::assertSame(
+            ['Link destination must not be empty.', 'Image source must not be empty.'],
+            array_map(static fn($problem): string => $problem->message, $report->problems),
+        );
+    }
+
     public function testRequireImageAltReportsEmptyInlineAndReferenceLabelsWithExactRanges(): void
     {
         $source = "Before ![](/inline.png), ![` `](/empty-code.png), and ![][logo].\n\n[logo]: /reference.png\n";

@@ -172,7 +172,7 @@ final class FrontMatterRenderingTest extends TestCase
         $source = "---\ntitle: Hello   \n---\n\n# Heading\n";
         $document = Markdown::github()->fromString($source);
 
-        self::assertTrue($document->lint(LintConfig::recommended())->isClean());
+        self::assertTrue($document->lint(LintConfig::all()->withoutRule('single-h1'))->isClean());
         self::assertSame($source, $document->format()->toMarkdown());
     }
 

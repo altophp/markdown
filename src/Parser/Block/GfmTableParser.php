@@ -138,9 +138,12 @@ final class GfmTableParser implements BlockConstruct, ParagraphReplacementValida
     }
 
     /**
+     * The trimmed cells of a row. Escaped pipes become "|", unless $raw
+     * keeps the cells as written, to write them back.
+     *
      * @return list<string>
      */
-    public static function splitRow(string $line): array
+    public static function splitRow(string $line, bool $raw = false): array
     {
         $line = trim($line);
 
@@ -183,7 +186,7 @@ final class GfmTableParser implements BlockConstruct, ParagraphReplacementValida
             $cells[\count($cells) - 1] .= $byte;
         }
 
-        return array_map(static fn(string $cell): string => trim(str_replace('\\|', '|', $cell)), $cells);
+        return array_map(static fn(string $cell): string => trim($raw ? $cell : str_replace('\\|', '|', $cell)), $cells);
     }
 
     private function lineText(ParserState $state): string
