@@ -66,7 +66,7 @@ final class FrontMatterTitleMatchesH1Rule implements BlockKindFilter, Configurab
         }
 
         $this->compared = true;
-        $title = FrontMatterSource::of($event->model)?->stringValue($this->options->key, $this->options->decoder);
+        $title = FrontMatterSource::of($event->model)?->stringValue($this->options->key, $this->options->frontMatterDecoder);
 
         if (null === $title || trim($title) === $heading) {
             return [];

@@ -383,7 +383,7 @@ blocks: each needs a non-empty `alt` attribute, unless it has
 (`html: false`) to check Markdown images only.
 
 `front-matter-valid` reports front matter that does not decode. Set
-`FrontMatterValidOptions::$decoder` (alto/frontmatter, or any YAML or TOML
+`FrontMatterValidOptions::$frontMatterDecoder` (alto/frontmatter, or any YAML or TOML
 library) to decode it: an exception is reported at the line that
 `getParsedLine()` (symfony/yaml) or a "line N" in its message names, else at
 the opening fence, and a value that is not a mapping at the opening fence.
@@ -404,7 +404,7 @@ key in the message. `front-matter-key-style` requires `snake` (the default),
 `kebab` or `camel` case for top-level keys. `front-matter-title-matches-h1`
 compares the first non-empty level 1 heading with the front matter `key`
 (default `title`), trimmed and with case; it reports nothing when either is
-missing, and reads the value through `decoder` when one is set. None of
+missing, and reads the value through `front-matter-decoder` when one is set. None of
 these rules has a fix.
 
 ## Built-in rules

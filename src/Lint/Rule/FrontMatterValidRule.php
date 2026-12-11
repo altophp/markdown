@@ -52,14 +52,14 @@ final readonly class FrontMatterValidRule implements DocumentRule, ConfigurableR
             return [];
         }
 
-        if (null === $this->options->decoder) {
+        if (null === $this->options->frontMatterDecoder) {
             $invalid = $frontMatter->invalidLine();
 
             return null === $invalid ? [] : [$this->problem($invalid[1], $invalid[0], $context)];
         }
 
         try {
-            $data = $frontMatter->decode($this->options->decoder);
+            $data = $frontMatter->decode($this->options->frontMatterDecoder);
         } catch (\Exception $exception) {
             $line = self::errorLine($exception);
             $range = (null === $line ? null : $frontMatter->contentLine($line)) ?? $frontMatter->openingFence();

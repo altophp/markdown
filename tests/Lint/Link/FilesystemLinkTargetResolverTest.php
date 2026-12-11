@@ -109,6 +109,17 @@ final class FilesystemLinkTargetResolverTest extends TestCase
         self::assertFalse($anchors->has('inline', htmlAnchors: false));
         self::assertFalse($anchors->has('missing'));
         self::assertTrue(DocumentAnchors::fromDocument(Markdown::gfm()->fromString("# Plain\n"))->has('plain'));
+        self::assertSame(['guide', 'usage', 'usage-1', '2024'], $anchors->headings());
+        self::assertSame(['Block', 'Inline'], $anchors->html());
+
+        $attributes = DocumentAnchors::fromDocument(Markdown::gfm()->fromString(
+            "# Identity and names\n\n<div\nID=\"Upper\"></div>\n\nText <a\tname = \"spaced\"></a>.\n",
+        ));
+        self::assertSame(['Upper', 'spaced'], $attributes->html());
+
+        $copy = new DocumentAnchors($anchors->headings(), $anchors->html());
+        self::assertTrue($copy->has('2024'));
+        self::assertTrue($copy->has('block'));
     }
 
     public function testContextNeedsAnAbsolutePath(): void

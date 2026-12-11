@@ -13,7 +13,12 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Tests\Lint\Link;
 
+use Alto\Markdown\Lint\Link\AnchorCheck;
+use Alto\Markdown\Lint\Link\DeferringLinkTargetResolver;
+use Alto\Markdown\Lint\Link\DocumentAnchors;
 use Alto\Markdown\Lint\Link\FilesystemLinkTargetResolver;
+use Alto\Markdown\Lint\Link\LinkContext;
+use Alto\Markdown\Lint\Link\LinkTargetKind;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Lint\Linter;
 use Alto\Markdown\Lint\Options\NoDeadCrossFileAnchorsOptions;
@@ -96,6 +101,67 @@ final class NoDeadCrossFileAnchorsRuleTest extends TestCase
         self::assertSame(0, Instrumentation::$syntaxParses);
         self::assertCount(1, $problems);
         self::assertSame('Link target "docs/guide.md#nope" does not match any heading or HTML anchor in that file.', $problems[0]->message);
+    }
+
+    public function testADeferringResolverAnswersTheChecksLater(): void
+    {
+        $root = $this->project(self::FILES);
+        $resolver = new class ($root) implements DeferringLinkTargetResolver {
+            /**
+             * @var list<AnchorCheck>
+             */
+            public array $checks = [];
+
+            private FilesystemLinkTargetResolver $files;
+
+            public function __construct(string $root)
+            {
+                $this->files = new FilesystemLinkTargetResolver($root);
+            }
+
+            public function root(): string
+            {
+                return $this->files->root();
+            }
+
+            public function kind(string $path, bool $caseSensitive = true): LinkTargetKind
+            {
+                return $this->files->kind($path, $caseSensitive);
+            }
+
+            public function anchors(string $path): ?DocumentAnchors
+            {
+                throw new \LogicException('A deferred check does not read the anchors.');
+            }
+
+            public function defer(AnchorCheck $check): bool
+            {
+                if (str_ends_with($check->target, 'README.md')) {
+                    $this->checks[] = $check;
+
+                    return true;
+                }
+
+                return false;
+            }
+        };
+        $source = "[a](../README.md#instal) [b](../README.md#install)\n";
+        $report = new Linter(LintConfig::none()->withRule('no-dead-cross-file-anchors', options: new NoDeadCrossFileAnchorsOptions(htmlAnchors: false)))
+            ->lint(Markdown::gfm()->fromString($source), new LinkContext($root . '/docs/index.md', $resolver));
+
+        self::assertCount(0, $report);
+        self::assertCount(2, $resolver->checks);
+        [$missing, $found] = $resolver->checks;
+        self::assertSame($root . '/README.md', $missing->target);
+        self::assertSame('instal', $missing->fragment);
+        self::assertFalse($missing->htmlAnchors);
+        self::assertTrue($missing->ignoreCase);
+
+        $anchors = new DocumentAnchors(['project', 'install'], ['Custom']);
+        self::assertSame($missing->problem, $missing->problemFor($anchors));
+        self::assertSame('Link target "../README.md#instal" does not match any heading in that file.', $missing->problem->message);
+        self::assertNull($found->problemFor($anchors));
+        self::assertNull($missing->problemFor(null));
     }
 
     public function testHtmlLinksAreChecked(): void

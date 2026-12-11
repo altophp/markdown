@@ -667,7 +667,7 @@ final class RuleRegistry
             'optionsClass' => FrontMatterValidOptions::class,
             'description' => 'Front matter that does not decode breaks site generators, or is silently read as nothing. With a decoder, an exception it throws is reported at the line it names, and a value that is not a mapping at the opening fence. Without one, the rule checks the top-level line structure: each top-level line must be a key ("key: value" in --- front matter, "key = value" or a table header in +++ front matter), YAML lines must not be indented with a tab, and strings and brackets must be closed.',
             'options' => [
-                'decoder' => 'Decoder that reads the front matter (alto/frontmatter, or any YAML or TOML library). Null checks the line structure only. PHP only.',
+                'front-matter-decoder' => 'Decoder that reads the front matter (alto/frontmatter, or any YAML or TOML library). Null checks the line structure only. PHP only.',
             ],
             'example' => [
                 'invalid' => "---\ntitle: Guide\ndate 2026-01-01\n---\n\n# Guide\n",
@@ -754,7 +754,7 @@ final class RuleRegistry
             'description' => 'The front matter title feeds the page title and listings, the level 1 heading the page itself: when they differ, one of them is usually stale. When both exist, the first non-empty level 1 heading must have the same plain text as the title, after trimming, with case.',
             'options' => [
                 'key' => 'Front matter key that holds the title.',
-                'decoder' => 'Decoder that reads the front matter instead of the built-in line scan. PHP only.',
+                'front-matter-decoder' => 'Decoder that reads the front matter instead of the built-in line scan. PHP only.',
             ],
             'example' => [
                 'invalid' => "---\ntitle: Install guide\n---\n\n# Installation\n",

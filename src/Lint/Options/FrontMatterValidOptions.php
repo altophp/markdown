@@ -19,7 +19,7 @@ use Alto\Markdown\Lint\LintRuleOptions;
 /**
  * Options of the front-matter-valid rule.
  *
- * `decoder` decodes the front matter (alto/frontmatter, or any YAML or TOML
+ * `front-matter-decoder` decodes the front matter (alto/frontmatter, or any YAML or TOML
  * library): an exception it throws, or a value that is not a mapping, is
  * reported. Without a decoder, the rule checks the top-level line structure
  * only: each top-level line must be a key, and strings and brackets must
@@ -30,9 +30,9 @@ use Alto\Markdown\Lint\LintRuleOptions;
 final readonly class FrontMatterValidOptions implements LintRuleOptions
 {
     /**
-     * @param FrontMatterDecoder<mixed>|null $decoder
+     * @param FrontMatterDecoder<mixed>|null $frontMatterDecoder
      */
     public function __construct(
-        public ?FrontMatterDecoder $decoder = null,
+        public ?FrontMatterDecoder $frontMatterDecoder = null,
     ) {}
 }

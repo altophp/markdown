@@ -57,6 +57,27 @@ final readonly class DocumentAnchors
         $this->lowercaseHtml = array_fill_keys(array_map(static fn(string $anchor): string => mb_strtolower($anchor, 'UTF-8'), $html), true);
     }
 
+    /**
+     * The heading anchors, as given to the constructor: with html(), what
+     * a cache stores to build the same object again.
+     *
+     * @return list<string>
+     */
+    public function headings(): array
+    {
+        return array_map(strval(...), array_keys($this->headings));
+    }
+
+    /**
+     * The HTML anchors, as written.
+     *
+     * @return list<string>
+     */
+    public function html(): array
+    {
+        return array_map(strval(...), array_keys($this->html));
+    }
+
     public static function fromDocument(MarkdownDocument $document): self
     {
         $model = $document->model();
@@ -67,8 +88,8 @@ final readonly class DocumentAnchors
 
         $bytes = $model->source()->bytes;
 
-        // Without "id" or "name", the document has no HTML anchor
-        if (false === stripos($bytes, 'id') && false === stripos($bytes, 'name')) {
+        // Without an "id" or "name" attribute, the document has no HTML anchor
+        if (1 !== preg_match('/[\s"\'\/](?:id|name)\s*=/i', $bytes)) {
             return new self($model->headingAnchors());
         }
 

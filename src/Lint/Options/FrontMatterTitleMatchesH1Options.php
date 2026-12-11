@@ -22,7 +22,7 @@ use Alto\Markdown\Lint\Rule\FrontMatterTitle;
  * Options of the front-matter-title-matches-h1 rule.
  *
  * `key` names the front matter key that holds the title (default
- * `title`). Its value is read by a line scan, or through `decoder` when
+ * `title`). Its value is read by a line scan, or through `front-matter-decoder` when
  * one is set and the front matter decodes to a mapping.
  *
  * @author Simon André <smn.andre@gmail.com>
@@ -30,13 +30,13 @@ use Alto\Markdown\Lint\Rule\FrontMatterTitle;
 final readonly class FrontMatterTitleMatchesH1Options implements LintRuleOptions
 {
     /**
-     * @param FrontMatterDecoder<mixed>|null $decoder
+     * @param FrontMatterDecoder<mixed>|null $frontMatterDecoder
      *
      * @throws InvalidMarkdownArgumentException when the key has other characters than letters, digits, "_", "." and "-"
      */
     public function __construct(
         public string $key = 'title',
-        public ?FrontMatterDecoder $decoder = null,
+        public ?FrontMatterDecoder $frontMatterDecoder = null,
     ) {
         FrontMatterTitle::assertKey($key);
     }
