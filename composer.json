@@ -62,12 +62,15 @@
         "coverage:check": "php tests/coverage-check.php .phpunit.cache/clover.xml 99",
         "cs": "vendor/bin/php-cs-fixer fix --dry-run --diff --sequential",
         "cs:fix": "vendor/bin/php-cs-fixer fix --sequential",
+        "docs:rules": "php tests/rules-doc.php",
+        "docs:rules:check": "php tests/rules-doc.php --check",
         "qa": [
             "@validate:composer",
             "@cs",
             "@sa",
             "@test",
-            "@snippets"
+            "@snippets",
+            "@docs:rules:check"
         ],
         "sa": "vendor/bin/phpstan analyse --memory-limit=-1",
         "snippets": "php tests/snippets-check.php",

@@ -18,6 +18,7 @@ $document->format();
 ## Tools
 
 - [Linting](quality/linting.md): report content and policy problems.
+- [Rules](quality/rules.md): every built-in rule, its options and examples.
 - [Fixing](quality/fixing.md): apply fixes attached to enabled rules.
 - [Formatting](quality/formatting.md): normalize selected Markdown style.
 
