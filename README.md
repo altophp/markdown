@@ -7,6 +7,9 @@
 ALTO Markdown parses Markdown into a document model you can lint, format,
 edit, and convert to HTML, preserving everything you don't touch.
 
+For shell and CI workflows, use
+[ALTO Markdown CLI](https://github.com/altophp/markdown-cli).
+
 <p align="center">
   <img alt="PHP Version" src="https://img.shields.io/badge/PHP-8.4%2B-00B7FF?logoColor=00B7FF&amp;labelColor=050608">
   <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/altophp/markdown/CI.yml?branch=main&amp;label=Tests&amp;labelColor=050608&amp;color=00B7FF">
@@ -15,17 +18,10 @@ edit, and convert to HTML, preserving everything you don't touch.
   <a href="https://github.com/sponsors/smnandre"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/smnandre?logo=githubsponsors&amp;logoColor=00B7FF&amp;label=%20Sponsor&amp;labelColor=050608&amp;color=00B7FF"></a>
 </p>
 
-The core has no runtime Composer dependencies. It supports CommonMark, GitHub
-Flavored Markdown, and GitHub-oriented documents.
-Trusted extensions can add custom blocks, leaf inlines, native HTML
-decorators, render-only document projections, lint rules, formatter passes,
-and document metrics. ALTO includes configurable leaf delimiter pairs, smart
-punctuation, highlights, description lists, footnotes, configurable mentions,
-nested Markdown tabs, constrained source attributes, escaped code imports,
-recursive Markdown includes, semantic heading sections, source excerpt
-displays, and a bounded resource resolver for trusted custom extensions and
-rich embeds. Front matter stays opaque until the application explicitly passes
-a decoder.
+Check for broken links, missing image alt text, and inconsistent headings with
+[38 built-in lint rules](docs/quality/rules.md). Apply
+[safe fixes](docs/quality/fixing.md) for issues like unclosed code fences and
+unused link definitions.
 
 The full guide set lives under [`docs/`](docs/index.md).
 
