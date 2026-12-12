@@ -97,6 +97,6 @@ final class FrontMatterTitle
 
         $value = trim((string) preg_replace('/(?:^|[ \t])#.*$/', '', $match[1] ?? ''));
 
-        return !\in_array($value, ['', '""', "\'\'", '~', 'null', 'Null', 'NULL'], true);
+        return !\in_array($value, ['', '""', "''", '~', 'null', 'Null', 'NULL'], true);
     }
 }

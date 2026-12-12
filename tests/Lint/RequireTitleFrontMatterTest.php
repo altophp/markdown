@@ -69,6 +69,7 @@ final class RequireTitleFrontMatterTest extends TestCase
         yield 'block scalar title' => [$gfm, "---\ntitle: >\n  Hello\n---\n\nBody.\n", true];
         yield 'toml title' => [$gfm, "+++\ntitle = \"Hello\"\n+++\n\nBody.\n", true];
         yield 'empty title' => [$gfm, "---\ntitle: \"\"\n---\n\nBody.\n", false];
+        yield 'empty single-quoted title' => [$gfm, "---\ntitle: ''\n---\n\nBody.\n", false];
         yield 'null title' => [$gfm, "---\ntitle: ~\n---\n\nBody.\n", false];
         yield 'blank title with comment' => [$gfm, "---\ntitle: # todo\n---\n\nBody.\n", false];
         yield 'no title key' => [$gfm, "---\nlayout: page\n---\n\nBody.\n", false];
