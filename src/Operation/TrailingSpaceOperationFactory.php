@@ -163,8 +163,8 @@ final readonly class TrailingSpaceOperationFactory
     }
 
     /**
-     * Whether the whitespace is two or more spaces ending a paragraph line
-     * that another line of the same paragraph follows.
+     * Whether the whitespace is two or more spaces ending a paragraph or
+     * setext heading line that another line of the same block follows.
      *
      * @param list<BlockEvent> $events
      */
@@ -181,14 +181,36 @@ final readonly class TrailingSpaceOperationFactory
         $nextLineStart = $this->nextLineStart($bytes, $range->endOffset);
 
         foreach ($events as $event) {
-            if ('paragraph' === $event->kind->name
+            $kind = $event->kind->name;
+
+            if (('paragraph' === $kind || 'setext-heading' === $kind)
                 && $event->range->startOffset <= $range->startOffset
                 && $range->endOffset <= $event->range->endOffset
             ) {
-                return $nextLineStart < $event->range->endOffset;
+                // A setext heading ends with its underline, which is not content.
+                $contentEnd = 'setext-heading' === $kind
+                    ? $this->lastLineStart($bytes, $event->range)
+                    : $event->range->endOffset;
+
+                return $nextLineStart < $contentEnd;
             }
         }
 
         return false;
+    }
+
+    private function lastLineStart(string $bytes, SourceRange $range): int
+    {
+        $offset = $range->endOffset;
+
+        while ($offset > $range->startOffset && str_contains("\r\n", $bytes[$offset - 1])) {
+            --$offset;
+        }
+
+        while ($offset > $range->startOffset && !str_contains("\r\n", $bytes[$offset - 1])) {
+            --$offset;
+        }
+
+        return $offset;
     }
 }

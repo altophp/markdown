@@ -59,7 +59,7 @@ final class NoTrailingSpacesRule implements AfterTraversalRule, ConfigurableRule
 
     public function blockKinds(): array
     {
-        return ['paragraph', 'fenced-code', 'indented-code', 'html-block', 'frontmatter:block'];
+        return ['paragraph', 'setext-heading', 'fenced-code', 'indented-code', 'html-block', 'frontmatter:block'];
     }
 
     public function inlineKinds(): array
