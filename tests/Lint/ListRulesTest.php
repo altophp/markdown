@@ -51,10 +51,22 @@ final class ListRulesTest extends TestCase
 
     public function testListMarkerStyleReportsWithoutFixWhenTheFixWouldMergeLists(): void
     {
-        $problems = self::problems("- a\n\n* b\n", 'list-marker-style');
+        $problems = self::problems("- a\n\n* b\n", 'list-marker-style', new ListMarkerStyleOptions('dash'));
 
         self::assertCount(1, $problems);
         self::assertNull($problems[0]->fix);
+    }
+
+    public function testConsistentListMarkerStyleAcceptsMarkersThatSeparateLists(): void
+    {
+        self::assertSame([], self::offsetsAndMessages("- a\n\n* b\n", 'list-marker-style'));
+    }
+
+    public function testListsInDifferentItemsDoNotBlockEachOtherFix(): void
+    {
+        $options = new ListMarkerStyleOptions('dash');
+
+        self::assertSame("- a\n  - x\n-\n  - y\n", self::fixed("- a\n  - x\n-\n  * y\n", 'list-marker-style', $options));
     }
 
     public function testListMarkerStyleRejectsAnUnknownStyle(): void
