@@ -129,7 +129,9 @@ final class HeadingPunctuationRule implements AfterTraversalRule, BlockKindFilte
             $start = $text->range->startOffset + \strlen($trimmed);
             $range = new SourceRange($start, $text->range->endOffset);
             $headingStart = $headings[$ordinal]->range->startOffset;
-            $fixable = !str_ends_with($kept, '\\') && '' !== trim(substr($bytes, $headingStart, $start - $headingStart), " \t#");
+            $fixable = !str_ends_with($kept, '\\') && '' !== trim(substr($bytes, $headingStart, $start - $headingStart), " \t#")
+                // In an ATX heading, a "#" run left at the end would close it.
+                && !('atx-heading' === $headings[$ordinal]->kind->name && 1 === preg_match('/(?:^|[ \t])#+$/', $trimmed));
 
             yield new LintProblem(
                 $this->id(),
