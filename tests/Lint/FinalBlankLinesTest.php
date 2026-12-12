@@ -84,6 +84,38 @@ final class FinalBlankLinesTest extends TestCase
     }
 
     /**
+     * A last line of only whitespace with no line ending is removed, so a
+     * second fix has nothing left to do.
+     */
+    #[DataProvider('provideWhitespaceOnlyLastLines')]
+    public function testWhitespaceOnlyLastLineIsRemovedInOneFix(string $source, string $expected): void
+    {
+        foreach ([LintConfig::none()->withRule('final-newline'), LintConfig::none()->withRule('final-newline')->withRule('no-trailing-spaces')] as $config) {
+            $fixed = Markdown::github()->fromString($source)->fix($config)->toMarkdown();
+
+            self::assertSame($expected, $fixed);
+            self::assertTrue(Markdown::github()->fromString($fixed)->lint($config)->isClean());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideWhitespaceOnlyLastLines(): iterable
+    {
+        yield 'spaces' => ["foo\n   ", "foo\n"];
+        yield 'tab after blank lines' => ["foo\n\n\t", "foo\n"];
+        yield 'crlf' => ["foo\r\n  ", "foo\r\n"];
+    }
+
+    public function testWhitespaceInAnUnclosedFenceGetsALineEnding(): void
+    {
+        $config = LintConfig::none()->withRule('final-newline');
+
+        self::assertSame("```\ncode\n  \n", Markdown::github()->fromString("```\ncode\n  ")->fix($config)->toMarkdown());
+    }
+
+    /**
      * Trailing spaces on the removed lines and the removal itself are two
      * nested deletions: the fix keeps the outer one instead of failing.
      */
