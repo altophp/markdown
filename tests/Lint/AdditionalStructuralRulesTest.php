@@ -143,7 +143,58 @@ final class AdditionalStructuralRulesTest extends TestCase
             $report->problems[0]->range->endOffset - $report->problems[0]->range->startOffset,
         ));
         self::assertSame(LintSeverity::Warning, $report->problems[0]->severity);
+    }
+
+    #[DataProvider('closableFenceProvider')]
+    public function testRequireClosedCodeFenceFixAppendsTheClosingFence(string $source, string $expected): void
+    {
+        $config = LintConfig::none()->withRule('require-closed-code-fence');
+        $fixed = Markdown::commonmark()->fromString($source)->fix($config)->toMarkdown();
+
+        self::assertSame($expected, $fixed);
+        self::assertSame(Markdown::commonmark()->fromString($source)->toHtml(), Markdown::commonmark()->fromString($fixed)->toHtml());
+        self::assertTrue(Markdown::commonmark()->fromString($fixed)->lint($config)->isClean());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function closableFenceProvider(): iterable
+    {
+        yield 'root' => ["```php\ncode\n", "```php\ncode\n```\n"];
+        yield 'wrong marker' => ["```php\ncode\n~~~\n", "```php\ncode\n~~~\n```\n"];
+        yield 'short closer' => ["````php\ncode\n```\n", "````php\ncode\n```\n````\n"];
+        yield 'over-indented closer' => ["```php\ncode\n    ```\n", "```php\ncode\n    ```\n```\n"];
+        yield 'trailing blank lines are code' => ["~~~\ncode\n\n\n", "~~~\ncode\n\n\n~~~\n"];
+        yield 'no final line ending' => ["```\ncode", "```\ncode\n```"];
+        yield 'crlf' => ["```\r\ncode\r\n", "```\r\ncode\r\n```\r\n"];
+        yield 'cr' => ["```\rcode\r", "```\rcode\r```\r"];
+    }
+
+    public function testRequireClosedCodeFenceFixComposesWithFinalNewline(): void
+    {
+        $config = LintConfig::none()->withRule('require-closed-code-fence')->withRule('final-newline');
+
+        self::assertSame("```\ncode\n```\n", Markdown::commonmark()->fromString("```\ncode")->fix($config)->toMarkdown());
+    }
+
+    #[DataProvider('containedFenceProvider')]
+    public function testRequireClosedCodeFenceHasNoFixInsideAContainer(string $source): void
+    {
+        $report = Markdown::commonmark()->fromString($source)->lint(LintConfig::none()->withRule('require-closed-code-fence'));
+
+        self::assertCount(1, $report);
         self::assertNull($report->problems[0]->fix);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function containedFenceProvider(): iterable
+    {
+        yield 'block quote' => ["> ~~~php\n> code\noutside\n"];
+        yield 'list item' => ["1. ~~~php\r   code\r"];
+        yield 'nested list' => ["- a\n  - ```\n    code\n"];
     }
 
     /**
