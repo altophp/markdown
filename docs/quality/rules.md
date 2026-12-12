@@ -20,7 +20,7 @@ rules marked recommended. See [Linting](linting.md) to run them and
 | --- | --- | --- | --- | --- |
 | [`code-fence-info-spacing`](rules/code-fence-info-spacing.md) | Disallow whitespace before a code fence info string. | warning | no | yes |
 | [`prefer-fenced-code-blocks`](rules/prefer-fenced-code-blocks.md) | Prefer fenced code blocks over indented code blocks. | warning | no | yes |
-| [`require-closed-code-fence`](rules/require-closed-code-fence.md) | Require fenced code blocks to have a closing fence. | error | yes | no |
+| [`require-closed-code-fence`](rules/require-closed-code-fence.md) | Require fenced code blocks to have a closing fence. | error | yes | yes |
 | [`require-code-block-language`](rules/require-code-block-language.md) | Require a language on fenced code blocks. | warning | no | when configured |
 
 ## Links
@@ -41,9 +41,9 @@ rules marked recommended. See [Linting](linting.md) to run them and
 
 | Rule | Checks | Severity | Recommended | Fix |
 | --- | --- | --- | --- | --- |
-| [`consistent-table-columns`](rules/consistent-table-columns.md) | Require table body rows to match the header width. | error | yes | no |
+| [`consistent-table-columns`](rules/consistent-table-columns.md) | Require table body rows to match the header width. | error | yes | yes |
 | [`front-matter-allowed-keys`](rules/front-matter-allowed-keys.md) | Restrict top-level front matter keys to a list. | warning | no | no |
-| [`front-matter-no-duplicate-keys`](rules/front-matter-no-duplicate-keys.md) | Disallow top-level front matter keys defined twice. | warning | no | no |
+| [`front-matter-no-duplicate-keys`](rules/front-matter-no-duplicate-keys.md) | Disallow top-level front matter keys defined twice. | warning | no | yes |
 | [`front-matter-required-keys`](rules/front-matter-required-keys.md) | Require top-level front matter keys. | warning | no | no |
 | [`front-matter-title-matches-h1`](rules/front-matter-title-matches-h1.md) | Require the front matter title to match the level 1 heading. | warning | no | no |
 | [`front-matter-valid`](rules/front-matter-valid.md) | Require front matter that decodes. | error | yes | no |

@@ -207,8 +207,8 @@ final class RuleDocs
     }
 
     /**
-     * "when configured" for a fixable rule that attaches no fix to its
-     * invalid example with the default options.
+     * "when configured" for a fixable rule with options that attaches no fix
+     * to its invalid example with the default options.
      */
     private function fixLabel(LintRuleMetadata $rule, LinkContext $context): string
     {
@@ -218,7 +218,7 @@ final class RuleDocs
 
         $example = $rule->example;
 
-        if (null === $example) {
+        if (null === $example || [] === $rule->options) {
             return 'yes';
         }
 

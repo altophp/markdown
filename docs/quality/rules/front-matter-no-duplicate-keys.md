@@ -6,9 +6,9 @@ Disallow top-level front matter keys defined twice.
 
 | Category | Default severity | Recommended | Fix |
 | --- | --- | --- | --- |
-| structure | warning | no | no |
+| structure | warning | no | yes |
 
-Most YAML decoders keep the last value of a repeated key without a warning, so the first one is dead text. The rule scans the raw block and reports each later definition of a top-level key.
+Decoders disagree on a repeated key: some keep the last value without a warning, others such as symfony/yaml reject the block, and TOML forbids it. The rule scans the raw block and reports each later definition of a top-level key. The fix removes a later line that repeats the same key with the same one-line value; when the values differ, only the author knows which one is right, and the problem is reported without a fix.
 
 ## Examples
 

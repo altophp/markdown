@@ -125,6 +125,7 @@ final class RuleRegistryTest extends TestCase
         'no-multiple-blank-lines',
         'blank-lines-around',
         'heading-punctuation',
+        'front-matter-no-duplicate-keys',
     ];
 
     public function testCatalogContainsMetadataForEveryBuiltInRule(): void

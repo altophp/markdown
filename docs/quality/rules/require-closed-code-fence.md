@@ -6,9 +6,9 @@ Require fenced code blocks to have a closing fence.
 
 | Category | Default severity | Recommended | Fix |
 | --- | --- | --- | --- |
-| code | error | yes | no |
+| code | error | yes | yes |
 
-An unclosed fence turns the rest of the document into code.
+An unclosed fence turns the rest of its container into code: at the top level, the rest of the document. The fix appends the closing fence at the end of the document, where the block already ends, so the rendered output stays the same. Inside a list item or a block quote, the block ends with the container, and the problem is reported without a fix.
 
 ## Examples
 
@@ -20,6 +20,14 @@ echo 'Hello';
 ````
 
 - 1:1 Fenced code block must have a closing fence.
+
+Fixed:
+
+````markdown
+```php
+echo 'Hello';
+```
+````
 
 Accepted:
 
