@@ -135,6 +135,32 @@ final class FrontMatterRulesTest extends TestCase
         self::assertSame([], self::found("# Guide\n", 'front-matter-no-duplicate-keys'));
     }
 
+    #[DataProvider('repeatedKeyFixes')]
+    public function testNoDuplicateKeysFixRemovesAnIdenticalRepeat(string $source, string $expected): void
+    {
+        $config = LintConfig::none()->withRule('front-matter-no-duplicate-keys');
+
+        self::assertSame($expected, Markdown::gfm()->fromString($source)->fix($config)->toMarkdown());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function repeatedKeyFixes(): iterable
+    {
+        yield 'same value' => ["---\ntitle: Guide\ntitle: Guide\n---\n", "---\ntitle: Guide\n---\n"];
+        yield 'comment and other key between' => ["---\ntitle: Guide # a\nlayout: page\ntitle: Guide\n---\n", "---\ntitle: Guide # a\nlayout: page\n---\n"];
+        yield 'three times' => ["---\na: 1\na: 1\na: 1\n---\n", "---\na: 1\n---\n"];
+        yield 'toml' => ["+++\ntitle = \"Guide\"\ntitle = \"Guide\"\n+++\n", "+++\ntitle = \"Guide\"\n+++\n"];
+        yield 'crlf' => ["---\r\na: 1\r\na: 1\r\n---\r\n", "---\r\na: 1\r\n---\r\n"];
+        yield 'different values' => ["---\ntitle: Guide\ntitle: Usage\n---\n", "---\ntitle: Guide\ntitle: Usage\n---\n"];
+        yield 'different quoting' => ["---\ntitle: Guide\ntitle: 'Guide'\n---\n", "---\ntitle: Guide\ntitle: 'Guide'\n---\n"];
+        yield 'nested values' => ["---\ntags:\n  - a\ntags:\n  - a\n---\n", "---\ntags:\n  - a\ntags:\n  - a\n---\n"];
+        yield 'block scalar' => ["---\ntext: |\n  a\ntext: |\n  a\n---\n", "---\ntext: |\n  a\ntext: |\n  a\n---\n"];
+        yield 'continued plain scalar' => ["---\na: 1\na: 1\n  b\n---\n", "---\na: 1\na: 1\n  b\n---\n"];
+        yield 'toml table headers' => ["+++\n[a]\nx = 1\n[a]\ny = 2\n+++\n", "+++\n[a]\nx = 1\n[a]\ny = 2\n+++\n"];
+    }
+
     public function testRequiredKeys(): void
     {
         $options = new FrontMatterRequiredKeysOptions(['title', 'description', 'title']);

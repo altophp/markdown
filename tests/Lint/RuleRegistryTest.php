@@ -116,6 +116,8 @@ final class RuleRegistryTest extends TestCase
         'require-code-block-language',
         'code-fence-info-spacing',
         'prefer-fenced-code-blocks',
+        'require-closed-code-fence',
+        'consistent-table-columns',
         'no-trailing-spaces',
         'final-newline',
         'list-marker-style',
@@ -123,6 +125,7 @@ final class RuleRegistryTest extends TestCase
         'no-multiple-blank-lines',
         'blank-lines-around',
         'heading-punctuation',
+        'front-matter-no-duplicate-keys',
     ];
 
     public function testCatalogContainsMetadataForEveryBuiltInRule(): void

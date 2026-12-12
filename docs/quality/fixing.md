@@ -31,8 +31,9 @@ Built-in fixes cover bare URLs, unused and duplicate top-level reference
 definitions, code-fence info spacing, trailing spaces and hard breaks, final
 newlines, missing code languages when a default is configured, conversion of
 top-level indented code to fenced code, bullet markers, ordered list
-numbering, extra blank lines, blank lines around blocks, and trailing heading
-punctuation. Each fix keeps the rendered output,
+numbering, extra blank lines, blank lines around blocks, trailing heading
+punctuation, unclosed top-level code fences, short table rows, and front
+matter keys repeated with the same value. Each fix keeps the rendered output,
 or repairs it as the rule intends.
 
 Report-only rules leave decisions to the caller. For example, Alto does not

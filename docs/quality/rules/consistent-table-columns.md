@@ -6,9 +6,9 @@ Require table body rows to match the header width.
 
 | Category | Default severity | Recommended | Fix |
 | --- | --- | --- | --- |
-| structure | error | yes | no |
+| structure | error | yes | yes |
 
-A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content.
+A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content. The fix appends empty cells to a short row, as the renderer already shows it. A long row is reported without a fix: removing its extra cells would delete text.
 
 ## Examples
 
