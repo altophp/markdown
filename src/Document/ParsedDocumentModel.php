@@ -27,6 +27,7 @@ use Alto\Markdown\Exception\StaleHandleException;
 use Alto\Markdown\Extension\Block\BlockState;
 use Alto\Markdown\Extension\DescriptionList\DescriptionListExtension;
 use Alto\Markdown\Extension\FrontMatter\FrontMatterExtension;
+use Alto\Markdown\Extension\Gfm\GfmExtension;
 use Alto\Markdown\Extension\Inline\InlineNode;
 use Alto\Markdown\Node\Id\NodeId;
 use Alto\Markdown\Node\Kind\NodeKind;
@@ -1442,7 +1443,34 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
      */
     public function unusedReferenceLabels(): array
     {
+        $this->resolveTableCellReferences();
+
         return $this->referenceMap->unusedLabels();
+    }
+
+    /**
+     * Table cells are parsed for inlines only when they render, so a label
+     * used only in a cell would otherwise look unused.
+     */
+    private function resolveTableCellReferences(): void
+    {
+        $table = $this->findNodeKind(GfmExtension::TABLE_KIND);
+
+        if (null === $table || 0 === $this->referenceMap->count()) {
+            return;
+        }
+
+        foreach ($this->queryHandlesByKindIds([$table->id], true) as $handle) {
+            [$header, , $body] = $this->tableParts($handle->id()->ordinal);
+
+            foreach ([$header, ...$body] as $cells) {
+                foreach ($cells as $cell) {
+                    if (str_contains($cell, '[')) {
+                        $this->inlineMarkdownTapeView($cell);
+                    }
+                }
+            }
+        }
     }
 
     public function referenceDefinitionLabel(int $ordinal): ?string
