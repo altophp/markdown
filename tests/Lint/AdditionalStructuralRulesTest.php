@@ -53,8 +53,32 @@ final class AdditionalStructuralRulesTest extends TestCase
             ['Table row has 1 columns; expected 2.', 'Table row has 3 columns; expected 2.'],
             array_column($report->problems, 'message'),
         );
-        self::assertNull($report->problems[0]->fix);
+        self::assertNotNull($report->problems[0]->fix);
         self::assertNull($report->problems[1]->fix);
+    }
+
+    #[DataProvider('shortRowProvider')]
+    public function testConsistentTableColumnsFixAppendsEmptyCellsToAShortRow(string $source, string $expected): void
+    {
+        $config = LintConfig::none()->withRule('consistent-table-columns');
+        $fixed = Markdown::gfm()->fromString($source)->fix($config)->toMarkdown();
+
+        self::assertSame($expected, $fixed);
+        self::assertSame(Markdown::gfm()->fromString($source)->toHtml(), Markdown::gfm()->fromString($fixed)->toHtml());
+        self::assertTrue(Markdown::gfm()->fromString($fixed)->lint($config)->isClean());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function shortRowProvider(): iterable
+    {
+        yield 'closing pipe' => ["| a | b | c |\n|---|---|---|\n| one |\n", "| a | b | c |\n|---|---|---|\n| one | | |\n"];
+        yield 'no closing pipe' => ["| a | b |\n|---|---|\n| one\n", "| a | b |\n|---|---|\n| one | |\n"];
+        yield 'no pipes at all' => ["a | b\n--|--\none\n", "a | b\n--|--\none | |\n"];
+        yield 'escaped final pipe' => ["| a | b |\n|---|---|\n| one \\|\n", "| a | b |\n|---|---|\n| one \\| | |\n"];
+        yield 'block quote' => ["> | a | b |\n> |---|---|\n> | one |\n", "> | a | b |\n> |---|---|\n> | one | |\n"];
+        yield 'trailing spaces and crlf' => ["| a | b |\r\n|---|---|\r\n| one |  \r\n", "| a | b |\r\n|---|---|\r\n| one | |  \r\n"];
     }
 
     public function testConsistentTableColumnsKeepsCrLfAndContainerMarkersOutsideTheRange(): void

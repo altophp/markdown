@@ -336,9 +336,9 @@ final class RuleRegistry
             'category' => LintRuleCategory::Structure,
             'defaultSeverity' => LintSeverity::Error,
             'recommended' => true,
-            'fixable' => false,
+            'fixable' => true,
             'optionsClass' => null,
-            'description' => 'A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content.',
+            'description' => 'A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content. The fix appends empty cells to a short row, as the renderer already shows it. A long row is reported without a fix: removing its extra cells would delete text.',
             'options' => [],
             'example' => [
                 'invalid' => "| Name | Value |\n| --- | --- |\n| a | 1 | extra |\n",

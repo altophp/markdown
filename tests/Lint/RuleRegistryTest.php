@@ -117,6 +117,7 @@ final class RuleRegistryTest extends TestCase
         'code-fence-info-spacing',
         'prefer-fenced-code-blocks',
         'require-closed-code-fence',
+        'consistent-table-columns',
         'no-trailing-spaces',
         'final-newline',
         'list-marker-style',
