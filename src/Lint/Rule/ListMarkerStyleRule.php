@@ -96,12 +96,6 @@ final class ListMarkerStyleRule implements AfterTraversalRule, BlockKindFilter, 
                 continue;
             }
 
-            // In consistent mode, a marker the fix keeps is deliberate: it
-            // separates two adjacent lists or avoids a thematic break.
-            if ('consistent' === $this->options->style && !isset($fixes[$offset])) {
-                continue;
-            }
-
             yield new LintProblem(
                 $this->id(),
                 \sprintf('List marker must be "%s", not "%s".', $expected, $bytes[$offset]),
