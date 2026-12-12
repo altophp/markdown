@@ -64,6 +64,11 @@ final readonly class RequireTitleRule implements DocumentRule, ConfigurableRule
             $first = $model->nextSiblingOrdinal($first);
         }
 
+        // HTML comments render nothing, so the title may follow them.
+        while (ParseTape::NONE !== $first && $this->isComment($model, $first)) {
+            $first = $model->nextSiblingOrdinal($first);
+        }
+
         if (ParseTape::NONE !== $first) {
             $id = $model->currentNodeId($first);
 
@@ -86,5 +91,19 @@ final readonly class RequireTitleRule implements DocumentRule, ConfigurableRule
             $range,
             severity: $context->config->severityFor($this->id()),
         );
+    }
+
+    private function isComment(ParsedDocumentModel $model, int $ordinal): bool
+    {
+        $id = $model->currentNodeId($ordinal);
+
+        if ('html-block' !== $model->nodeKind($id)->name) {
+            return false;
+        }
+
+        $range = $model->range($id);
+        $html = trim(substr($model->source()->bytes, $range->startOffset, $range->endOffset - $range->startOffset));
+
+        return 1 === preg_match('/\A(?:<!--.*?-->\s*)+\z/s', $html);
     }
 }

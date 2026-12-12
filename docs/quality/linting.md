@@ -251,8 +251,8 @@ is reported and fixed to two. Set
 another count, or `0` to report every space hard break and fix it to a
 backslash hard break.
 
-`require-title` skips front matter and accepts a non-empty `title` key in it
-as the document title. Set `RequireTitleOptions::$frontMatterTitle` to another
+`require-title` skips front matter and leading HTML comments, and accepts a
+non-empty `title` key in the front matter as the document title. Set `RequireTitleOptions::$frontMatterTitle` to another
 key, or to `null` to require a heading. The key is found by a line scan of
 top-level `key: value` (YAML) or `key = value` (TOML) lines; pass a
 `FrontMatterDecoder`, such as alto/frontmatter, to read the decoded mapping
