@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Rework documentation.
+- Rework documentation. Generate the rule reference (`docs/quality/rules.md`, one page per rule) from the rule registry, with the messages and fixes the rules produce on their examples; `composer qa` checks it is up to date.
 - Fix inline traversal events: they follow the inline tree in document order
   and no longer report consumed emphasis, strikethrough, and link delimiters
   as text. `DocumentStats` word and character counts no longer include those

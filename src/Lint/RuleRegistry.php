@@ -111,7 +111,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => SingleH1Options::class,
-            'description' => 'A document has one title. A second top-level heading usually means a section was written at the wrong level. A non-empty front matter title (the front-matter-title key) is the title, so any level 1 heading after it is reported. An empty heading is not a title.',
+            'description' => 'A document has one title. A second top-level heading usually means a section was written at the wrong level. A non-empty front matter title (the front-matter-title key) is the title, so any level 1 heading after it is reported, as markdownlint MD025. An empty heading is not a title.',
             'options' => [
                 'frontMatterTitle' => 'Front matter key that counts as the level 1 heading. Null counts headings only.',
                 'frontMatterDecoder' => 'Decoder that reads the front matter instead of the built-in line scan. PHP only.',
@@ -144,7 +144,7 @@ final class RuleRegistry
             'recommended' => false,
             'fixable' => false,
             'optionsClass' => RequireTitleOptions::class,
-            'description' => 'The first block of the document must be a level 1 heading. Front matter is skipped, and a non-empty front matter title (the front-matter-title key) counts as the title.',
+            'description' => 'The first block of the document must be a level 1 heading. Front matter and leading HTML comments are skipped, and a non-empty front matter title (the front-matter-title key) counts as the title.',
             'options' => [
                 'frontMatterTitle' => 'Front matter key that counts as the title. Null requires a heading.',
                 'frontMatterDecoder' => 'Decoder that reads the front matter instead of the built-in line scan. PHP only.',
@@ -353,7 +353,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => true,
             'optionsClass' => NoTrailingSpacesOptions::class,
-            'description' => 'Trailing spaces are invisible and produce noisy diffs. Inside a paragraph, spaces before a line break are a hard break: exactly hard-break-spaces of them (2 by default) are allowed, and another count is reported and fixed to that count. Spaces on the last line of a paragraph, in headings and elsewhere are not a hard break; the fix removes them. With hard-break-spaces 0, the fix turns each space hard break into a backslash hard break. Code, HTML and front matter are left alone.',
+            'description' => 'Trailing spaces are invisible and produce noisy diffs. Inside a paragraph, spaces before a line break are a hard break: exactly hard-break-spaces of them (2 by default) are allowed, as markdownlint MD009, and another count is reported and fixed to that count. The same holds between the lines of a setext heading. Spaces on the last line of a paragraph or heading, in an ATX heading and elsewhere are not a hard break; the fix removes them. With hard-break-spaces 0, the fix turns each space hard break into a backslash hard break. Code, HTML and front matter are left alone.',
             'options' => [
                 'hardBreakSpaces' => 'Trailing spaces accepted as a hard break: 0, or 2 and more. 0 reports every space hard break and fixes it to a backslash.',
             ],
@@ -370,7 +370,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => true,
             'optionsClass' => null,
-            'description' => 'POSIX tools and most editors expect a text file to end with a line ending, and empty lines after it are noise. The fix adds the missing line ending or removes the extra empty lines.',
+            'description' => 'POSIX tools and most editors expect a text file to end with a line ending, and empty lines after it are noise. The fix adds the missing line ending or removes the extra empty lines; a last line of only spaces and tabs is removed rather than ended.',
             'options' => [],
             'example' => [
                 'invalid' => "Some text",
@@ -385,7 +385,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => NoDeadAnchorOptions::class,
-            'description' => 'A fragment link (#section) must match the GitHub anchor of a heading in the same document, or an HTML anchor: the id attribute of any element, or the name attribute of an <a> element. Heading anchors follow GitHub: lowercase, punctuation removed, each space turned into a hyphen, duplicates suffixed with -1, -2. The empty fragment (#) is left to no-empty-links. Fragments match without case by default, as on GitHub, where #Usage reaches the usage heading; set ignore-case to false to match with case.',
+            'description' => 'A fragment link (#section) must match the GitHub anchor of a heading in the same document, or an HTML anchor: the id attribute of any element, or the name attribute of an <a> element. Heading anchors follow GitHub: lowercase, punctuation removed, each space turned into a hyphen, duplicates suffixed with -1, -2. The empty fragment (#) is left to no-empty-links, and a fragment holding a template placeholder ({{, {% or ${) is skipped. Fragments match without case by default, as on GitHub, where #Usage reaches the usage heading; set ignore-case to false to match with case.',
             'options' => [
                 'allow' => 'Fragments always accepted, such as top, which browsers resolve to the top of the page.',
                 'htmlAnchors' => 'Count HTML id attributes, and name attributes of <a> elements, as targets.',
@@ -405,7 +405,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => NoDeadRelativeLinksOptions::class,
-            'description' => 'A link without a scheme, such as guide.md or ../src/, must name a file or directory that exists, resolved from the directory of the document. The query and fragment are ignored and the path is percent-decoded. A path starting with / resolves from the root option, relative to the project root; by default it is skipped, since / means the repository on GitHub and the site on a documentation site. When the target does not exist, the extensions option is tried: guide passes when guide.md exists. A link that resolves outside the project root, or whose path holds a template placeholder ({{, {% or ${), is skipped. The case of each segment must match the name on disk unless case-sensitive is false. The rule needs the document path: without it, as for text read from standard input without a file name, it reports nothing.',
+            'description' => 'A link without a scheme, such as guide.md or ../src/, must name a file or directory that exists, resolved from the directory of the document. The query and fragment are ignored and the path is percent-decoded. A path starting with / resolves from the root option, relative to the project root; by default it is skipped, since / means the repository on GitHub and the site on a documentation site. When the target does not exist, the extensions option is tried: guide passes when guide.md exists. A link that resolves outside the project root, or whose path holds a template placeholder ({{, {% or ${), is skipped. A path ending with / names a directory: a file at that path is reported, as GitHub answers it with a 404. The case of each segment must match the name on disk unless case-sensitive is false. The rule needs the document path: without it, as for text read from standard input without a file name, it reports nothing.',
             'options' => [
                 'root' => 'Directory, relative to the project root, that paths starting with / resolve from. Null skips them.',
                 'extensions' => 'Extensions tried, in order, when the target does not exist: guide passes when guide.md exists.',
@@ -428,7 +428,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => NoMissingImagesOptions::class,
-            'description' => 'An image source without a scheme, such as logo.png or ../assets/logo.svg, must name a file that exists, resolved from the directory of the document as no-dead-relative-links resolves links. Sources starting with / follow the root option, and are skipped by default. The rule needs the document path: without it, it reports nothing.',
+            'description' => 'An image source without a scheme, such as logo.png or ../assets/logo.svg, must name a file that exists, resolved from the directory of the document as no-dead-relative-links resolves links. Sources starting with / follow the root option, and are skipped by default. A source ending with / names no image and is reported. The rule needs the document path: without it, it reports nothing.',
             'options' => [
                 'root' => 'Directory, relative to the project root, that sources starting with / resolve from. Null skips them.',
                 'ignore' => 'Glob patterns of image paths never checked, matched against the path as written; * also matches /.',
@@ -449,7 +449,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => NoDeadCrossFileAnchorsOptions::class,
-            'description' => 'A link such as guide.md#usage must match a heading anchor or an HTML anchor of guide.md, read as no-dead-anchor reads the current document, with the same allow, html-anchors and ignore-case options. The target resolves as for no-dead-relative-links, its .md extension omitted or not. A missing file is left to no-dead-relative-links. A file that is not Markdown, and a link with a query (guide.md?plain=1#L10), are skipped. Documents linted together are parsed once. The rule needs the document path: without it, it reports nothing.',
+            'description' => 'A link such as guide.md#usage must match a heading anchor or an HTML anchor of guide.md, read as no-dead-anchor reads the current document, with the same allow, html-anchors and ignore-case options. The target resolves as for no-dead-relative-links, its .md extension omitted or not. A missing file is left to no-dead-relative-links. A file that is not Markdown, a link with a query (guide.md?plain=1#L10) or ending with /, and a fragment holding a template placeholder are skipped. Documents linted together are parsed once. The rule needs the document path: without it, it reports nothing.',
             'options' => [
                 'allow' => 'Fragments always accepted, such as top, which browsers resolve to the top of the page.',
                 'htmlAnchors' => 'Count HTML id attributes, and name attributes of <a> elements, as targets.',
@@ -520,7 +520,7 @@ final class RuleRegistry
             'recommended' => false,
             'fixable' => false,
             'optionsClass' => MaxLineLengthOptions::class,
-            'description' => 'Long lines are hard to read in a terminal and produce wide diffs. Length counts Unicode code points. Front matter, link reference definitions and HTML blocks are never checked; headings are checked by default, code blocks and tables are not. With ignore-urls, a line whose overflow holds no whitespace and ends in a URL, an autolink or a link destination is accepted, since it cannot be broken there. A line that ignore-pattern matches is accepted.',
+            'description' => 'Long lines are hard to read in a terminal and produce wide diffs. Length counts Unicode code points. Front matter, link reference definitions and HTML blocks are never checked; headings are checked by default, code blocks and tables are not. With ignore-urls, a line whose overflow holds no whitespace and ends in a URL, an autolink or a link destination is accepted, since it cannot be broken there, as markdownlint MD013. A line that ignore-pattern matches is accepted.',
             'options' => [
                 'max' => 'Longest line accepted, in code points.',
                 'headings' => 'Check heading lines.',
@@ -614,7 +614,7 @@ final class RuleRegistry
             'recommended' => false,
             'fixable' => true,
             'optionsClass' => HeadingPunctuationOptions::class,
-            'description' => 'A heading is a title, not a sentence: it does not end with a period, a comma, a semicolon, a colon or an exclamation mark, as markdownlint MD026. A question mark is accepted by default. Only plain text counts: a heading that ends with a code span, a link, emphasis or an entity reference (&amp;) is not reported. The fix removes the punctuation, except when it is escaped or is the whole heading text.',
+            'description' => 'A heading is a title, not a sentence: it does not end with a period, a comma, a semicolon, a colon or an exclamation mark, as markdownlint MD026. A question mark is accepted by default. Only plain text counts: a heading that ends with a code span, a link, emphasis or an entity reference (&amp;) is not reported. The fix removes the punctuation, except when it is escaped, is the whole heading text, or would leave a # run that closes an ATX heading (# Issue #.).',
             'options' => [
                 'punctuation' => 'Characters a heading must not end with.',
             ],
@@ -665,7 +665,7 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => false,
             'optionsClass' => FrontMatterValidOptions::class,
-            'description' => 'Front matter that does not decode breaks site generators, or is silently read as nothing. With a decoder, an exception it throws is reported at the line it names, and a value that is not a mapping at the opening fence. Without one, the rule checks the top-level line structure: each top-level line must be a key ("key: value" in --- front matter, "key = value" or a table header in +++ front matter), YAML lines must not be indented with a tab, and strings and brackets must be closed.',
+            'description' => 'Front matter that does not decode breaks site generators, or is silently read as nothing. With a decoder, an exception it throws is reported at the line it names (getParsedLine() of symfony/yaml, or "line N" in its message), else at the opening fence, and a value that is not a mapping at the opening fence. Without one, the rule checks the top-level line structure: each top-level line must be a key ("key: value" in --- front matter, "key = value" or a table header in +++ front matter), YAML lines must not be indented with a tab, and strings and brackets must be closed.',
             'options' => [
                 'frontMatterDecoder' => 'Decoder that reads the front matter (alto/frontmatter, or any YAML or TOML library). Null checks the line structure only. PHP only.',
             ],
