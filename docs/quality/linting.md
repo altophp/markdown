@@ -85,13 +85,13 @@ echo json_encode(['path' => 'guide.md', ...$report->toArray()], JSON_PRETTY_PRIN
             "column": 5,
             "endLine": 3,
             "endColumn": 24,
-            "severity": "error",
+            "severity": "warning",
             "ruleId": "no-bare-urls",
             "message": "Bare URL should be an explicit link.",
             "fixable": true
         }
     ],
-    "summary": {"problems": 1, "errors": 1, "warnings": 0, "fixable": 1}
+    "summary": {"problems": 1, "errors": 0, "warnings": 1, "fixable": 1}
 }
 ```
 
@@ -177,8 +177,9 @@ the context.
 or `../src/`, whose target does not exist. The path resolves from the
 directory of the document, without its query and fragment, percent-decoded.
 A path that leaves the project root, or holds a template placeholder (`{{`,
-`{%` or `${`), is skipped. `no-missing-images` does the same for image
-sources. Their options
+`{%` or `${`), is skipped, and so is a fragment that holds one in the anchor
+rules. A path ending with `/` names a directory: a file at that path is
+reported. `no-missing-images` does the same for image sources. Their options
 (`NoDeadRelativeLinksOptions`, `NoMissingImagesOptions`):
 
 - `root` (default `null`): directory, relative to the project root, that a
@@ -251,8 +252,8 @@ is reported and fixed to two. Set
 another count, or `0` to report every space hard break and fix it to a
 backslash hard break.
 
-`require-title` skips front matter and accepts a non-empty `title` key in it
-as the document title. Set `RequireTitleOptions::$frontMatterTitle` to another
+`require-title` skips front matter and leading HTML comments, and accepts a
+non-empty `title` key in the front matter as the document title. Set `RequireTitleOptions::$frontMatterTitle` to another
 key, or to `null` to require a heading. The key is found by a line scan of
 top-level `key: value` (YAML) or `key = value` (TOML) lines; pass a
 `FrontMatterDecoder`, such as alto/frontmatter, to read the decoded mapping

@@ -123,11 +123,20 @@ final readonly class NoDeadRelativeLinksRule implements BlockKindFilter, Configu
 
         $kind = $links->resolver->kind($target, $this->options->caseSensitive);
 
+        if (LinkTargetKind::File === $kind && $link->namesDirectory()) {
+            return new LintProblem(
+                $this->id(),
+                \sprintf('Link target "%s" is a file, not a directory.', $link->path),
+                $range,
+                severity: $context->config->severityFor($this->id()),
+            );
+        }
+
         if (LinkTargetKind::File === $kind || (LinkTargetKind::Directory === $kind && $this->options->allowDirectories)) {
             return null;
         }
 
-        if (LinkTargetKind::Missing === $kind) {
+        if (LinkTargetKind::Missing === $kind && !$link->namesDirectory()) {
             foreach ($this->options->extensions as $extension) {
                 if (LinkTargetKind::File === $links->resolver->kind($target . '.' . $extension, $this->options->caseSensitive)) {
                     return null;

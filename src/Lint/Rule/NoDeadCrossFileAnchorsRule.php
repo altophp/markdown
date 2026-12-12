@@ -120,7 +120,7 @@ final readonly class NoDeadCrossFileAnchorsRule implements BlockKindFilter, Conf
         $link = RelativeLink::parse($destination);
         $fragment = $link?->fragment;
 
-        if (null === $links || null === $link || null === $fragment || '' === $fragment || null !== $link->query || $this->allows($fragment)) {
+        if (null === $links || null === $link || null === $fragment || '' === $fragment || null !== $link->query || $link->namesDirectory() || $this->allows($fragment)) {
             return null;
         }
 

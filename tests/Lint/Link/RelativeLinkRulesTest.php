@@ -46,7 +46,7 @@ final class RelativeLinkRulesTest extends TestCase
             [e](<my file.md>) [f](../src/) [g](../src) [h](page) [i](guide) [j](img/logo.png)
             [k](#local) [l](https://example.com/x.md) [m](mailto:a@example.com) [n](//cdn.example.com/x)
             [o](/absolute.md) [p](../../outside.md) [q](?tab=1) [r]() [s](C:/x.md)
-            [t](${BUG_URL}) [u](<{{ path }}/x.md>) [v](%7B%25%20url%20%25%7D)
+            [t](${BUG_URL}) [u](<{{ path }}/x.md>) [v](%7B%25%20url%20%25%7D) [w](guide.md#${id})
 
             ![logo](img/logo.png) ![remote](https://example.com/missing.png) ![root](/missing.png)
             MD;
@@ -57,9 +57,9 @@ final class RelativeLinkRulesTest extends TestCase
     public function testMissingTargetsAreReported(): void
     {
         $source = <<<'MD'
-            [a](gide.md) [b](missing/dir/) [c](../READ%20ME.md#x) [d](upper.md) [ref]
+            [a](gide.md) [b](missing/dir/) [c](../READ%20ME.md#x) [d](upper.md) [e](guide.md/) [ref]
 
-            ![logo](img/logo.svg) ![dir](img)
+            ![logo](img/logo.svg) ![dir](img) ![slash](img/logo.png/)
 
             [ref]: ./nowhere.md
             MD;
@@ -70,9 +70,11 @@ final class RelativeLinkRulesTest extends TestCase
                 ['no-dead-relative-links', '[b](missing/dir/)', 'Link target "missing/dir/" does not exist.'],
                 ['no-dead-relative-links', '[c](../READ%20ME.md#x)', 'Link target "../READ ME.md" does not exist.'],
                 ['no-dead-relative-links', '[d](upper.md)', 'Link target "upper.md" does not exist.'],
+                ['no-dead-relative-links', '[e](guide.md/)', 'Link target "guide.md/" is a file, not a directory.'],
                 ['no-dead-relative-links', '[ref]', 'Link target "./nowhere.md" does not exist.'],
                 ['no-missing-images', '![logo](img/logo.svg)', 'Image "img/logo.svg" does not exist.'],
                 ['no-missing-images', '![dir](img)', 'Image "img" does not exist.'],
+                ['no-missing-images', '![slash](img/logo.png/)', 'Image "img/logo.png/" does not exist.'],
             ],
             $this->problems($source),
         );

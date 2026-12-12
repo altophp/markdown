@@ -116,7 +116,7 @@ final readonly class NoMissingImagesRule implements BlockKindFilter, Configurabl
 
         $target = $image->resolve($links, $this->options->root);
 
-        if (null === $target || LinkTargetKind::File === $links->resolver->kind($target, $this->options->caseSensitive)) {
+        if (null === $target || (!$image->namesDirectory() && LinkTargetKind::File === $links->resolver->kind($target, $this->options->caseSensitive))) {
             return null;
         }
 

@@ -28,15 +28,22 @@ use Alto\Markdown\Source\SourceRange;
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final readonly class ReferenceDefinitionRemoval
+final class ReferenceDefinitionRemoval
 {
     /**
      * @var array<int, array{?string, bool}>
      */
-    private array $siblings;
+    private readonly array $siblings;
+
+    /**
+     * Ranges this instance already removes, in document order.
+     *
+     * @var list<SourceRange>
+     */
+    private array $removed = [];
 
     public function __construct(
-        private ParsedDocumentModel $model,
+        private readonly ParsedDocumentModel $model,
     ) {
         $this->siblings = self::topLevelSiblings($model, $model->coreNodeKind('link-reference-definition')->name);
     }
@@ -48,9 +55,15 @@ final readonly class ReferenceDefinitionRemoval
     public function fix(int $ordinal, SourceRange $range, string $description): ?SourcePatchOperation
     {
         $sibling = $this->siblings[$ordinal] ?? null;
-        $removal = null === $sibling ? null : self::removalRange($this->model->source()->bytes, $range, ...$sibling);
+        $removal = null === $sibling ? null : self::removalRange($this->model->source()->bytes, $range, $this->removed, ...$sibling);
 
-        return null === $removal ? null : new SourcePatchOperation(new SourcePatch($removal, '', $removal, $description));
+        if (null === $removal) {
+            return null;
+        }
+
+        $this->removed[] = $removal;
+
+        return new SourcePatchOperation(new SourcePatch($removal, '', $removal, $description));
     }
 
     /**
@@ -100,8 +113,15 @@ final readonly class ReferenceDefinitionRemoval
      * - the next content must not be indented, and must not follow a list or
      *   an indented code block, which would absorb it once the definition no
      *   longer separates them.
+     *
+     * At the end of the document, the blank lines before the definition are
+     * dropped too, and so are the definitions just before it that are
+     * removed already: their range then nests in this one, and the fix
+     * plan keeps only the outer deletion.
+     *
+     * @param list<SourceRange> $removed
      */
-    private static function removalRange(string $bytes, SourceRange $range, ?string $previousKind, bool $nextIsDefinition): ?SourceRange
+    private static function removalRange(string $bytes, SourceRange $range, array $removed, ?string $previousKind, bool $nextIsDefinition): ?SourceRange
     {
         $length = \strlen($bytes);
         $start = self::lineStart($bytes, $range->startOffset);
@@ -128,15 +148,44 @@ final readonly class ReferenceDefinitionRemoval
         }
 
         if ($end >= $length) {
-            // Last lines of the document: drop the blank lines before them.
-            while ($start > 0 && self::isBlank($bytes, self::lineStart($bytes, $start - 1))) {
-                $start = self::lineStart($bytes, $start - 1);
+            // Last lines of the document: drop the blank lines before them,
+            // and the removed definitions they separate.
+            while ($start > 0) {
+                $previous = self::lineStart($bytes, $start - 1);
+
+                if (self::isBlank($bytes, $previous)) {
+                    $start = $previous;
+
+                    continue;
+                }
+
+                $covering = self::removedCovering($removed, $previous);
+
+                if (null === $covering) {
+                    break;
+                }
+
+                $start = $covering->startOffset;
             }
         } elseif ($nextIsBlank && (0 === $start || self::isBlank($bytes, self::lineStart($bytes, $start - 1)))) {
             $end = self::nextLineStart($bytes, $end);
         }
 
         return new SourceRange($start, $end);
+    }
+
+    /**
+     * @param list<SourceRange> $removed
+     */
+    private static function removedCovering(array $removed, int $offset): ?SourceRange
+    {
+        foreach ($removed as $range) {
+            if ($range->startOffset <= $offset && $offset < $range->endOffset) {
+                return $range;
+            }
+        }
+
+        return null;
     }
 
     private static function isBlank(string $bytes, int $lineStart): bool

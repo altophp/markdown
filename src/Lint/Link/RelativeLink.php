@@ -26,7 +26,7 @@ final readonly class RelativeLink
     /**
      * @param string      $path     percent-decoded, without query and fragment
      * @param string|null $query    without "?"
-     * @param string|null $fragment percent-decoded, without "#"
+     * @param string|null $fragment percent-decoded, without "#"; null when it holds a template placeholder
      */
     private function __construct(
         public string $path,
@@ -35,10 +35,27 @@ final readonly class RelativeLink
     ) {}
 
     /**
+     * Whether the text holds a template placeholder ({{ }}, {% %}, ${ }).
+     */
+    public static function hasPlaceholder(string $text): bool
+    {
+        return str_contains($text, '{{') || str_contains($text, '{%') || str_contains($text, '${');
+    }
+
+    /**
+     * Whether the path ends with "/": it then names a directory, and a file
+     * at that path does not answer it.
+     */
+    public function namesDirectory(): bool
+    {
+        return str_ends_with($this->path, '/');
+    }
+
+    /**
      * Null for an empty destination, a fragment or query alone, a URL with
      * a scheme (https:, mailto:, C:), a network path, or a path holding a
      * template placeholder ({{ }}, {% %}, ${ }), replaced before the
-     * document is published.
+     * document is published. A fragment holding a placeholder is dropped.
      */
     public static function parse(string $destination): ?self
     {
@@ -64,8 +81,12 @@ final readonly class RelativeLink
 
         $path = rawurldecode($destination);
 
-        if ('' === $path || str_contains($path, '{{') || str_contains($path, '{%') || str_contains($path, '${')) {
+        if ('' === $path || self::hasPlaceholder($path)) {
             return null;
+        }
+
+        if (null !== $fragment && self::hasPlaceholder($fragment)) {
+            $fragment = null;
         }
 
         return new self($path, $query, $fragment);

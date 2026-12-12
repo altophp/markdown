@@ -211,30 +211,31 @@ final class BulletMarkerFormattingPass implements FormattingPass
      */
     private function unsafeAdjacentLists(array $events, array $listMarkers): array
     {
-        $byDepth = [];
-
-        foreach ($events as $event) {
-            $byDepth[$event->depth][] = $event;
-        }
-
+        // Events come in document order: the previous event at a depth is a
+        // sibling until a shallower event closes its parent.
+        $previousAtDepth = [];
         $unsafe = [];
 
-        foreach ($byDepth as $siblings) {
-            $previous = null;
-
-            foreach ($siblings as $event) {
-                if ($previous instanceof BlockEvent && 'list' === $previous->kind->name && 'list' === $event->kind->name) {
-                    $previousMarker = $listMarkers[$previous->id->ordinal] ?? null;
-                    $marker = $listMarkers[$event->id->ordinal] ?? null;
-
-                    if (null !== $previousMarker && null !== $marker && $previousMarker !== $marker) {
-                        $unsafe[$previous->id->ordinal] = true;
-                        $unsafe[$event->id->ordinal] = true;
-                    }
+        foreach ($events as $event) {
+            foreach (array_keys($previousAtDepth) as $depth) {
+                if ($depth > $event->depth) {
+                    unset($previousAtDepth[$depth]);
                 }
-
-                $previous = $event;
             }
+
+            $previous = $previousAtDepth[$event->depth] ?? null;
+
+            if (null !== $previous && 'list' === $previous->kind->name && 'list' === $event->kind->name) {
+                $previousMarker = $listMarkers[$previous->id->ordinal] ?? null;
+                $marker = $listMarkers[$event->id->ordinal] ?? null;
+
+                if (null !== $previousMarker && null !== $marker && $previousMarker !== $marker) {
+                    $unsafe[$previous->id->ordinal] = true;
+                    $unsafe[$event->id->ordinal] = true;
+                }
+            }
+
+            $previousAtDepth[$event->depth] = $event;
         }
 
         return $unsafe;

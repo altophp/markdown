@@ -69,11 +69,18 @@ final class RequireTitleFrontMatterTest extends TestCase
         yield 'block scalar title' => [$gfm, "---\ntitle: >\n  Hello\n---\n\nBody.\n", true];
         yield 'toml title' => [$gfm, "+++\ntitle = \"Hello\"\n+++\n\nBody.\n", true];
         yield 'empty title' => [$gfm, "---\ntitle: \"\"\n---\n\nBody.\n", false];
+        yield 'empty single-quoted title' => [$gfm, "---\ntitle: ''\n---\n\nBody.\n", false];
         yield 'null title' => [$gfm, "---\ntitle: ~\n---\n\nBody.\n", false];
         yield 'blank title with comment' => [$gfm, "---\ntitle: # todo\n---\n\nBody.\n", false];
         yield 'no title key' => [$gfm, "---\nlayout: page\n---\n\nBody.\n", false];
         yield 'nested title is not the title' => [$gfm, "---\nmeta:\n  title: Hello\n---\n\nBody.\n", false];
         yield 'yaml separator in toml' => [$gfm, "+++\ntitle: Hello\n[x]\n+++\n\nBody.\n", false];
+        yield 'comment before the heading' => [$gfm, "<!-- note -->\n# Title\n", true];
+        yield 'two comments before the heading' => [$gfm, "<!-- a -->\n\n<!--\nb\n-->\n\n# Title\n", true];
+        yield 'front matter then comment then heading' => [$gfm, "---\nlayout: page\n---\n\n<!-- note -->\n# Title\n", true];
+        yield 'html that is not a comment' => [$gfm, "<div>x</div>\n\n# Title\n", false];
+        yield 'comment then html' => [$gfm, "<!-- a --><p>x</p>\n\n# Title\n", false];
+        yield 'comment then paragraph' => [$gfm, "<!-- a -->\n\nBody.\n", false];
         yield 'heading after front matter' => [$gfm, "---\nlayout: page\n---\n\n# Title\n", true];
         yield 'commonmark has no front matter' => [Markdown::commonmark(...), "---\ntitle: Hello\n---\n\nBody.\n", false];
     }

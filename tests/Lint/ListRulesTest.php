@@ -57,6 +57,13 @@ final class ListRulesTest extends TestCase
         self::assertNull($problems[0]->fix);
     }
 
+    public function testListsInDifferentItemsDoNotBlockEachOtherFix(): void
+    {
+        $options = new ListMarkerStyleOptions('dash');
+
+        self::assertSame("- a\n  - x\n-\n  - y\n", self::fixed("- a\n  - x\n-\n  * y\n", 'list-marker-style', $options));
+    }
+
     public function testListMarkerStyleRejectsAnUnknownStyle(): void
     {
         $this->expectException(InvalidMarkdownArgumentException::class);

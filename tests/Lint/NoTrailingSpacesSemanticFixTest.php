@@ -57,6 +57,11 @@ final class NoTrailingSpacesSemanticFixTest extends TestCase
         $this->assertFixedBytes($source, $expected);
     }
 
+    public function testHardBreakInAMultiLineSetextHeadingIsPreserved(): void
+    {
+        $this->assertFixedBytes("Foo  \nbar  \n===\n", "Foo  \nbar\n===\n");
+    }
+
     /**
      * Spaces on the last line of a paragraph are not a hard break (CommonMark
      * renders none there), so they are removed rather than kept as two.

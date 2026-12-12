@@ -50,6 +50,8 @@ final class NoDeadReferenceDefinitionsRuleTest extends TestCase
         yield 'among used definitions' => ["[a] [c]\n\n[a]: /a\n[b]: /b\n[c]: /c\n", "[a] [c]\n\n[a]: /a\n[c]: /c\n"];
         yield 'two unused in a row' => ["A.\n\n[a]: /a\n[b]: /b\n\nB.\n", "A.\n\n\nB.\n"];
         yield 'after a list at the end' => ["- item\n\n[a]: /a\n", "- item\n"];
+        yield 'two unused at the end, blank line between' => ["text\n\n[a]: x\n\n[b]: y\n", "text\n"];
+        yield 'three at the end, middle one used' => ["[b]\n\n[a]: x\n\n[b]: y\n\n[c]: z\n", "[b]\n\n[b]: y\n"];
         yield 'crlf' => ["A.\r\n\r\n[a]: /a\r\n\r\nB.\r\n", "A.\r\n\r\nB.\r\n"];
     }
 
@@ -84,6 +86,20 @@ final class NoDeadReferenceDefinitionsRuleTest extends TestCase
         $fixed = Markdown::github()->fromString($source)->fix(self::config())->toMarkdown();
 
         self::assertSame(Markdown::github()->fromString($source)->toHtml(), Markdown::github()->fromString($fixed)->toHtml());
+    }
+
+    public function testDefinitionUsedOnlyInATableCellIsUsed(): void
+    {
+        $source = "| a | b |\n|---|---|\n| [x][r] | [y] |\n\n[r]: https://example.com\n[y]: /y\n";
+
+        self::assertTrue(Markdown::github()->fromString($source)->lint(self::config())->isClean());
+    }
+
+    public function testDefinitionUsedOnlyInATableHeaderIsUsed(): void
+    {
+        $source = "| [h][r] |\n|---|\n| a |\n\n[r]: /r\n";
+
+        self::assertTrue(Markdown::github()->fromString($source)->lint(self::config())->isClean());
     }
 
     public function testDefinitionsInContainersAreReportedWithoutFix(): void

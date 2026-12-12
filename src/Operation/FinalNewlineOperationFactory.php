@@ -42,6 +42,18 @@ final readonly class FinalNewlineOperationFactory
         }
 
         if (!str_ends_with($bytes, "\n") && !str_ends_with($bytes, "\r")) {
+            // A last line of only spaces and tabs goes, instead of getting a
+            // line ending that would leave a blank line to remove next time.
+            $lastLineStart = \strlen(rtrim($bytes, " \t"));
+
+            if ($lastLineStart > 0 && \in_array($bytes[$lastLineStart - 1], ["\n", "\r"], true)) {
+                $range = $this->extraLineEndings($model, $bytes);
+
+                if (null !== $range) {
+                    return new SourcePatchOperation(new SourcePatch($range, '', $range, $description));
+                }
+            }
+
             $offset = \strlen($bytes);
             $range = new SourceRange($offset, $offset);
 

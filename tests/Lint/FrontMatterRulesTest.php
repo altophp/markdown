@@ -51,6 +51,8 @@ final class FrontMatterRulesTest extends TestCase
         yield 'valid YAML' => ["---\n# comment\ntitle: Guide\n\"quoted\": 'It''s'\n'single': x\ntags:\n  - a\n? complex\n<<: *base\nlist: [a,\n  \"b\"]\ntext: |\n  It's [open\n---\n", []];
         yield 'not a key' => ["---\ntitle: Guide\ntitle Guide\nnext Guide\n---\n", [['title Guide', 'Front matter line is not a "key: value" line.']]];
         yield 'key without a space' => ["---\ntitle:Guide\n---\n", [['title:Guide', 'Front matter line is not a "key: value" line.']]];
+        yield 'block sequence at the key column' => ["---\ntags:\n- a\n- name: b\n  url: c\n-\ntitle: T\n---\n", []];
+        yield 'sequence item after a scalar value' => ["---\ntitle: T\n- a\n---\n", [['- a', 'Front matter line is not a "key: value" line.']]];
         yield 'root list' => ["---\n- a\n---\n", [['- a', 'Front matter line is not a "key: value" line.']]];
         yield 'tab' => ["---\n\ttitle: Guide\n---\n", [["\ttitle: Guide", 'Front matter line is indented with a tab, which YAML does not accept.']]];
         yield 'unclosed bracket' => ["---\ntags: [a,\n  b\n---\n", [['tags: [a,', 'Front matter value opens a string or a bracket that is never closed.']]];

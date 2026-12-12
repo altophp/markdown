@@ -65,6 +65,13 @@ final class NoDeadAnchorRuleTest extends TestCase
         self::assertSame(['#custom'], self::anchors("# T\n\n<a id=\"custom\"></a>\n\n[a](#custom)\n", $options));
     }
 
+    public function testFragmentsWithATemplatePlaceholderAreSkipped(): void
+    {
+        $report = Markdown::github()->fromString("# Guide\n\n[a](#{{slug}}) [b](#\${id}) [c](#{%anchor%})\n")->lint(LintConfig::none()->withRule('no-dead-anchor'));
+
+        self::assertTrue($report->isClean());
+    }
+
     public function testHtmlLinksAreChecked(): void
     {
         $source = "# Guide\n\n<a href=\"#guide\">ok</a> <a href=\"#nope\">bad</a>\n\n<p>\n<a href='#gone'>bad</a> <a href=\"other.md#x\">skip</a>\n</p>\n";

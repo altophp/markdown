@@ -44,7 +44,8 @@ final class NoDeadCrossFileAnchorsRuleTest extends TestCase
             [a](../README.md#install) [b](../README.md#INSTALL) [c](../README.md#custom) [d](guide.md#usage-1)
             [e](guide#inline) [f](./guide.md#top) [g](guide.md) [h](guide.md#) [i](notes.txt#x)
             [j](missing.md#x) [k](sub/#x) [l](guide.md?plain=1#L3) [m](/docs/guide.md#nope) [n](#local)
-            [o](https://example.com/x.md#nope) [p](../../outside.md#x)
+            [o](https://example.com/x.md#nope) [p](../../outside.md#x) [q](guide.md#${id}) [r](guide.md#{{slug}})
+            [s](guide.md/#nope)
             MD;
 
         self::assertSame([], $this->problems($source));

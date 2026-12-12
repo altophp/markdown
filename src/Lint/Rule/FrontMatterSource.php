@@ -205,6 +205,8 @@ final class FrontMatterSource
         /** @var array{int, ?string}|null $open bracket depth and open string delimiter of a value that spans lines */
         $open = null;
         $openLine = null;
+        // A YAML key with no value on its line may hold a block sequence at column 0.
+        $sequenceParent = false;
 
         foreach ($this->lines() as [$offset, $line]) {
             $range = new SourceRange($this->contentStart + $offset, $this->contentStart + $offset + \strlen($line));
@@ -261,6 +263,18 @@ final class FrontMatterSource
                     continue;
                 }
 
+                if ($sequenceParent && ('-' === $line || str_starts_with($line, '- '))) {
+                    $value = substr($line, 1);
+                    $state = self::follow($value, [0, null]);
+
+                    if (0 !== $state[0] || null !== $state[1]) {
+                        $open = $state;
+                        $openLine = $range;
+                    }
+
+                    continue;
+                }
+
                 if (1 !== preg_match(self::YAML_KEY, $line, $match)) {
                     $this->invalidate($range, 'Front matter line is not a "key: value" line.');
 
@@ -268,6 +282,7 @@ final class FrontMatterSource
                 }
 
                 $value = substr($line, \strlen($match[0]));
+                $sequenceParent = '' === trim((string) preg_replace('/(?:^|[ \t])#.*$/', '', $value));
 
                 $plain = $match[3] ?? '';
 

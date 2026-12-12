@@ -110,6 +110,15 @@ final class HeadingStyleRulesTest extends TestCase
         self::assertNull($problems[1]->fix);
     }
 
+    public function testHeadingPunctuationKeepsAnAtxHeadingOpen(): void
+    {
+        $problems = self::problems("# Issue #.\n\n# Issue#.\n\nSetext #.\n===\n", 'heading-punctuation');
+
+        self::assertCount(3, $problems);
+        self::assertNull($problems[0]->fix);
+        self::assertSame("# Issue #.\n\n# Issue#\n\nSetext #\n===\n", self::fixed("# Issue #.\n\n# Issue#.\n\nSetext #.\n===\n", 'heading-punctuation'));
+    }
+
     public function testHeadingPunctuationOption(): void
     {
         $options = new HeadingPunctuationOptions('?。');

@@ -15,7 +15,7 @@
 - `LintConfig::severityFor()` falls back to the rule's default severity.
 - Add rule descriptions, examples and option schemas to `LintRuleMetadata`, and `RuleRegistry::assertKnown()`, `assertOptions()` and `createOptions()`.
 - The `gfm` profile recognizes leading front matter whose first line is a YAML or TOML key; other `---` blocks keep their CommonMark meaning, so the GFM specification still passes.
-- `require-title` accepts a non-empty front matter `title` as the title (`RequireTitleOptions`, key configurable or disabled, optional decoder).
+- `require-title` accepts a non-empty front matter `title` as the title (`RequireTitleOptions`, key configurable or disabled, optional decoder), and skips leading HTML comments.
 - Add `LintReport::toArray()`, a versioned, file-agnostic structure (`FORMAT_VERSION` 1) with lines, code point columns, end positions, severity and fixability. The linter attaches the linted `SourceDocument` to the report.
 - `no-trailing-spaces` and formatting remove spaces at the end of a paragraph's last line: they are not a hard break.
 - `final-newline` and formatting remove empty or whitespace-only lines after the final line ending, except inside an unclosed last block. Fixes merge a pure deletion nested in another one instead of reporting a conflict.
@@ -52,7 +52,7 @@
 - Add the `no-inline-html` rule (`warning`): opening tags of inline HTML and HTML blocks whose element is not in `allowed-elements` (`NoInlineHtmlOptions`, default `picture`, `source`, `img`, `br`, `details`, `summary`, `kbd`, `sup`, `sub`). Comments are never reported.
 - `require-image-alt` checks `<img>` elements in inline HTML and HTML blocks: each needs a non-empty `alt`, unless it has `aria-hidden="true"`. Add `RequireImageAltOptions` with `html` (default `true`).
 - `no-dead-anchor`, `no-dead-relative-links`, `no-missing-images` and `no-dead-cross-file-anchors` check the `href` of `<a>`, and the `src` of `<img>` and `<source>`, in inline HTML and HTML blocks. Each options class takes `html` (default `true`).
-- Add front matter lint rules: `front-matter-valid` (error, recommended; checks the line structure, or decodes through `FrontMatterValidOptions::$decoder`), `front-matter-no-duplicate-keys`, `front-matter-required-keys` (`keys`, `require-front-matter`), `front-matter-allowed-keys` (`keys`), `front-matter-key-style` (`style`: snake, kebab or camel) and `front-matter-title-matches-h1` (`key`, `decoder`). Add `LintRuleExample::$options`, the option values a rule example is linted with.
+- Add front matter lint rules: `front-matter-valid` (error, recommended; checks the line structure, or decodes through `FrontMatterValidOptions::$frontMatterDecoder`), `front-matter-no-duplicate-keys`, `front-matter-required-keys` (`keys`, `require-front-matter`), `front-matter-allowed-keys` (`keys`), `front-matter-key-style` (`style`: snake, kebab or camel) and `front-matter-title-matches-h1` (`key`, `front-matter-decoder`). Add `LintRuleExample::$options`, the option values a rule example is linted with.
 
 ## [0.9.0] - 2026-08-07
 
