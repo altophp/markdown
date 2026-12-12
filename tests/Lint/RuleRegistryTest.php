@@ -160,6 +160,21 @@ final class RuleRegistryTest extends TestCase
         self::assertNull($registry->metadataFor('final-newline')?->optionsClass);
     }
 
+    public function testEveryRuleOptionHasADescription(): void
+    {
+        $missing = [];
+
+        foreach (new RuleRegistry()->metadata() as $metadata) {
+            foreach ($metadata->options as $option) {
+                if ('' === $option->description) {
+                    $missing[] = $metadata->id . ' ' . $option->name;
+                }
+            }
+        }
+
+        self::assertSame([], $missing);
+    }
+
     public function testCreateReturnsNullForAnUnknownRule(): void
     {
         self::assertNull(new RuleRegistry()->create('not-a-rule'));

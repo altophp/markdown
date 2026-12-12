@@ -85,13 +85,13 @@ echo json_encode(['path' => 'guide.md', ...$report->toArray()], JSON_PRETTY_PRIN
             "column": 5,
             "endLine": 3,
             "endColumn": 24,
-            "severity": "error",
+            "severity": "warning",
             "ruleId": "no-bare-urls",
             "message": "Bare URL should be an explicit link.",
             "fixable": true
         }
     ],
-    "summary": {"problems": 1, "errors": 1, "warnings": 0, "fixable": 1}
+    "summary": {"problems": 1, "errors": 0, "warnings": 1, "fixable": 1}
 }
 ```
 
