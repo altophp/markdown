@@ -21,6 +21,7 @@ use Alto\Markdown\Lint\ConfigurableRule;
 use Alto\Markdown\Lint\Html\HtmlTags;
 use Alto\Markdown\Lint\InlineKindFilter;
 use Alto\Markdown\Lint\Link\HtmlAnchors;
+use Alto\Markdown\Lint\Link\RelativeLink;
 use Alto\Markdown\Lint\LintProblem;
 use Alto\Markdown\Lint\LintRuleOptions;
 use Alto\Markdown\Lint\Options\NoDeadAnchorOptions;
@@ -141,7 +142,11 @@ final class NoDeadAnchorRule implements AfterTraversalRule, BlockKindFilter, Con
     private function collectLink(string $destination, SourceRange $range): void
     {
         if (str_starts_with($destination, '#')) {
-            $this->links[] = [rawurldecode(substr($destination, 1)), $range];
+            $fragment = rawurldecode(substr($destination, 1));
+
+            if (!RelativeLink::hasPlaceholder($fragment)) {
+                $this->links[] = [$fragment, $range];
+            }
         }
     }
 

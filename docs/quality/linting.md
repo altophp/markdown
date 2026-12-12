@@ -177,8 +177,9 @@ the context.
 or `../src/`, whose target does not exist. The path resolves from the
 directory of the document, without its query and fragment, percent-decoded.
 A path that leaves the project root, or holds a template placeholder (`{{`,
-`{%` or `${`), is skipped. `no-missing-images` does the same for image
-sources. Their options
+`{%` or `${`), is skipped, and so is a fragment that holds one in the anchor
+rules. A path ending with `/` names a directory: a file at that path is
+reported. `no-missing-images` does the same for image sources. Their options
 (`NoDeadRelativeLinksOptions`, `NoMissingImagesOptions`):
 
 - `root` (default `null`): directory, relative to the project root, that a
