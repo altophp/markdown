@@ -4,30 +4,6 @@ Front matter is a metadata block at the very start of a document, between two
 `---` or `+++` fences. Alto keeps it as opaque text: it never renders, and it
 is decoded only when you ask.
 
-## Recognize front matter
-
-### GitHub
-
-The `github` profile reads any block that opens the document with `---` or
-`+++` and closes with the same fence.
-
-### GFM
-
-The `gfm` profile also requires metadata: the first line that is neither
-blank nor a `#` comment must be a key. That is `title: Guide` under `---`, or
-`title = "Guide"` or `[params]` under `+++`. Any other block keeps its GFM
-meaning, as the specification requires: `---`, `Foo`, `---` is a thematic
-break and a heading.
-
-### CommonMark
-
-The `commonmark` profile has no front matter. The same bytes keep their
-Markdown meaning.
-
-## Read it
-
-`frontMatter()` returns the block, or `null` when the document has none:
-
 ```php
 use Alto\Markdown\Markdown;
 
@@ -52,14 +28,43 @@ title: Guide
 tags: [php, markdown]
 ```
 
-`content()` returns the text between the fences, `fence()` the fence, and
-`text()` the whole block, fences included.
+`frontMatter()` returns `null` when the profile skips front matter or the
+document has none, and an `Alto\Markdown\Node\FrontMatter` otherwise. Its readers all return
+a `string`:
+
+- `content()`: the text between the fences.
+- `fence()`: `---` or `+++`.
+- `text()`: the whole block, fences included.
+
+## Recognize front matter
+
+The block must open on the first line of the document. A leading blank line
+turns it into ordinary Markdown, while a UTF-8 BOM and CRLF line endings are
+accepted. YAML's `...` never closes the block: the closing
+fence repeats the opening one.
+
+### GitHub
+
+The `github` profile reads any block that opens the document with `---` or
+`+++` and closes with the same fence.
+
+### GFM
+
+The `gfm` profile also requires metadata: the first line that is neither
+blank nor a `#` comment must be a key. That is `title: Guide` under `---`, or
+`title = "Guide"` or `[params]` under `+++`. Any other block keeps its GFM
+meaning, so `---`, `Foo`, `---` stays a thematic break and a heading.
+
+### CommonMark
+
+The `commonmark` profile reads the same bytes as Markdown: a thematic break
+and a setext heading.
 
 ## Decode it
 
-Alto ships no YAML or TOML parser. `decode()` hands the content and the fence
-to a decoder you supply, and returns its result. This one reads JSON, which is
-also valid YAML:
+Alto ships without a YAML or TOML parser: `decode()` hands the content and the
+fence to a decoder you supply, and returns its result as `mixed`. This one
+reads JSON, which is also valid YAML:
 
 ```php
 use Alto\Markdown\Extension\FrontMatter\CallbackFrontMatterDecoder;
@@ -99,18 +104,20 @@ array(2) {
 
 ### Use your own library
 
-Implement `FrontMatterDecoder` to adapt the YAML or TOML library your
-application already uses. Apply its limits and safe-loading options inside
-the decoder.
+Implement `Alto\Markdown\Extension\FrontMatter\FrontMatterDecoder` and its
+single method `decode(string $content, string $fence): mixed` to adapt the
+YAML or TOML library your application uses. Apply its limits and safe-loading
+options inside the decoder.
 
-### Errors
+### Decoder failures
 
-Decoder exceptions propagate unchanged, and decoding leaves the document as it
-was.
+Exceptions thrown by the decoder reach your code unchanged, and the document
+keeps its content.
 
-## Change it
+## Replace it
 
-`replaceContent()` rewrites the content and keeps the fences:
+`replaceContent(string $content)` rewrites the text between the fences, keeps
+both fences, and returns the `FrontMatter` handle:
 
 ```php
 use Alto\Markdown\Markdown;
@@ -132,6 +139,14 @@ title: User guide
 # Guide
 ```
 
+- A missing final newline is added for you.
+- Content with a line equal to the fence throws
+  `Alto\Markdown\Exception\InvalidMarkdownArgumentException`.
+- Moving, cloning, wrapping, or replacing the block through the generic
+  [block operations](../editing/rearrange.md) throws the same exception.
+- Inserting a new `---` block at the start of a document throws it too: Alto
+  creates no front matter by insertion.
+
 ## Lint it
 
 Six rules check front matter: [front-matter-valid](../quality/rules/front-matter-valid.md),
@@ -140,3 +155,5 @@ Six rules check front matter: [front-matter-valid](../quality/rules/front-matter
 [front-matter-allowed-keys](../quality/rules/front-matter-allowed-keys.md),
 [front-matter-key-style](../quality/rules/front-matter-key-style.md), and
 [front-matter-title-matches-h1](../quality/rules/front-matter-title-matches-h1.md).
+
+Continue with [Compliance](compliance.md).

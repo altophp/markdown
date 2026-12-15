@@ -1,62 +1,75 @@
 # Smart punctuation
 
 `SmartPunctuationExtension` replaces straight quotes, apostrophes, dash runs,
-and three-dot ellipses while rendering. It leaves the source Markdown
-unchanged.
-
-## Configure
+and three-dot ellipses with typographic characters in the HTML output, and
+keeps the Markdown source as written:
 
 ```php
 use Alto\Markdown\Extension\SmartPunctuation\SmartPunctuationExtension;
 use Alto\Markdown\Markdown;
 
 $markdown = Markdown::github()->with(new SmartPunctuationExtension());
+
+echo $markdown->toHtml("\"Hello,\" she said... It's ready -- really --- now.\n");
 ```
 
-## Markdown
-
-```markdown
-"Hello," she said... It's ready -- really --- now.
-```
-
-## HTML
-
-```html
+```html preview
 <p>“Hello,” she said… It’s ready – really — now.</p>
 ```
 
+## Replacements
+
+- `"` and `'` become opening or closing quotes, chosen from the surrounding
+  characters.
+- An apostrophe inside a word becomes the single-quote closer.
+- `...` becomes `…`.
+- `--` becomes an en dash (U+2013) and `---` an em dash (U+2014). Longer runs
+  split into em and en dashes, the same way each time: `----` gives two en
+  dashes.
+
+Replacements apply inside emphasis, links, and GFM table cells. Code spans,
+escaped punctuation, and raw HTML keep their characters; the active HTML
+policy still decides what happens to that HTML.
+
 ## Options
 
-Pass a `SmartPunctuationPolicy` to replace the four quote characters:
+`new SmartPunctuationExtension(?SmartPunctuationPolicy $policy = null)` takes a
+policy that replaces the four quote characters:
+
+- `doubleQuoteOpener` (`string`, default `“`);
+- `doubleQuoteCloser` (`string`, default `”`);
+- `singleQuoteOpener` (`string`, default `‘`);
+- `singleQuoteCloser` (`string`, default `’`).
+
+The single-quote closer also writes apostrophes, so keep it an apostrophe-like
+character. For French quotes, change only the double quotes:
 
 ```php
+use Alto\Markdown\Extension\SmartPunctuation\SmartPunctuationExtension;
 use Alto\Markdown\Extension\SmartPunctuation\SmartPunctuationPolicy;
+use Alto\Markdown\Markdown;
 
-$markdown = Markdown::commonmark()->with(new SmartPunctuationExtension(
-    new SmartPunctuationPolicy(
-        doubleQuoteOpener: '« ',
-        doubleQuoteCloser: ' »',
-        singleQuoteOpener: '‹ ',
-        singleQuoteCloser: ' ›',
-    ),
+$markdown = Markdown::github()->with(new SmartPunctuationExtension(
+    new SmartPunctuationPolicy(doubleQuoteOpener: '« ', doubleQuoteCloser: ' »'),
 ));
+
+echo $markdown->toHtml("\"Bonjour,\" dit-elle. It's 'fine'.\n");
 ```
 
-Each replacement must be a non-empty valid UTF-8 string. Ellipses and dash
-replacement rules are fixed: `...` becomes `…`, `--` becomes an en dash, and
-`---` becomes an em dash. Longer runs are decomposed deterministically into em
-and en dashes.
+```html preview
+<p>« Bonjour, » dit-elle. It’s ‘fine’.</p>
+```
+
+The ellipsis and dash replacements are fixed.
+
+## Failures
+
+An empty or invalid UTF-8 replacement throws `InvalidExtensionException`,
+from `Alto\Markdown\Exception`, when you create the policy.
 
 ## Security
 
-Every replacement is validated as non-empty UTF-8 and emitted as text. The
-extension does not enable raw HTML or access external resources.
+Every replacement is emitted as text, and the extension reads only the
+document.
 
-## Behavior
-
-Quote direction is selected from the surrounding characters. Apostrophes
-inside words use the configured single-quote closer. Code spans and escaped
-punctuation stay literal. Punctuation inside raw HTML is not replaced; the
-active HTML policy still decides whether that HTML is escaped, removed, or
-emitted. Replacements also apply inside rich inline content and GFM table
-cells.
+Next, [Tabs](tabs.md) group content into panels.

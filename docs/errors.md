@@ -1,126 +1,141 @@
-# Exceptions
+# Errors
 
-Alto uses typed exceptions for recoverable library failures. All Alto-owned
-domain exceptions implement `MarkdownExceptionInterface`, which provides one
-catch point at an application boundary.
-
-## Catch the right boundary
-
-Catch a precise exception when the application has a recovery path. Catch
-`MarkdownExceptionInterface` only where the request, job, or command must turn
-any Alto failure into one application-level error.
+Alto throws typed exceptions for recoverable failures, and every one of them
+implements `Alto\Markdown\Exception\MarkdownExceptionInterface`.
 
 ```php
 use Alto\Markdown\Exception\MarkdownExceptionInterface;
 use Alto\Markdown\Markdown;
+use Alto\Markdown\Parser\ParseOptions;
 
 try {
-    $html = Markdown::github()->toHtml("# Guide\n");
-} catch (MarkdownExceptionInterface $error) {
-    throw new \RuntimeException('Markdown processing failed.', previous: $error);
+    Markdown::github()->toHtml(
+        str_repeat('Long text. ', 10),
+        new ParseOptions(maxSourceBytes: 64),
+    );
+} catch (MarkdownExceptionInterface $exception) {
+    echo $exception::class."\n";
 }
 ```
 
-Programmer errors inside application callbacks and extensions are not
-automatically converted into Alto exceptions. Do not catch `Throwable` around
-the whole application merely to hide those failures.
-
-## Recover by category
-
-Catch these family types when several failures have the same application
-response:
-
-| Family | Includes | Recovery |
-| --- | --- | --- |
-| `ParseLimitException` | Source, block, inline, reference, and nesting limits | Reject the input or retry only with an explicitly reviewed budget |
-| `FileException` | Read, write, and conflict failures | Report `$error->path`, preserve pending edits, then branch on the subtype only when recovery differs |
-| `ResourceResolutionException` | Missing, denied, oversized, and unsupported resources | Reject the reference or use an application fallback |
-| `InvalidExtensionException` | Duplicate extensions, invalid definitions, factories, parser results, lint results, formatter edits, and stats values | Fail factory construction or the current operation and fix the trusted extension |
-
-`InvalidExtensionException` is also an
-`InvalidMarkdownArgumentException`. Existing configuration-level catch points
-therefore continue to work.
-
-Use the precise subtype when its recovery is different:
-
-| Exception | Typical cause | Recovery |
-| --- | --- | --- |
-| `FileReadException` | The source path is not a readable regular file | Check path authorization, type, existence, and permissions |
-| `FileWriteException` | A save failed, permissions could not be preserved, or the final target was rejected | Keep the pending diff and report the filesystem failure |
-| `FileConflictException` | The target changed after `open()` | Reopen, compare both versions, and reapply or abandon the edit |
-| `StaleHandleException` | A handle predates a reparse or save | Query the current document again |
-| `MissingSectionException` | A mutation targeted a section that does not exist | Check `exists()` or create it with `ensure()` |
-| `InvalidMarkdownArgumentException` | A rule ID, style, or public configuration value is invalid | Fix application configuration |
-| `InvalidExtensionException` | A trusted extension violates its declared contract | Fix or replace the extension, then rebuild the factory |
-| `InvalidMarkdownOperationException` | The requested edit has no safe V1 contract | Choose a supported operation or edit a larger known-safe unit |
-| `PatchConflictException` | Pending edits overlap without a safe lowering | Inspect the diff and split or reorder the operations |
-| `RenderException` | Rendering requires unavailable support or receives invalid state | Correct the selected policy or runtime requirement |
-| `ResourceNotFoundException` | A requested external resource does not exist | Report the missing reference or choose a fallback |
-| `ResourceDeniedException` | A path, symlink, type, read, or include tree violates resource policy | Reject the reference without weakening the boundary |
-| `ResourceTooLargeException` | A resource exceeds its byte budget | Reject it or use a separately reviewed resolver limit |
-| `UnsupportedResourceException` | The extension or origin ID is unsupported | Select an allowed file type or the matching resolver |
-
-Parser limit subclasses expose the configured and attempted values. File
-exceptions expose the original application path through `path`. Resource limits
-and their exact counting rules are documented in
-[Validate](security/validate.md).
-
-Unknown generic node kinds also raise an Alto domain exception. Construct
-factories with custom extensions during application startup rather than after
-accepting a request.
-
-## Protect edits and files
-
-Use `exists()` before mutating an optional section:
-
-```php
-use Alto\Markdown\Markdown;
-
-$document = Markdown::github()->fromString("# Guide\n");
-$section = $document->section('Installation');
-
-if (!$section->exists()) {
-    $document->ensure()->section('Installation', 2)->apply();
-}
+```text
+Alto\Markdown\Exception\SourceSizeLimitException
 ```
 
-Use compare-before-write when another process or editor may change the file:
+All classes below live in `Alto\Markdown\Exception`. Catch a precise class
+where your application has a recovery path, and catch
+`MarkdownExceptionInterface` at the boundary where a request, a job, or a
+command turns any Alto failure into one application error. Exceptions thrown
+by your own callbacks, decoders, and extensions reach you as thrown.
 
-```php
-use Alto\Markdown\Exception\FileConflictException;
-use Alto\Markdown\Markdown;
-use Alto\Markdown\Operation\SaveOptions;
+## Parse limits
 
-$file = Markdown::github()->open('docs/installation.md');
-$file->section('Run the first conversion')->append("\nUpdated.\n");
+`ParseLimitException` is the parent of every limit failure. Reject the input,
+or retry only with a budget you reviewed.
 
-try {
-    $file->save(new SaveOptions(compareBeforeWrite: true));
-} catch (FileConflictException) {
-    echo $file->diff()->toUnifiedString();
-}
-```
+- `SourceSizeLimitException`: the source is larger than `maxSourceBytes`.
+  Exposes `maxSourceBytes` and `sourceBytes`.
+- `BlockCountLimitException`: too many blocks. Exposes `maxBlockCount`,
+  `attemptedBlockCount`, and `byteOffset`.
+- `InlineCountLimitException`: too many inline nodes. Exposes
+  `maxInlineCount`, `attemptedInlineCount`, and `byteOffset`.
+- `ReferenceCountLimitException`: too many reference definitions. Exposes
+  `maxReferenceCount`, `attemptedReferenceCount`, and `byteOffset`.
+- `NestingLimitException`: blocks nest deeper than `maxNestingDepth`. The
+  message carries the details.
 
-A failed protected save leaves the target and pending journal unchanged.
-`diff()` remains available for reconciliation.
+[Validate](security/validate.md) sets the limits.
 
-After a successful save, requery nodes instead of reusing an earlier handle:
+## Files
 
-```php
-use Alto\Markdown\Markdown;
+`FileException` is the parent of every file failure. Its public `path`
+property holds the path you passed.
 
-$file = Markdown::github()->open('docs/installation.md');
-$file->format();
-$file->save();
+- `FileReadException`: `open()` met a missing or unreadable path, or a path
+  to something other than a regular file. Check authorization, type, existence, and permissions.
+- `FileWriteException`: a save failed, the mode bits could not be kept, or the
+  target was rejected, such as a symbolic link under `SymlinkPolicy::Reject`.
+  Your changes stay pending.
+- `FileConflictException`: with `compareBeforeWrite: true`, the file changed
+  after `open()`, or `saveAs()` met an existing file. Open the file again and
+  reapply the change.
 
-$currentTitle = $file->title()?->text();
-```
+[Save files](editing/save.md) covers the save flow and its options.
 
-The file API does not authorize paths for the host application. Validate the
-allowed directory before `open()` or `saveAs()`, and define the application's
-own symlink policy. Existing non-regular targets are rejected. A relative path
-is anchored to its canonical parent when opened or adopted by `saveAs()`, but
-that does not replace application authorization. Permission inspection or
-restoration failures abort atomic replacement and preserve the pending diff.
-See [Save files](editing/save.md) for the complete
-persistence contract.
+## Edits
+
+- `StaleHandleException`: the handle predates a change or a save. Query the
+  document again. [Nodes](documents/nodes.md#handle-lifetimes) explains handle
+  lifetimes.
+- `MissingSectionException`: `rename()`, `append()`, or `prepend()` found no
+  heading with that title. Check `exists()`, or create the section with
+  `ensure()`. It extends `InvalidMarkdownOperationException`.
+- `InvalidMarkdownOperationException`: the operation is unavailable in the
+  current state, such as a link rewrite after other edits.
+- `PatchConflictException`: pending changes overlap beyond what Alto writes
+  safely. Inspect `diff()`, then split the changes across two saves.
+
+## Arguments and configuration
+
+`InvalidMarkdownArgumentException` covers invalid values passed by your code:
+an unsupported block for a [rearrange](editing/rearrange.md) operation, a
+front matter edit that would close its fence, an invalid code block language,
+or an invalid style. Fix the calling code. Its subclasses:
+
+- `UnknownLintRuleException`: a lint rule ID outside the registry. Exposes
+  `ruleId` and `suggestion`.
+- `LintConfigConflictException`: one rule is both enabled and disabled in
+  `LintConfig::select()`. Exposes `ruleId`.
+- `UnsupportedDocumentModelException`: a document built outside Alto's
+  factories reached an edit.
+- `InvalidExtensionException`: see the next section.
+
+## Extensions
+
+`InvalidExtensionException` reports a trusted extension that breaks its
+contract. Fix or replace the extension, then rebuild the factory. Build
+factories with custom extensions at application startup, so these failures
+surface before the first request.
+
+- `DuplicateExtensionException`: the factory has an extension with the same
+  name.
+- `InvalidBlockResultException` and `InvalidInlineResultException`: a parser
+  returned an invalid result.
+- `InvalidLintResultException`: a lint rule returned an invalid result.
+- `InvalidFormatterResultException`: a formatter pass returned an invalid
+  edit.
+- `InvalidStatsResultException`: a stats metric returned an infinite or NaN
+  float.
+- `UnknownNodeKindException`: an extension used a node kind before declaring
+  it.
+
+## Rendering
+
+`RenderException`: rendering needs support that is missing, such as the DOM
+extension for `HtmlPolicy::curated()`, or received invalid state. Install the
+extension or choose another [policy](security/policies.md).
+
+## Resources
+
+`ResourceResolutionException` is the parent of every resource failure from
+imports, includes, sources, and embeds. Its public `request` property holds
+the failed request.
+
+- `ResourceNotFoundException`: the resolver found nothing at the reference. Report the
+  reference or use a fallback.
+- `ResourceDeniedException`: a path, symbolic link, type, read, or include
+  tree breaks the resource policy. Reject the reference and keep the boundary.
+- `ResourceTooLargeException`: the resource exceeds its byte budget. Exposes
+  `maxBytes` and `actualBytes`.
+- `UnsupportedResourceException`: the file extension or origin is outside the
+  resolver's allowlist.
+
+[Files and resources](security/files.md) covers resolvers and their limits.
+
+## Internal failures
+
+`MarkdownInternalException`, `PatchLoweringException`,
+`SourcePatchException`, and `SourcePositionException` signal a defect inside
+Alto. Report them with the input that triggered them.
+
+Continue with [Security](security.md).

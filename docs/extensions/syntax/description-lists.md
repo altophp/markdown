@@ -1,51 +1,58 @@
 # Description lists
 
-`DescriptionListExtension` adds terms and descriptions using a compact block
-syntax. It renders them as semantic `<dl>`, `<dt>`, and `<dd>` elements.
-
-## Configure
-
-Add the extension to any factory profile:
+`DescriptionListExtension` lets authors write terms and their descriptions,
+rendered as semantic `<dl>`, `<dt>`, and `<dd>` elements:
 
 ```php
 use Alto\Markdown\Extension\DescriptionList\DescriptionListExtension;
 use Alto\Markdown\Markdown;
 
 $markdown = Markdown::github()->with(new DescriptionListExtension());
+
+echo $markdown->toHtml(<<<'MD'
+Composer
+: Installs PHP packages.
+
+APCu
+: Caches data in memory.
+MD);
 ```
 
-## Markdown
-
-```markdown
-Term
-: Definition
-```
-
-## HTML
-
-```html
+```html preview
 <dl>
-<dt>Term</dt>
-<dd>Definition</dd>
+<dt>Composer</dt>
+<dd>Installs PHP packages.</dd>
+<dt>APCu</dt>
+<dd>Caches data in memory.</dd>
 </dl>
 ```
 
-## Options
+## Syntax
 
-This extension has no configuration options.
+A term is a line of inline Markdown. Each description starts on the next line
+with `:` and a space. Adjacent terms and descriptions share one list.
 
-## Security
+### Several terms and descriptions
 
-Terms and descriptions use the normal Markdown renderers. Text, links, and
-other inline content remain subject to the active HTML policy. The extension
-does not enable raw HTML or access external resources.
+```markdown
+Term A
+Term B
+: One
+: Two
+```
 
-## Behavior
+```html preview
+<dl>
+<dt>Term A</dt>
+<dt>Term B</dt>
+<dd>One</dd>
+<dd>Two</dd>
+</dl>
+```
 
-Adjacent terms and descriptions share one description list. A list can have
-multiple terms, multiple descriptions, and inline Markdown in either part.
+### Nested blocks
 
-Indent nested blocks under a description:
+Indent blocks under a description to nest them:
 
 ```markdown
 Term
@@ -55,7 +62,7 @@ Term
   - two
 ```
 
-```html
+```html preview
 <dl>
 <dt>Term</dt>
 <dd>
@@ -68,5 +75,14 @@ Term
 </dl>
 ```
 
-A description marker requires a preceding term and a space after `:`.
-Invalid markers remain ordinary Markdown.
+## Limits
+
+A `:` line without a preceding term, or without a space after the colon,
+stays an ordinary paragraph.
+
+## Security
+
+Terms and descriptions use the normal Markdown renderers, and their content
+follows the active HTML policy. The extension reads only the document.
+
+Next, [Footnotes](footnotes.md) connect references to endnotes.

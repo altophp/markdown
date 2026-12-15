@@ -1,80 +1,70 @@
 # Source
 
-`SourceExtension` renders a bounded resource with its path and optional source
-metadata such as a title, line numbers, and highlighted lines.
-
-## Configure
+`SourceExtension` shows a file read through your resolver, with its path and,
+on request, a title, line numbers, and highlighted lines:
 
 ```php
 use Alto\Markdown\Extension\Source\SourceExtension;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Resource\FilesystemResourceResolver;
 
-$resolver = new FilesystemResourceResolver(
-    root: __DIR__.'/content',
-    allowedExtensions: ['php'],
-    maxBytes: 100_000,
-);
+$root = sys_get_temp_dir().'/source-'.bin2hex(random_bytes(4));
+mkdir($root.'/src', 0o777, true);
+file_put_contents($root.'/src/App.php', "<?php\n\nfinal class App\n{\n    public const VERSION = '1.0';\n}\n");
 
-$markdown = Markdown::commonmark()->with(new SourceExtension($resolver));
+$markdown = Markdown::github()->with(new SourceExtension(
+    new FilesystemResourceResolver(root: $root, allowedExtensions: ['php'], maxBytes: 100_000),
+));
+
+echo $markdown->toHtml("@source \"src/App.php\" {title: \"Application\", lines: 3-6, numbers: true, highlight: 5}\n");
 ```
-
-Assume `content/src/App.php` contains:
-
-```text
-one
-<two>
-```
-
-## Markdown
-
-```markdown
-@source "src/App.php" {title: "Application", numbers: true, highlight: 2}
-```
-
-## HTML
 
 ```html
 <div class="source-block">
 <div class="source-title">Application</div>
 <div class="source-path">src/App.php</div>
-<pre><code class="language-php"><span class="line"><span class="line-number" data-line="1" aria-hidden="true">1</span>one</span>
-<span class="line highlighted"><span class="line-number" data-line="2" aria-hidden="true">2</span>&lt;two&gt;</span>
-</code></pre>
+<pre><code class="language-php"><span class="line"><span class="line-number" data-line="3" aria-hidden="true">3</span>final class App</span>
+<span class="line"><span class="line-number" data-line="4" aria-hidden="true">4</span>{</span>
+<span class="line highlighted"><span class="line-number" data-line="5" aria-hidden="true">5</span>    public const VERSION = &apos;1.0&apos;;</span>
+<span class="line"><span class="line-number" data-line="6" aria-hidden="true">6</span>}</span></code></pre>
 </div>
 ```
 
+## Syntax
+
+`@source "reference"` starts at column zero, outside an open paragraph, and
+may end with options in braces. The output uses fixed classes for your
+stylesheet: `source-block`, `source-title`, `source-path`, `line`,
+`line-number`, and `highlighted`.
+
 ## Options
 
-Options follow the quoted resource reference inside braces.
+- `lines` (default: all lines): one 1-based line or an inclusive range, such
+  as `3-6`, up to 1,000,000;
+- `lang` (default: detected from the file extension): the `language-*` class,
+  up to 64 bytes;
+- `title` (default: none): a visible title, double-quoted, up to 256 bytes;
+- `numbers` (`true` or `false`, default `false`): the original line number on
+  every line;
+- `highlight` (default: none): line numbers or ranges, such as `2, 5-7`, up
+  to 64 ranges.
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `lines` | All lines | Selects one 1-based line or an inclusive range such as `9-12` |
-| `lang` | Detected from path | Overrides the code language |
-| `title` | None | Adds an escaped visible title; the value must be double-quoted |
-| `numbers` | `false` | Adds the original line number to every rendered line |
-| `highlight` | None | Highlights line numbers or ranges such as `2, 5-7` |
+Line numbers and highlights refer to the original file, also when `lines`
+selects a part of it.
 
-Line and highlight numbers refer to the original resource, including when
-`lines` selects a smaller range. At most 64 highlight ranges are accepted.
-Line numbers cannot exceed 1,000,000; language identifiers are limited to 64
-bytes and titles to 256 bytes.
+## Limits and failures
+
+- A directive with invalid options, such as an unquoted title, stays as
+  literal text and reads nothing.
+- The file is read once, while the document is parsed. `toMarkdown()` keeps
+  the `@source` line.
+- A rejected reference throws, as
+  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  describes.
 
 ## Security
 
-The directive must start at column zero outside an open paragraph. Resource
-bytes, paths, and titles are escaped before rendering. Invalid directives stay
-literal and perform no I/O.
+File bytes, paths, and titles are escaped before rendering. The resolver
+decides which files exist.
 
-The resolver defines the available resources. `FilesystemResourceResolver`
-accepts relative paths only, rejects parent traversal and symlink components,
-and enforces both the extension allowlist and `maxBytes`.
-
-## When a resource is rejected
-
-Check that the requested path is relative to the configured resolver root,
-uses an allowed extension, and fits the byte limit. Verify the file exists and
-is readable. Keep the root bounded when correcting a rejected path; do not
-broaden filesystem authority to accept untrusted references. See
-[Security](../../security.md) and [Errors](../../errors.md).
+Next, [Security](../../security.md) covers the boundaries of resource access.

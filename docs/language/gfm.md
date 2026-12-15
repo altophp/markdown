@@ -4,8 +4,6 @@ The `gfm` profile reads [GitHub Flavored Markdown 0.29](https://github.github.co
 CommonMark plus tables, task lists, strikethrough, extended autolinks, and the
 raw HTML tag filter. It also reads metadata front matter.
 
-## Render GFM
-
 ```php
 use Alto\Markdown\Markdown;
 
@@ -44,6 +42,11 @@ MD);
 
 ## Extensions
 
+### Task lists and strikethrough
+
+A list item that starts with `[ ]` or `[x]` renders a disabled checkbox, and
+text between `~~` renders as deleted text, as the first example shows.
+
 ### Tables
 
 A header row, a delimiter row, then body rows. Colons in the delimiter row
@@ -59,7 +62,7 @@ echo Markdown::gfm()->toHtml(<<<'MD'
 MD);
 ```
 
-```html preview
+```html
 <table>
 <thead>
 <tr>
@@ -76,14 +79,6 @@ MD);
 </table>
 ```
 
-### Task lists
-
-A list item that starts with `[ ]` or `[x]` renders a disabled checkbox.
-
-### Strikethrough
-
-Text between `~~` renders as deleted text.
-
 ### Extended autolinks
 
 Bare `www.` domains, `http://` and `https://` URLs, and email addresses become
@@ -97,14 +92,16 @@ echo Markdown::gfm()->toHtml(
 );
 ```
 
-```html preview
+```html
 <p>Mail <a href="mailto:hi@example.com">hi@example.com</a> or see <a href="https://example.com">https://example.com</a>.</p>
 ```
 
+The link stops before the trailing period.
+
 ### Tag filter
 
-The default HTML policy escapes all raw HTML, so the filter changes nothing
-there. When an application passes raw HTML through, GFM still neutralizes
+Under the default HTML policy all raw HTML is escaped, so the filter comes
+into play once an application lets raw HTML through. GFM then neutralizes
 `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`,
 `script`, and `plaintext`:
 
@@ -121,49 +118,18 @@ echo Markdown::gfm()->toHtml(
 );
 ```
 
-```html preview
+```html
 <p><strong>Bold</strong> and &lt;title>Page&lt;/title></p>
 ```
 
-[Security](../security.md) explains the HTML policies.
+[Policies](../security/policies.md) explains the HTML policies.
 
 ## Front matter
 
-### Metadata blocks
-
 A `---` or `+++` block at the very start of the document is front matter when
-its first meaningful line is a key: `title: Guide` under `---`, or
-`title = "Guide"` under `+++`. It does not render:
+its first meaningful line is a key, such as `title: Guide`. It never renders.
+Any other block keeps its GFM meaning. [Front matter](front-matter.md) covers
+the exact rule, reading, and decoding.
 
-```php
-use Alto\Markdown\Markdown;
-
-$document = Markdown::gfm()->fromString(<<<'MD'
----
-title: Guide
----
-
-# Guide
-MD);
-
-echo $document->frontMatter()?->content();
-echo $document->toHtml();
-```
-
-```text
-title: Guide
-<h1>Guide</h1>
-```
-
-### Other blocks
-
-Any other block keeps its GFM meaning, so `---`, `Intro`, `---` is a thematic
-break and a heading. The [GitHub](github.md) profile reads that block as front
-matter. [Front matter](front-matter.md) covers reading and decoding.
-
-## Conformance
-
-All 672 GFM specification examples are checked. Three examples fail on
-purpose: the specification copies the CommonMark autolink section, where a
-bare URL stays text, then its extension section links it. Alto follows the
-extension.
+[Compliance](compliance.md) reports the specification results. Continue with
+[GitHub](github.md).

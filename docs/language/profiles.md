@@ -1,8 +1,24 @@
 # Profiles
 
-A profile defines which Markdown syntax Alto recognizes. Select it when you
-create a factory, then reuse that factory for conversion, documents, builders,
-and fragments.
+A profile defines which Markdown syntax Alto recognizes. You pick it once, when
+you create a factory, and every document, builder, and conversion from that
+factory reads the same language.
+
+```php
+use Alto\Markdown\Markdown;
+
+$markdown = Markdown::gfm();
+
+echo $markdown->profile()->name()."\n";
+```
+
+```text
+gfm
+```
+
+`Markdown::commonmark()`, `Markdown::gfm()`, and `Markdown::github()` each
+return a new `MarkdownFactory`. Create the factory once and reuse it: building
+one costs more than converting a short string.
 
 ## Compare profiles
 
@@ -19,53 +35,80 @@ and fragments.
 | Alerts | No | No | Yes |
 | Choose it for | Portable Markdown | Comments and user content | Repository files |
 
-Syntax a profile does not read stays text: a pipe table is a paragraph under
-`commonmark`, an alert is a block quote under `gfm`. Each profile has its own
-factory:
+Prefer the narrowest profile that matches the destination:
 
-```php
-use Alto\Markdown\Markdown;
-
-$commonmark = Markdown::commonmark();
-$gfm = Markdown::gfm();
-$github = Markdown::github();
-```
-
-Prefer the narrowest profile that matches the destination. The document keeps
-that profile while it is queried, edited, and rendered.
+- `commonmark` for content another CommonMark parser reads later: feeds,
+  exports, comments.
+- `gfm` when authors expect tables and task lists.
+- `github` for README files, changelogs, and documentation in a repository.
 
 ## See what the profile changes
 
-The same table source is a paragraph under CommonMark and a table under GFM:
+Syntax outside a profile stays text. The same table source is a paragraph
+under CommonMark and a table under GFM:
 
 ```php
 use Alto\Markdown\Markdown;
 
 $source = "| Name | Value |\n| --- | --- |\n| Alto | Fast |\n";
 
-$portableHtml = Markdown::commonmark()->toHtml($source);
-$gfmHtml = Markdown::gfm()->toHtml($source);
+echo Markdown::commonmark()->toHtml($source);
+echo Markdown::gfm()->toHtml($source);
 ```
 
-Ask a compiled profile whether it supports a feature when application behavior
-depends on it:
+```html
+<p>| Name | Value |
+| --- | --- |
+| Alto | Fast |</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alto</td>
+<td>Fast</td>
+</tr>
+</tbody>
+</table>
+```
+
+A document keeps the profile of its factory while you query, edit, and render
+it.
+
+## Check a feature
+
+`profile()` returns the factory's `Profile`. Its `supports()` method takes a
+`Feature` case and returns a `bool`:
 
 ```php
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Profile\Feature;
 
-$profile = Markdown::github()->profile();
+$profile = Markdown::gfm()->profile();
 
-$tables = $profile->supports(Feature::Tables);
-$alerts = $profile->supports(Feature::GitHubAlerts);
-$frontMatter = $profile->supports(Feature::FrontMatter);
+var_dump($profile->supports(Feature::Tables));
+var_dump($profile->supports(Feature::GitHubAlerts));
 ```
 
-Feature queries describe the factory. The parser itself uses compiled dispatch
-tables rather than checking extensions for every line.
+```text
+bool(true)
+bool(false)
+```
+
+`Alto\Markdown\Profile\Feature` has eight cases: `CommonMark`, `Tables`,
+`TaskLists`, `Strikethrough`, `ExtendedAutolinks`, `TagFilter`,
+`GitHubAlerts`, and `FrontMatter`. Use them when application behavior depends
+on the syntax, for example to show a table button in an editor only when the
+profile reads tables.
 
 ## Front matter
 
 The `gfm` and `github` profiles read a metadata block at the start of the
-document, each with its own rule. [Front matter](front-matter.md) covers both,
-with reading and decoding.
+document, each with its own rule. [Front matter](front-matter.md) covers both
+rules, with reading and decoding.
+
+Continue with [CommonMark](commonmark.md).

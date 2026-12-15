@@ -152,7 +152,7 @@ contracts.
 - [Security](docs/security.md): define HTML, input, and resource boundaries.
 - [Errors](docs/errors.md): recover from parse, edit, resource, and file failures.
 - [Performance](docs/performance.md): choose the cheapest processing path.
-- [Compliance](docs/compliance.md): review supported Markdown specifications.
+- [Compliance](docs/language/compliance.md): review supported Markdown specifications.
 - [Documentation index](docs/index.md): browse every guide.
 
 ## Contributing

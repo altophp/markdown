@@ -1,58 +1,63 @@
 # Paired delimiters
 
-`PairedDelimiterExtension` turns one configured delimiter pair into a safe
-inline HTML element. Use it for small, application-specific spans such as
-insertions, keyboard input, or abbreviations.
-
-## Configure
+`PairedDelimiterExtension` turns text between two delimiters you choose into
+one safe inline HTML element, such as `++inserted++` into `<ins>`:
 
 ```php
 use Alto\Markdown\Extension\PairedDelimiter\PairedDelimiterExtension;
 use Alto\Markdown\Markdown;
 
-$markdown = Markdown::github()->with(new PairedDelimiterExtension(
-    name: 'inserted',
-    opening: '++',
-    closing: '++',
-    element: 'ins',
-));
+$markdown = Markdown::github()->with(
+    new PairedDelimiterExtension(name: 'inserted', opening: '++', closing: '++', element: 'ins'),
+    new PairedDelimiterExtension(name: 'keyboard', opening: '%%', closing: '%%', element: 'kbd'),
+);
+
+echo $markdown->toHtml("Keep ++this & **literal**++ text, then press %%Ctrl%%.\n");
 ```
-
-## Markdown
-
-```markdown
-Keep ++this & **literal**++ text.
-```
-
-## HTML
 
 ```html
-<p>Keep <ins>this &amp; **literal**</ins> text.</p>
+<p>Keep <ins>this &amp; **literal**</ins> text, then press <kbd>Ctrl</kbd>.</p>
 ```
+
+Each pair is one extension instance, registered under its `name`.
+
+## Syntax
+
+The opening and closing delimiters sit on the same line. The content is plain
+text: Markdown inside it stays as written, and HTML-sensitive characters are
+escaped. `toMarkdown()` keeps the original delimiters.
 
 ## Options
 
-| Option | Description |
-| --- | --- |
-| `name` | Unique name starting with a lowercase letter, followed by lowercase letters, digits, or hyphens. |
-| `opening` | Opening delimiter, from 1 to 16 bytes. |
-| `closing` | Closing delimiter, from 1 to 16 bytes. |
-| `element` | Safe inline element. Defaults to `span`. |
+`new PairedDelimiterExtension()` takes:
 
-Supported elements include `abbr`, `code`, `del`, `ins`, `kbd`, `mark`,
-`span`, `sub`, and `sup`. Invalid names, whitespace in delimiters, control
-bytes, and unsupported elements are rejected when the extension is created.
-The active profile also reserves some triggers. For example, CommonMark rejects
-`**` as a custom opening delimiter when the extension is added with `with()`.
+- `name` (`string`): a unique name of lowercase letters, digits, and hyphens,
+  starting with a letter;
+- `opening` (`string`): from 1 to 16 bytes, without whitespace or control
+  bytes;
+- `closing` (`string`): the same rules;
+- `element` (`string`, default `'span'`): one of `abbr`, `b`, `cite`, `code`,
+  `del`, `dfn`, `em`, `i`, `ins`, `kbd`, `mark`, `q`, `s`, `samp`, `small`,
+  `span`, `strike`, `strong`, `sub`, `sup`, `tt`, and `var`.
+
+## Limits and failures
+
+- An unclosed pair, an escaped opening delimiter, and a pair split across
+  lines stay as literal text.
+- Content made only of spaces renders as an empty-looking element:
+  `++ ++` gives `<ins> </ins>`. Keep a non-space character inside each pair.
+- An invalid name, a delimiter with whitespace, or another element throws
+  `InvalidExtensionException`, from `Alto\Markdown\Exception`, when you create
+  the extension.
+- A delimiter that starts with a byte the profile reserves, such as `*` or
+  `[`, throws `InvalidExtensionException` when `with()` compiles the profile.
+  Two instances with the same `name` throw `DuplicateExtensionException`
+  there too.
 
 ## Security
 
-Only a fixed allowlist of safe inline elements is accepted. Delimited content
-is escaped as text, so it cannot inject HTML through the extension output.
+Only the listed inline elements are accepted, and the content is escaped as
+text, so the extension output cannot carry HTML from authors.
 
-## Behavior
-
-The delimited content is a plain-text leaf. Markdown inside it is escaped
-rather than parsed. Empty, unclosed, escaped, or multiline pairs remain
-literal Markdown. The original delimiters are preserved when the document is
-rendered back to Markdown.
+Next, [Smart punctuation](smart-punctuation.md) typesets quotes, dashes, and
+ellipses.

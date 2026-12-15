@@ -1,14 +1,22 @@
 # Getting started
 
 Open a README, read its structure, add a line to one section, save the file,
-and render it as HTML. The same document object does all five steps.
+and render it as HTML. One document object does all four steps: each
+snippet continues the same script.
 
 ## Open a file
 
-Start from a Composer application with `alto/markdown` installed, and this
-`README.md` beside the script:
+Start from a Composer application with `alto/markdown` installed. The script
+writes a small `README.md`, then `open()` reads and parses it once:
 
-```markdown
+```php
+<?php
+
+require __DIR__.'/vendor/autoload.php';
+
+use Alto\Markdown\Markdown;
+
+file_put_contents(__DIR__.'/README.md', <<<'MD'
 # Project
 
 A PHP library for Markdown.
@@ -20,16 +28,8 @@ Run Composer.
 ## Usage
 
 Call `render()`.
-```
 
-`open()` reads and parses the file once:
-
-```php
-<?php
-
-require __DIR__.'/vendor/autoload.php';
-
-use Alto\Markdown\Markdown;
+MD);
 
 $readme = Markdown::github()->open(__DIR__.'/README.md');
 
@@ -46,28 +46,49 @@ Install
 Usage
 ```
 
-[Queries](documents/queries.md) lists every question a document answers.
+`open()` returns a `MarkdownFile`. `title()` returns the first level 1
+`Heading`, or `null`. [Queries](documents/queries.md) lists every question a
+document answers.
 
 ## Add content
 
-Append a paragraph to the Install section:
+Append a paragraph to the Install section and
+preview the pending change:
 
 ```php
+// Continued from the previous snippet.
 $readme->section('Install')->append(
     "Then read the [guide](https://example.com/guide).\n",
 );
+
+echo $readme->diff()->toUnifiedString();
 ```
 
-The change lands at the end of that section, before `## Usage`. Nothing else
-in the file moves.
+```diff
+--- original
++++ edited
+@@ -6,6 +6,8 @@
+ 
+ Run Composer.
+ 
++Then read the [guide](https://example.com/guide).
++
+ ## Usage
+ 
+ Call `render()`.
+```
+
+The paragraph lands at the end of the section, before `## Usage`. The file on
+disk stays as it was until you save.
 
 ## Save the file
 
 ```php
+// Continued from the previous snippet.
 $readme->save();
-```
 
-`README.md` now contains:
+echo file_get_contents(__DIR__.'/README.md');
+```
 
 ```markdown
 # Project
@@ -85,12 +106,13 @@ Then read the [guide](https://example.com/guide).
 Call `render()`.
 ```
 
-Only the new lines are written: the original bytes of every other block stay
-as they were. [Save files](editing/save.md) covers previews and conflicts.
+Every block you did not touch keeps its original bytes.
+[Save files](editing/save.md) covers conflict checks and symbolic links.
 
 ## Render HTML
 
 ```php
+// Continued from the previous snippet.
 echo $readme->toHtml();
 ```
 
@@ -105,5 +127,4 @@ echo $readme->toHtml();
 ```
 
 `github()` reads GitHub Flavored Markdown plus alerts and front matter.
-[Profiles](language/profiles.md) compares it with the other profiles, and
-[Editing](editing.md) shows every change a document accepts.
+Continue with [Profiles](language/profiles.md) to choose the right profile.

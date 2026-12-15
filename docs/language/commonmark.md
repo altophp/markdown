@@ -1,12 +1,8 @@
 # CommonMark
 
-The `commonmark` profile reads [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/)
-and nothing else. Use it when the Markdown must render the same way in every
-tool that follows the specification.
-
-## Render CommonMark
-
-### Render a string
+The `commonmark` profile reads exactly [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/).
+Use it when the Markdown must render the same way in every tool that follows
+the specification.
 
 ```php
 use Alto\Markdown\Markdown;
@@ -29,7 +25,7 @@ MD);
 </ul>
 ```
 
-### Supported syntax
+## Supported syntax
 
 Blocks: ATX and setext headings, paragraphs, block quotes, bullet and ordered
 lists, fenced and indented code, thematic breaks, HTML blocks, and link
@@ -38,7 +34,7 @@ reference definitions.
 Inlines: emphasis, strong emphasis, links, images, code spans, `<...>`
 autolinks, raw HTML, entities, backslash escapes, and hard line breaks.
 
-All 652 specification examples pass.
+[Compliance](compliance.md) reports the specification results.
 
 ## Syntax left as text
 
@@ -75,13 +71,32 @@ table.
 
 ### Front matter and alerts
 
-A leading `---` block is a thematic break followed by its content, and a
-`> [!NOTE]` line starts an ordinary block quote. Use [GitHub](github.md) to
-read both.
+A leading `---` is a thematic break, and the closing `---` turns the line
+above it into a setext heading. A `> [!NOTE]` line starts an ordinary block
+quote:
 
-## Choose CommonMark
+```php
+use Alto\Markdown\Markdown;
 
-Pick this profile for content that leaves your application: comments, feeds,
-exports, or text that another CommonMark parser reads later. Pick
-[GFM](gfm.md) when authors expect tables and task lists, and
-[GitHub](github.md) for repository files.
+echo Markdown::commonmark()->toHtml(<<<'MD'
+---
+title: Guide
+---
+
+> [!NOTE]
+> Read this.
+MD);
+```
+
+```html preview
+<hr />
+<h2>title: Guide</h2>
+<blockquote>
+<p>[!NOTE]
+Read this.</p>
+</blockquote>
+```
+
+The [GitHub](github.md) profile reads both as front matter and an alert.
+
+Continue with [GitHub Flavored Markdown](gfm.md).
