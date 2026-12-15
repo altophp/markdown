@@ -29,6 +29,35 @@ A fragment link (#section) must match the GitHub anchor of a heading in the same
   See [usage](#usage).
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+# Guide
+
+See [usage](#usage).
+MD . "\n";
+
+$config = LintConfig::none()->withRule('no-dead-anchor');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+3:5 Link target "#usage" does not match any heading or HTML anchor.
+```
+
 ## Options
 
 ### `allow`
@@ -57,31 +86,11 @@ Also check the href of &lt;a&gt; elements in inline HTML and HTML blocks.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoDeadAnchorOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-dead-anchor',
-    options: new NoDeadAnchorOptions(
-        allow: ['top'],
-        htmlAnchors: true,
-        ignoreCase: true,
-        html: true,
-    ),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-dead-anchor:
-    allow: ["top"]
-    html-anchors: true
-    ignore-case: true
-    html: true
+  no-dead-anchor: true
 ```

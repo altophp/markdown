@@ -24,6 +24,33 @@ Long lines are hard to read in a terminal and produce wide diffs. Length counts 
   that the rule accepts by default.
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+This sentence runs on and on, well past the eighty characters that the rule accepts by default.
+MD . "\n";
+
+$config = LintConfig::none()->withRule('max-line-length');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:81 Line is 95 characters long, more than 80.
+```
+
 ## Options
 
 ### `max`
@@ -64,35 +91,11 @@ PCRE pattern, delimiters included, of lines never reported. Null checks every li
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\MaxLineLengthOptions;
-
-$config = LintConfig::none()->withRule(
-    'max-line-length',
-    options: new MaxLineLengthOptions(
-        max: 80,
-        headings: true,
-        codeBlocks: false,
-        tables: false,
-        ignoreUrls: true,
-        ignorePattern: null,
-    ),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  max-line-length:
-    max: 80
-    headings: true
-    code-blocks: false
-    tables: false
-    ignore-urls: true
-    ignore-pattern: null
+  max-line-length: true
 ```

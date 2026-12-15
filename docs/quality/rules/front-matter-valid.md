@@ -32,6 +32,38 @@ Front matter that does not decode breaks site generators, or is silently read as
   # Guide
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+---
+title: Guide
+date 2026-01-01
+---
+
+# Guide
+MD . "\n";
+
+$config = LintConfig::none()->withRule('front-matter-valid');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+3:1 Front matter line is not a "key: value" line.
+```
+
 ## Options
 
 ### `front-matter-decoder`
@@ -42,16 +74,9 @@ Decoder that reads the front matter (alto/frontmatter, or any YAML or TOML libra
 
 ## Configuration
 
-Enable the rule:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-
-$config = LintConfig::none()->withRule('front-matter-valid');
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

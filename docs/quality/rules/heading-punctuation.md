@@ -27,8 +27,8 @@ A heading is a title, not a sentence: it does not end with a period, a comma, a 
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -59,23 +59,11 @@ Characters a heading must not end with.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\HeadingPunctuationOptions;
-
-$config = LintConfig::none()->withRule(
-    'heading-punctuation',
-    options: new HeadingPunctuationOptions(punctuation: '.,;:!'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  heading-punctuation:
-    punctuation: ".,;:!"
+  heading-punctuation: true
 ```

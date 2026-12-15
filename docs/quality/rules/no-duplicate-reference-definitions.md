@@ -32,8 +32,8 @@ CommonMark keeps the first definition of a label and ignores the later ones, so 
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -61,16 +61,9 @@ Read the [guide].
 
 ## Configuration
 
-Enable the rule:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-
-$config = LintConfig::none()->withRule('no-duplicate-reference-definitions');
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
