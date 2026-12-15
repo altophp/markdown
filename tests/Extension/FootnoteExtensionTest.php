@@ -47,7 +47,7 @@ final class FootnoteExtensionTest extends TestCase
         self::assertSame($expected, $document->toHtml());
         self::assertSame($source, $document->toMarkdown());
         self::assertSame(
-            "Text[^note] and again[^note]\\.\n\n[^note]: Footnote with **strong**.\n",
+            "Text[^note] and again[^note].\n\n[^note]: Footnote with **strong**.\n",
             $document->toMarkdown(new RenderOptions()),
         );
     }

@@ -54,6 +54,21 @@
 - `require-image-alt` checks `<img>` elements in inline HTML and HTML blocks: each needs a non-empty `alt`, unless it has `aria-hidden="true"`. Add `RequireImageAltOptions` with `html` (default `true`).
 - `no-dead-anchor`, `no-dead-relative-links`, `no-missing-images` and `no-dead-cross-file-anchors` check the `href` of `<a>`, and the `src` of `<img>` and `<source>`, in inline HTML and HTML blocks. Each options class takes `html` (default `true`).
 - Add front matter lint rules: `front-matter-valid` (error, recommended; checks the line structure, or decodes through `FrontMatterValidOptions::$frontMatterDecoder`), `front-matter-no-duplicate-keys`, `front-matter-required-keys` (`keys`, `require-front-matter`), `front-matter-allowed-keys` (`keys`), `front-matter-key-style` (`style`: snake, kebab or camel) and `front-matter-title-matches-h1` (`key`, `front-matter-decoder`). Add `LintRuleExample::$options`, the option values a rule example is linted with.
+- Fix `CodeBlock::replaceCode()`: the fence is one marker longer than the longest backtick run in the new code, and lines inside a block quote or list item keep the container prefix, so `toMarkdown()` and `save()` write a block that parses back the same.
+- Fix combined block operations (`moveAfter()` plus `cloneAfter()`, `cloneAfter()` plus `wrap()`): when the edits fall back to a whole-document rewrite, untouched top-level blocks keep their source bytes instead of being re-rendered.
+- Fix `Section::append()`, `replaceBody()` and `remove()` on the last section: the document ends with exactly one line ending, in the dominant line ending of the source.
+- Generated Markdown (builders, normalized `toMarkdown(new RenderOptions())`) escapes only characters that would start syntax of the profile: inline triggers, block markers at a line start, and extended autolink starts. Periods and commas stay as written.
+- Normalized `toMarkdown()` honors `MarkdownStyle::$orderedListDelimiter`.
+- Tabs: a group whose first `@tab` has an empty or over-long title stays as written Markdown, and its content reaches the HTML.
+- An alert with only its marker renders its title only, and an empty code block title renders no `<figcaption>`.
+- `PairedDelimiterExtension` follows the highlight flanking rules: `++ ++` and `++a ++` stay text.
+- `HtmlPolicy::allowsUrl()` answers what rendering does: a policy that filters no URL, such as `spec()`, allows every URL.
+- Declare `ext-ctype` and `ext-mbstring` in `composer.json`.
+- Fix `fix()` then `format()` throwing `PatchConflictException` on disjoint patches: the collision check against journaled patches no longer depends on their order.
+- Normalized `toMarkdown()` keeps the source marker of a list next to a list of the same type, as `format()` does, so `1. a` + `2) b` and `- a` + `* b` stay two lists.
+- Normalized `toMarkdown()` prints link reference definitions (`[label]: destination "title"`) instead of throwing `RenderException`. It also escapes a `!` right before a link and parentheses in link destinations, so both parse back the same.
+- Normalized `toMarkdown()` escapes an inline extension trigger only where the extension would transform the text: with `SmartPunctuationExtension`, a final period stays plain.
+- `CodeBlock::replaceCode()` writes the fences and code lines with the dominant line ending of the document, and `code()` reads the new code with LF line endings, as for parsed code.
 
 ## [0.9.0] - 2026-08-07
 

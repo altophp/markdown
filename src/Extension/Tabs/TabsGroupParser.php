@@ -64,7 +64,7 @@ final readonly class TabsGroupParser implements BlockConstruct
             $state->lineContentEnd,
             isContainer: true,
             startOffset: $first,
-            extensionState: new BlockState(['marker' => $marker]),
+            extensionState: new BlockState(['marker' => $marker, 'invalid' => false]),
         );
     }
 
@@ -82,6 +82,13 @@ final readonly class TabsGroupParser implements BlockConstruct
         if (ParseTape::NONE === $state->tape->firstChildOrdinal($ordinal)
             && null === TabsSyntax::tabTitle($state, $marker)
         ) {
+            // A first tab with an invalid title leaves the group as written: it closes here and the lines stay content.
+            if (TabsSyntax::isTabLine($state, $marker)) {
+                $state->tape->setExtensionBlockState($ordinal, $state->tape->extensionBlockState($ordinal)->with('invalid', true));
+
+                return ContinueResult::NotMatched;
+            }
+
             $state->advanceTo($state->lineContentEnd);
         }
 

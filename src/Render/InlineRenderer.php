@@ -26,10 +26,17 @@ use Alto\Markdown\Parser\ParseTape;
  */
 final class InlineRenderer
 {
+    private ?MarkdownTextEscaper $escaper = null;
+
+    private bool $lineStart = true;
+
     public function __construct(private readonly MarkdownStyle $style) {}
 
     public function renderBlock(ParsedDocumentModel $model, int $blockOrdinal): string
     {
+        $this->escaper ??= new MarkdownTextEscaper($model->compiledProfile());
+        $this->lineStart = true;
+
         return $this->renderChildren($model, $blockOrdinal, 0);
     }
 
@@ -39,8 +46,30 @@ final class InlineRenderer
         $node = $model->inlineFirstChildOrdinal($blockOrdinal, $parent);
 
         while (ParseTape::NONE !== $node) {
-            $markdown .= $this->renderNode($model, $blockOrdinal, $node);
-            $node = $model->inlineNextSiblingOrdinal($blockOrdinal, $node);
+            if (InlineKind::TEXT !== $model->inlineKindId($blockOrdinal, $node)) {
+                $markdown .= $this->renderNode($model, $blockOrdinal, $node);
+                $node = $model->inlineNextSiblingOrdinal($blockOrdinal, $node);
+
+                continue;
+            }
+
+            // Adjacent text nodes escape as one run, so syntax split across them stays visible.
+            $text = '';
+
+            while (ParseTape::NONE !== $node && InlineKind::TEXT === $model->inlineKindId($blockOrdinal, $node)) {
+                $text .= $model->inlineLiteral($blockOrdinal, $node);
+                $node = $model->inlineNextSiblingOrdinal($blockOrdinal, $node);
+            }
+
+            $escaped = $this->escapeText($text, $this->lineStart);
+
+            // A bang right before a link would turn it into an image.
+            if (str_ends_with($text, '!') && ParseTape::NONE !== $node && InlineKind::LINK === $model->inlineKindId($blockOrdinal, $node)) {
+                $escaped = substr($escaped, 0, -1) . '\\!';
+            }
+
+            $markdown .= $escaped;
+            $this->lineStart = false;
         }
 
         return $markdown;
@@ -48,8 +77,10 @@ final class InlineRenderer
 
     private function renderNode(ParsedDocumentModel $model, int $blockOrdinal, int $node): string
     {
-        return match ($model->inlineKindId($blockOrdinal, $node)) {
-            InlineKind::TEXT => $this->escapeText($model->inlineLiteral($blockOrdinal, $node)),
+        $kind = $model->inlineKindId($blockOrdinal, $node);
+        $this->lineStart = InlineKind::SOFT_BREAK === $kind || InlineKind::HARD_BREAK === $kind;
+
+        return match ($kind) {
             InlineKind::SOFT_BREAK => "\n",
             InlineKind::HARD_BREAK => "\\\n",
             InlineKind::CODE_SPAN => $this->codeSpan($model->inlineLiteral($blockOrdinal, $node)),
@@ -93,7 +124,7 @@ final class InlineRenderer
         [$destination, $title] = $model->inlinePayloadParts($blockOrdinal, $node);
         $altText = $model->inlineImageAltTextOverride($blockOrdinal, $node);
 
-        return '![' . (null === $altText ? $this->renderChildren($model, $blockOrdinal, $node) : $this->escapeText($altText)) . ']('
+        return '![' . (null === $altText ? $this->renderChildren($model, $blockOrdinal, $node) : $this->escapeText($altText, false)) . ']('
             . $this->destination($destination)
             . $this->title($title)
             . ')';
@@ -126,7 +157,7 @@ final class InlineRenderer
 
     private function destination(string $destination): string
     {
-        return str_replace(['\\', ')'], ['\\\\', '\\)'], $destination);
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $destination);
     }
 
     private function title(string $title): string
@@ -138,12 +169,12 @@ final class InlineRenderer
         return ' "' . str_replace(['\\', '"'], ['\\\\', '\\"'], $title) . '"';
     }
 
-    private function escapeText(string $text): string
+    private function escapeText(string $text, bool $lineStart): string
     {
-        return (string) preg_replace_callback(
-            '/[!"#$%&\'()*+,\\.\/:;<=>?@\[\\\\\]\^_`{|}~-]/',
-            static fn(array $match): string => '\\' . $match[0],
-            $text,
-        );
+        if (null === $this->escaper) {
+            throw new RenderException('Inline text is escaped while rendering a block only.');
+        }
+
+        return $this->escaper->escape($text, $lineStart);
     }
 }

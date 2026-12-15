@@ -16,6 +16,7 @@ namespace Alto\Markdown\Builder;
 use Alto\Markdown\Document\ParsedMarkdownFactory;
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\MarkdownDocument;
+use Alto\Markdown\Render\MarkdownTextEscaper;
 use Alto\Markdown\Render\RenderOptions;
 
 /**
@@ -30,7 +31,10 @@ final class ParsedMarkdownBuilder implements MarkdownBuilder
      */
     private array $blocks = [];
 
-    public function __construct(private readonly ParsedMarkdownFactory $factory) {}
+    public function __construct(
+        private readonly ParsedMarkdownFactory $factory,
+        private readonly MarkdownTextEscaper $escaper,
+    ) {}
 
     public function heading(int $level, string $text): self
     {
@@ -143,11 +147,10 @@ final class ParsedMarkdownBuilder implements MarkdownBuilder
 
     private function text(string $text): string
     {
-        return (string) preg_replace_callback(
-            '/[!"#$%&\'()*+,\\.\/:;<=>?@\[\\\\\]\^_`{|}~-]/',
-            static fn(array $match): string => '\\' . $match[0],
-            $text,
-        );
+        return implode("\n", array_map(
+            fn(string $line): string => $this->escaper->escape($line, true),
+            explode("\n", $text),
+        ));
     }
 
     private function fence(string $code): string

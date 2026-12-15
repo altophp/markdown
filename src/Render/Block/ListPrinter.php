@@ -30,11 +30,11 @@ final class ListPrinter implements BlockPrinter
         $child = $model->firstChildOrdinal($ordinal);
         $number = $model->listStartNumber($ordinal);
         $loose = $model->listIsLoose($ordinal);
+        $ordered = $model->listIsOrdered($ordinal);
+        $listMarker = $context->listMarker($model, $ordinal);
 
         while (ParseTape::NONE !== $child) {
-            $marker = $model->listIsOrdered($ordinal)
-                ? $number . '.'
-                : $context->style()->bulletMarker;
+            $marker = $ordered ? $number . $listMarker : $listMarker;
 
             $items[] = $context->renderListItem($model, $child, $marker, $loose);
             $child = $model->nextSiblingOrdinal($child);

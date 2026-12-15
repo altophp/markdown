@@ -174,11 +174,15 @@ final class HtmlPolicy
     }
 
     /**
-     * Whether an emitted (percent-encoded) URL is allowed. Only called
-     * when filtersUrls is true.
+     * Whether the renderer keeps an emitted (percent-encoded) URL. A policy
+     * that does not filter URLs keeps every URL.
      */
     public function allowsUrl(string $url): bool
     {
+        if (!$this->filtersUrls) {
+            return true;
+        }
+
         // Strip control bytes and whitespace (0x00 to 0x20), literal or
         // percent-encoded, so a scheme split by a tab or newline is
         // detected the way a browser would collapse it.

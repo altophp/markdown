@@ -341,7 +341,7 @@ final class RuleRegistry
             'description' => 'A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content. The fix appends empty cells to a short row, as the renderer already shows it. A long row is reported without a fix: removing its extra cells would delete text.',
             'options' => [],
             'example' => [
-                'invalid' => "| Name | Value |\n| --- | --- |\n| a | 1 | extra |\n",
+                'invalid' => "| Name | Value |\n| --- | --- |\n| a |\n",
                 'valid' => "| Name | Value |\n| --- | --- |\n| a | 1 |\n",
             ],
         ],
@@ -476,8 +476,8 @@ final class RuleRegistry
                 'style' => 'Expected marker: consistent (the first bullet marker of the document), dash, asterisk or plus.',
             ],
             'example' => [
-                'invalid' => "- Install\n* Configure\n",
-                'valid' => "- Install\n- Configure\n",
+                'invalid' => "- Install\n  * Composer\n- Configure\n",
+                'valid' => "- Install\n  - Composer\n- Configure\n",
             ],
         ],
         'ordered-list-numbering' => [
@@ -685,7 +685,7 @@ final class RuleRegistry
             'description' => 'Decoders disagree on a repeated key: some keep the last value without a warning, others such as symfony/yaml reject the block, and TOML forbids it. The rule scans the raw block and reports each later definition of a top-level key. The fix removes a later line that repeats the same key with the same one-line value; when the values differ, only the author knows which one is right, and the problem is reported without a fix.',
             'options' => [],
             'example' => [
-                'invalid' => "---\ntitle: Guide\ntitle: Usage\n---\n",
+                'invalid' => "---\ntitle: Guide\ntitle: Guide\n---\n",
                 'valid' => "---\ntitle: Guide\n---\n",
             ],
         ],
