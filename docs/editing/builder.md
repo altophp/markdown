@@ -9,7 +9,7 @@ use Alto\Markdown\Markdown;
 echo Markdown::github()
     ->builder()
     ->h1('Release notes')
-    ->paragraph('Changes for the next version')
+    ->paragraph('Changes for the next version.')
     ->unorderedList(['Parser updates', 'Formatter fixes'])
     ->toMarkdown();
 ```
@@ -17,15 +17,17 @@ echo Markdown::github()
 ```markdown
 # Release notes
 
-Changes for the next version
+Changes for the next version.
 
 - Parser updates
 - Formatter fixes
 ```
 
-Builder text is literal: Alto escapes Markdown characters, so `*bold*`
-becomes `\*bold\*` and shows its stars. Use a fragment and `raw()` when the
-text is Markdown.
+Builder text is literal. Alto escapes a character only where it would start
+Markdown syntax: `*bold*` becomes `\*bold\*` and shows its stars, and `1. Step`
+at the start of a line becomes `1\. Step`. Periods, commas, and other plain
+punctuation stay as written. Use a fragment and `raw()` when the text is
+Markdown.
 
 ## Build a document
 
@@ -50,7 +52,7 @@ use Alto\Markdown\Markdown;
 $document = Markdown::github()
     ->builder()
     ->heading(3, 'Notes')
-    ->paragraph('Write *bold* with two stars')
+    ->paragraph('Write *bold* with two stars.')
     ->orderedList(['One', 'Two'])
     ->codeBlock('php', 'echo 1;')
     ->document();
@@ -61,7 +63,7 @@ echo $document->toMarkdown();
 ````markdown
 ### Notes
 
-Write \*bold\* with two stars
+Write \*bold\* with two stars.
 
 1. One
 2. Two
@@ -94,16 +96,16 @@ $document = $factory->fromString(<<<'MD'
 
 ## Install
 
-Run Composer
+Run Composer.
 
 ## Usage
 
-Call render
+Call render.
 
 MD);
 
 $fragment = $factory->fragment()
-    ->raw("Read the [guide](/guide)\n")
+    ->raw("Read the [guide](/guide).\n")
     ->codeBlock('bash', 'composer install')
     ->toFragment();
 
@@ -117,9 +119,9 @@ echo $document->toMarkdown();
 
 ## Install
 
-Run Composer
+Run Composer.
 
-Read the [guide](/guide)
+Read the [guide](/guide).
 
 ```bash
 composer install
@@ -127,7 +129,7 @@ composer install
 
 ## Usage
 
-Call render
+Call render.
 ````
 
 Call `raw()` only for Markdown your application trusts and validates.

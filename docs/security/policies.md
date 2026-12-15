@@ -81,6 +81,22 @@ keeps its text and gets an empty destination.
   and fragments stay allowed.
 - `allowingScheme(string $scheme)` adds one scheme.
 - `allowedSchemes(): array` returns the current list.
+- `allowsUrl(string $url): bool` answers what rendering does with a URL under
+  the policy. `spec()` filters nothing, so it accepts every URL.
+
+```php
+use Alto\Markdown\Render\HtmlPolicy;
+
+foreach ([HtmlPolicy::safe(), HtmlPolicy::curated(), HtmlPolicy::spec()] as $policy) {
+    echo var_export($policy->allowsUrl('javascript:alert(1)'), true), "\n";
+}
+```
+
+```text
+false
+false
+true
+```
 
 The scheme filter covers Markdown links and images. URLs inside raw HTML
 follow the raw HTML policy.

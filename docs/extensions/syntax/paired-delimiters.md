@@ -23,9 +23,11 @@ Each pair is one extension instance, registered under its `name`.
 
 ## Syntax
 
-The opening and closing delimiters sit on the same line. The content is plain
-text: Markdown inside it stays as written, and HTML-sensitive characters are
-escaped. `toMarkdown()` keeps the original delimiters.
+The opening and closing delimiters sit on the same line, and the content
+starts and ends with a non-space character, as for [highlight](highlight.md):
+`++ ++` and `++a ++` stay text. The content is plain text: Markdown inside it
+stays as written, and HTML-sensitive characters are escaped. `toMarkdown()`
+keeps the original delimiters.
 
 ## Options
 
@@ -44,8 +46,6 @@ escaped. `toMarkdown()` keeps the original delimiters.
 
 - An unclosed pair, an escaped opening delimiter, and a pair split across
   lines stay as literal text.
-- Content made only of spaces renders as an empty-looking element:
-  `++ ++` gives `<ins> </ins>`. Keep a non-space character inside each pair.
 - An invalid name, a delimiter with whitespace, or another element throws
   `InvalidExtensionException`, from `Alto\Markdown\Exception`, when you create
   the extension.
