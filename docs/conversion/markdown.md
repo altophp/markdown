@@ -38,6 +38,6 @@ $normalized = $document->toMarkdown($options);
 ```
 
 The source-preserving result keeps `*`; the normalized result uses `-`.
-For files, use the save operations described in [Editing](../documents/editing.md)
+For files, use the save operations described in [Editing](../editing.md)
 so conflict checks, permissions, line endings, and atomic replacement remain
 available.

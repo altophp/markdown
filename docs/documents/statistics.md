@@ -1,38 +1,145 @@
 # Statistics
 
-`stats()` computes one immutable summary from the current document and active
-extension metrics.
+`stats()` measures the current document in one pass and returns a read-only
+`DocumentStats`: counts, an outline, words per section, links by host, code
+languages, and reading time.
+
+## Measure a document
 
 ```php
 use Alto\Markdown\Markdown;
 
-$document = Markdown::github()->fromString(
-    "# Report\n\nA short paragraph with [docs](https://example.com).\n",
-);
-
+$document = Markdown::github()->open('docs/release-notes.md');
 $stats = $document->stats();
 
-$words = $stats->wordCount;
-$minutes = $stats->readingTimeMinutes;
-$outline = $stats->outline;
-$hosts = $stats->linksByHost;
+echo $stats->wordCount;
 ```
 
-This source has 6 words, a 1-minute reading time, an outline containing
-`# Report`, and one link for `example.com`.
+For this `release-notes.md`:
 
-## Available metrics
+````markdown
+# Release notes
 
-The summary contains heading counts and depth, an ordered outline, per-section
-word counts, links by type and host, image and code-block counts, code
-languages, words, characters, reading time, GFM table count, and namespaced
-extension metrics.
+Version 2 adds `toHtml()` and a [migration guide](https://alto.dev/upgrade).
 
-Code spans and link labels count as visible text. Code-block payloads, HTML
-blocks, images, and Markdown punctuation do not. Duplicate section titles stay
-distinct because section metrics preserve source order.
+## Breaking changes
 
-Statistics describe the current in-memory document. Run `stats()` again after
-an edit when the application needs updated values. See [Queries](queries.md)
-for individual nodes and [Extension points](../extensions/extension-points.md)
-for custom metrics.
+Rename the factory before you upgrade. See [the upgrade notes](upgrade.md).
+
+```php
+Markdown::github();
+```
+
+## Thanks
+
+![Contributors](contributors.png)
+````
+
+`$stats` holds:
+
+| Property | Value |
+| --- | --- |
+| `wordCount` | `24` |
+| `characterCount` | `154` |
+| `readingTimeMinutes` | `1` |
+| `headingCount` | `3` |
+| `headingsByLevel` | `[1 => 1, 2 => 2]` |
+| `maxHeadingDepth` | `2` |
+| `outline` | `['# Release notes', '## Breaking changes', '## Thanks']` |
+| `sectionWordCounts` | Release notes `10`, Breaking changes `12`, Thanks `2` |
+| `linkCount` | `2` |
+| `linksByType` | `['internal' => 0, 'external' => 2]` |
+| `linksByHost` | `['alto.dev' => 1]` |
+| `imageCount` | `1` |
+| `codeBlockCount` | `1` |
+| `codeBlocksByLanguage` | `['php' => 1]` |
+| `tableCount` | `0` |
+| `extensionStats` | `[]` |
+
+`sectionWordCounts` is a list of `SectionWordCount` objects with `title`,
+`level`, and `wordCount`, in source order. Sections with the same title stay
+separate.
+
+## Count words
+
+Words are runs of letters, digits, and underscores in visible text: headings,
+paragraphs, link labels, code spans, and image alt text. Code blocks, raw HTML,
+and Markdown punctuation are left out. `toHtml()` counts as one word.
+
+A link is internal when its destination starts with `#`. Every other link is
+external, and only absolute URLs add to `linksByHost`.
+
+The numbers describe the document at the moment of the call. Call `stats()`
+again after an edit.
+
+## Custom metrics
+
+An extension adds its own metrics. Implement `StatsExtensionInterface`, then
+return one `StatsMetricDefinition` per metric:
+
+```php
+use Alto\Markdown\Extension\Stats\StatsBlock;
+use Alto\Markdown\Extension\Stats\StatsContext;
+use Alto\Markdown\Extension\Stats\StatsMetric;
+use Alto\Markdown\Extension\Stats\StatsMetricDefinition;
+use Alto\Markdown\Extension\StatsExtensionInterface;
+use Alto\Markdown\Markdown;
+
+final readonly class DocsMetrics implements StatsExtensionInterface
+{
+    public function name(): string
+    {
+        return 'docs';
+    }
+
+    public function statsMetrics(): iterable
+    {
+        yield new StatsMetricDefinition(
+            name: 'alert-count',
+            summary: 'Number of GitHub alerts.',
+            factory: static fn (): StatsMetric => new AlertCount(),
+        );
+    }
+}
+
+final readonly class AlertCount implements StatsMetric
+{
+    public function measure(StatsContext $context): int
+    {
+        $alerts = array_filter(
+            $context->blocks(),
+            static fn (StatsBlock $block): bool => 'github:alert' === $block->kind,
+        );
+
+        return count($alerts);
+    }
+}
+
+$document = Markdown::github()
+    ->with(new DocsMetrics())
+    ->fromString(<<<'MD'
+# Upgrade
+
+> [!WARNING]
+> Back up first.
+
+> [!NOTE]
+> Takes a minute.
+MD);
+
+var_dump($document->stats()->extensionStats);
+```
+
+```text
+array(1) {
+  ["docs:alert-count"]=>
+  int(2)
+}
+```
+
+Values are keyed `extension:metric`, so two packages never claim the same
+name. A metric name uses lowercase letters, digits, and hyphens. `measure()`
+receives a read-only `StatsContext`: `source()`, `blocks()`, and `slice()`
+for the text of a range. Pass `includeInlines: true` to the definition to get
+`inlines()` as well. It returns an `int`, `float`, `string`, `bool`, or
+`null`.

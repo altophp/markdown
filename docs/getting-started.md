@@ -1,12 +1,28 @@
 # Getting started
 
-Render a GitHub-style Markdown document, inspect its title, and count its links
-without parsing the source twice.
+Open a README, read its structure, add a line to one section, save the file,
+and render it as HTML. The same document object does all five steps.
 
-## Create a document
+## Open a file
 
-Start from a Composer application with `alto/markdown` installed. Save this
-as `render.php` beside `vendor/` and run `php render.php`:
+Start from a Composer application with `alto/markdown` installed, and this
+`README.md` beside the script:
+
+```markdown
+# Project
+
+A PHP library for Markdown.
+
+## Install
+
+Run Composer.
+
+## Usage
+
+Call `render()`.
+```
+
+`open()` reads and parses the file once:
 
 ```php
 <?php
@@ -15,32 +31,79 @@ require __DIR__.'/vendor/autoload.php';
 
 use Alto\Markdown\Markdown;
 
-$source = <<<'MD'
-# Project
+$readme = Markdown::github()->open(__DIR__.'/README.md');
 
-Read the [guide](https://example.com/guide).
-MD;
+echo $readme->title()?->text()."\n";
 
-$document = Markdown::github()->fromString($source);
-
-echo $document->title()?->text()."\n";
-echo $document->links()->count()."\n";
-echo $document->toHtml();
+foreach ($readme->headings(level: 2) as $heading) {
+    echo $heading->text()."\n";
+}
 ```
-
-The complete output is:
 
 ```text
 Project
-1
-<h1>Project</h1>
-<p>Read the <a href="https://example.com/guide">guide</a>.</p>
+Install
+Usage
 ```
 
-`github()` enables CommonMark, GitHub Flavored Markdown, GitHub alerts, and
-front matter. The returned document retains the parsed structure and original
-source bytes, so queries and edits share one workspace.
+[Queries](documents/queries.md) lists every question a document answers.
 
-Use [HTML](conversion/html.md) when rendering is the only operation. Continue
-with [Queries](documents/queries.md) when the application needs structural
-answers.
+## Add content
+
+Append a paragraph to the Install section:
+
+```php
+$readme->section('Install')->append(
+    "Then read the [guide](https://example.com/guide).\n",
+);
+```
+
+The change lands at the end of that section, before `## Usage`. Nothing else
+in the file moves.
+
+## Save the file
+
+```php
+$readme->save();
+```
+
+`README.md` now contains:
+
+```markdown
+# Project
+
+A PHP library for Markdown.
+
+## Install
+
+Run Composer.
+
+Then read the [guide](https://example.com/guide).
+
+## Usage
+
+Call `render()`.
+```
+
+Only the new lines are written: the original bytes of every other block stay
+as they were. [Save files](editing/save.md) covers previews and conflicts.
+
+## Render HTML
+
+```php
+echo $readme->toHtml();
+```
+
+```html preview
+<h1>Project</h1>
+<p>A PHP library for Markdown.</p>
+<h2>Install</h2>
+<p>Run Composer.</p>
+<p>Then read the <a href="https://example.com/guide">guide</a>.</p>
+<h2>Usage</h2>
+<p>Call <code>render()</code>.</p>
+```
+
+`github()` reads GitHub Flavored Markdown plus alerts and front matter.
+[Profiles](language/profiles.md) compares it with the other profiles, and
+[Editing](editing.md) shows every change a document accepts.
