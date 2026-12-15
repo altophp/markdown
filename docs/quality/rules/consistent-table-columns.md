@@ -16,31 +16,52 @@ A GFM table row with more or fewer cells than the header is padded or truncated 
   ```markdown
   | Name | Value |
   | --- | --- |
-  | a | 1 | extra |
+  | a |
   ```
 
-  - `3:1` Table row has 3 columns; expected 2.
+  - `3:1` Table row has 1 columns; expected 2.
 
-- Accepted
+- Fixed
 
   ```markdown
   | Name | Value |
   | --- | --- |
-  | a | 1 |
+  | a | |
   ```
 
-## Configuration
+## Fix
 
-Enable the rule:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+| Name | Value |
+| --- | --- |
+| a |
+MD . "\n";
 
 $config = LintConfig::none()->withRule('consistent-table-columns');
+
+echo Markdown::gfm()->fromString($source)->fix($config)->toMarkdown();
 ```
 
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The output is:
+
+```markdown
+| Name | Value |
+| --- | --- |
+| a | |
+```
+
+## Configuration
+
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

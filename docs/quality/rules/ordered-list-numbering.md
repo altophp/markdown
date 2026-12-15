@@ -29,8 +29,8 @@ Renderers number the items of an ordered list from the first number, whatever th
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -63,23 +63,11 @@ Numbering after the first item: consistent (chosen per list), ordered (1, 2, 3) 
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\OrderedListNumberingOptions;
-
-$config = LintConfig::none()->withRule(
-    'ordered-list-numbering',
-    options: new OrderedListNumberingOptions(style: 'consistent'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  ordered-list-numbering:
-    style: consistent
+  ordered-list-numbering: true
 ```

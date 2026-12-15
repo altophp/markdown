@@ -31,6 +31,37 @@ The front matter title feeds the page title and listings, the level 1 heading th
   # Installation
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+---
+title: Install guide
+---
+
+# Installation
+MD . "\n";
+
+$config = LintConfig::none()->withRule('front-matter-title-matches-h1');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+5:1 Level 1 heading "Installation" does not match the front matter title "Install guide".
+```
+
 ## Options
 
 ### `key`
@@ -47,23 +78,11 @@ Decoder that reads the front matter instead of the built-in line scan. PHP only.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\FrontMatterTitleMatchesH1Options;
-
-$config = LintConfig::none()->withRule(
-    'front-matter-title-matches-h1',
-    options: new FrontMatterTitleMatchesH1Options(key: 'title'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  front-matter-title-matches-h1:
-    key: title
+  front-matter-title-matches-h1: true
 ```

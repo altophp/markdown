@@ -31,10 +31,10 @@ A fenced code block without a language gets no syntax highlighting. The fix writ
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
-```php
+````php
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
@@ -51,7 +51,7 @@ $config = LintConfig::none()->withRule(
 );
 
 echo Markdown::gfm()->fromString($source)->fix($config)->toMarkdown();
-```
+````
 
 The output is:
 
@@ -71,20 +71,9 @@ Language the fix writes on a fence without one. Null reports the problem without
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
-
-$config = LintConfig::none()->withRule(
-    'require-code-block-language',
-    options: new RequireCodeBlockLanguageOptions(defaultLanguage: 'php'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

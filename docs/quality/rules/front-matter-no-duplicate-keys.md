@@ -16,13 +16,13 @@ Decoders disagree on a repeated key: some keep the last value without a warning,
   ```markdown
   ---
   title: Guide
-  title: Usage
+  title: Guide
   ---
   ```
 
   - `3:1` Front matter key "title" is already defined on line 2.
 
-- Accepted
+- Fixed
 
   ```markdown
   ---
@@ -30,18 +30,40 @@ Decoders disagree on a repeated key: some keep the last value without a warning,
   ---
   ```
 
-## Configuration
+## Fix
 
-Enable the rule:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+---
+title: Guide
+title: Guide
+---
+MD . "\n";
 
 $config = LintConfig::none()->withRule('front-matter-no-duplicate-keys');
+
+echo Markdown::gfm()->fromString($source)->fix($config)->toMarkdown();
 ```
 
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The output is:
+
+```markdown
+---
+title: Guide
+---
+```
+
+## Configuration
+
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

@@ -38,10 +38,10 @@ A heading, list, fenced code block or table written against its neighbour is har
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
-```php
+````php
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Markdown;
 
@@ -56,7 +56,7 @@ MD . "\n";
 $config = LintConfig::none()->withRule('blank-lines-around');
 
 echo Markdown::gfm()->fromString($source)->fix($config)->toMarkdown();
-```
+````
 
 The output is:
 
@@ -98,31 +98,11 @@ Check tables.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\BlankLinesAroundOptions;
-
-$config = LintConfig::none()->withRule(
-    'blank-lines-around',
-    options: new BlankLinesAroundOptions(
-        headings: true,
-        lists: true,
-        fences: true,
-        tables: true,
-    ),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  blank-lines-around:
-    headings: true
-    lists: true
-    fences: true
-    tables: true
+  blank-lines-around: true
 ```

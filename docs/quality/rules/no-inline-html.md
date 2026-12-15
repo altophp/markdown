@@ -23,6 +23,33 @@ Raw HTML ties the document to an HTML renderer: other outputs drop it or show it
   Press **Save**.
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+Press <b>Save</b>.
+MD . "\n";
+
+$config = LintConfig::none()->withRule('no-inline-html');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:7 HTML element <b> is not allowed.
+```
+
 ## Options
 
 ### `allowed-elements`
@@ -33,23 +60,11 @@ Element names accepted, without case.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoInlineHtmlOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-inline-html',
-    options: new NoInlineHtmlOptions(allowedElements: ['picture', 'source', 'img', 'br', 'details', 'summary', 'kbd', 'sup', 'sub']),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-inline-html:
-    allowed-elements: ["picture","source","img","br","details","summary","kbd","sup","sub"]
+  no-inline-html: true
 ```

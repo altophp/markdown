@@ -27,6 +27,35 @@ The first block of the document must be a level 1 heading. Front matter and lead
   Introduction.
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+Introduction.
+
+# Guide
+MD . "\n";
+
+$config = LintConfig::none()->withRule('require-title');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:1 Document must start with a top-level heading.
+```
+
 ## Options
 
 ### `front-matter-title`
@@ -43,23 +72,11 @@ Decoder that reads the front matter instead of the built-in line scan. PHP only.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\RequireTitleOptions;
-
-$config = LintConfig::none()->withRule(
-    'require-title',
-    options: new RequireTitleOptions(frontMatterTitle: 'title'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  require-title:
-    front-matter-title: title
+  require-title: true
 ```

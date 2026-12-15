@@ -6,7 +6,7 @@ Markdown lint rule: disallow consecutive blank lines.
 
 *fixable*{.rule-fixable}
 
-More than max consecutive blank lines render as one and only add noise to the source, as markdownlint MD012. Blank lines inside code blocks, HTML blocks and front matter are content and are not counted. Blank lines at the end of the document are left to [`final-newline`](final-newline.md). The fix removes the extra lines.
+More than `max` consecutive blank lines render as one and only add noise to the source, as markdownlint MD012. Blank lines inside code blocks, HTML blocks and front matter are content and are not counted. Blank lines at the end of the document are left to [`final-newline`](final-newline.md). The fix removes the extra lines.
 
 ## Example
 
@@ -32,8 +32,8 @@ More than max consecutive blank lines render as one and only add noise to the so
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -69,23 +69,11 @@ Consecutive blank lines accepted.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoMultipleBlankLinesOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-multiple-blank-lines',
-    options: new NoMultipleBlankLinesOptions(max: 1),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-multiple-blank-lines:
-    max: 1
+  no-multiple-blank-lines: true
 ```

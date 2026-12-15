@@ -27,8 +27,8 @@ Trailing spaces are invisible and produce noisy diffs. Inside a paragraph, space
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -59,23 +59,11 @@ Trailing spaces accepted as a hard break: 0, or 2 and more. 0 reports every spac
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-trailing-spaces',
-    options: new NoTrailingSpacesOptions(hardBreakSpaces: 2),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-trailing-spaces:
-    hard-break-spaces: 2
+  no-trailing-spaces: true
 ```
