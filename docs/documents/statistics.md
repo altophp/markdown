@@ -1,23 +1,12 @@
 # Statistics
 
 `stats()` measures the current document in one pass and returns a read-only
-`DocumentStats`: counts, an outline, words per section, links by host, code
-languages, and reading time.
+`Alto\Markdown\Stats\DocumentStats`.
 
-## Measure a document
-
-```php
+````php
 use Alto\Markdown\Markdown;
 
-$document = Markdown::github()->open('docs/release-notes.md');
-$stats = $document->stats();
-
-echo $stats->wordCount;
-```
-
-For this `release-notes.md`:
-
-````markdown
+$document = Markdown::github()->fromString(<<<'MD'
 # Release notes
 
 Version 2 adds `toHtml()` and a [migration guide](https://alto.dev/upgrade).
@@ -33,49 +22,81 @@ Markdown::github();
 ## Thanks
 
 ![Contributors](contributors.png)
+
+MD);
+
+$stats = $document->stats();
+
+echo $stats->wordCount.' words, '.$stats->readingTimeMinutes." min\n";
+echo implode("\n", $stats->outline)."\n";
+
+foreach ($stats->sectionWordCounts as $section) {
+    echo $section->title.': '.$section->wordCount."\n";
+}
+
+echo json_encode($stats->linksByHost)."\n";
 ````
 
-`$stats` holds:
-
-| Property | Value |
-| --- | --- |
-| `wordCount` | `24` |
-| `characterCount` | `154` |
-| `readingTimeMinutes` | `1` |
-| `headingCount` | `3` |
-| `headingsByLevel` | `[1 => 1, 2 => 2]` |
-| `maxHeadingDepth` | `2` |
-| `outline` | `['# Release notes', '## Breaking changes', '## Thanks']` |
-| `sectionWordCounts` | Release notes `10`, Breaking changes `12`, Thanks `2` |
-| `linkCount` | `2` |
-| `linksByType` | `['internal' => 0, 'external' => 2]` |
-| `linksByHost` | `['alto.dev' => 1]` |
-| `imageCount` | `1` |
-| `codeBlockCount` | `1` |
-| `codeBlocksByLanguage` | `['php' => 1]` |
-| `tableCount` | `0` |
-| `extensionStats` | `[]` |
-
-`sectionWordCounts` is a list of `SectionWordCount` objects with `title`,
-`level`, and `wordCount`, in source order. Sections with the same title stay
-separate.
-
-## Count words
-
-Words are runs of letters, digits, and underscores in visible text: headings,
-paragraphs, link labels, code spans, and image alt text. Code blocks, raw HTML,
-and Markdown punctuation are left out. `toHtml()` counts as one word.
-
-A link is internal when its destination starts with `#`. Every other link is
-external, and only absolute URLs add to `linksByHost`.
+```text
+24 words, 1 min
+# Release notes
+## Breaking changes
+## Thanks
+Release notes: 10
+Breaking changes: 12
+Thanks: 2
+{"alto.dev":1}
+```
 
 The numbers describe the document at the moment of the call. Call `stats()`
 again after an edit.
 
+## Read the properties
+
+All properties are public and read-only.
+
+### Counts
+
+- `wordCount`, `characterCount`: the visible text, counted in words and in
+  Unicode characters.
+- `readingTimeMinutes`: 0 for a document without words, otherwise
+  `wordCount` divided by 200, rounded up, with a minimum of 1.
+- `headingCount`, `linkCount`, `imageCount`, `codeBlockCount`, `tableCount`:
+  `int`.
+
+### Structure
+
+- `headingsByLevel`: `array<int, int>`, such as `[1 => 1, 2 => 2]`.
+- `maxHeadingDepth`: the deepest heading level, as an `int`.
+- `outline`: one string per heading, with its `#` markers.
+- `sectionWordCounts`: a list of `Alto\Markdown\Stats\SectionWordCount`, with
+  `title`, `level`, and `wordCount`, in source order. Sections with the same
+  title stay separate.
+
+### Links and code
+
+- `linksByType`: `['internal' => int, 'external' => int]`.
+- `linksByHost`: `array<string, int>`, absolute URLs only.
+- `codeBlocksByLanguage`: `array<string, int>`, such as `['php' => 1]`.
+- `extensionStats`: the [custom metrics](#custom-metrics), keyed
+  `extension:metric`.
+
+## Counting rules
+
+- Words are runs of letters, digits, and underscores in visible text:
+  headings, paragraphs, link labels, code spans, and image alt text. Code
+  blocks, raw HTML, and Markdown punctuation stay outside the count, so
+  `toHtml()` counts as one word.
+- A link is internal when its destination starts with `#`, and external
+  otherwise.
+- Links follow the rules of [`links()`](queries.md#links-and-images): autolinks and
+  links in table cells stay outside `linkCount`, while reference links count.
+
 ## Custom metrics
 
-An extension adds its own metrics. Implement `StatsExtensionInterface`, then
-return one `StatsMetricDefinition` per metric:
+An extension adds its own metrics. Implement
+`Alto\Markdown\Extension\StatsExtensionInterface`, then yield one
+`StatsMetricDefinition` per metric:
 
 ```php
 use Alto\Markdown\Extension\Stats\StatsBlock;
@@ -137,9 +158,13 @@ array(1) {
 }
 ```
 
-Values are keyed `extension:metric`, so two packages never claim the same
-name. A metric name uses lowercase letters, digits, and hyphens. `measure()`
-receives a read-only `StatsContext`: `source()`, `blocks()`, and `slice()`
-for the text of a range. Pass `includeInlines: true` to the definition to get
-`inlines()` as well. It returns an `int`, `float`, `string`, `bool`, or
-`null`.
+- Values are keyed `extension:metric`, so two packages never claim the same
+  name.
+- A metric name uses lowercase letters, digits, and hyphens.
+- `measure()` receives a read-only `StatsContext`: `source()`, `blocks()`,
+  and `slice()` for the text of a range. Pass `includeInlines: true` to the
+  definition to fill `inlines()` as well.
+- `measure()` returns an `int`, `float`, `string`, `bool`, or `null`. An infinite or NaN `float` throws
+  `Alto\Markdown\Exception\InvalidStatsResultException`.
+
+Continue with [Editing](../editing.md).

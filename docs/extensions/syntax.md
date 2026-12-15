@@ -1,18 +1,24 @@
 # Syntax
 
-Syntax extensions add author-facing Markdown constructs to a trusted factory
-profile. Enable only the constructs accepted by the document format.
+Syntax extensions add Markdown constructs for authors. Enable the ones your
+document format accepts, and each one parses, renders, and keeps its source
+in `toMarkdown()`.
 
 ## Extensions
 
-- [Attributes](syntax/attributes.md): attach constrained attributes to elements.
-- [Description lists](syntax/description-lists.md): render terms and definitions.
+- [Attributes](syntax/attributes.md): add allowed HTML attributes with `{...}`.
+- [Description lists](syntax/description-lists.md): write terms and
+  descriptions.
 - [Footnotes](syntax/footnotes.md): connect references to endnotes.
-- [Highlight](syntax/highlight.md): mark inline text with paired delimiters.
-- [Mentions](syntax/mentions.md): resolve application-specific references.
-- [Paired delimiters](syntax/paired-delimiters.md): define safe inline delimiter pairs.
-- [Smart punctuation](syntax/smart-punctuation.md): replace quotes, dashes, and ellipses.
-- [Tabs](syntax/tabs.md): group nested content into accessible panels.
+- [Highlight](syntax/highlight.md): mark text with `==`.
+- [Mentions](syntax/mentions.md): turn `@name` into links you resolve.
+- [Paired delimiters](syntax/paired-delimiters.md): define inline elements of
+  your own.
+- [Smart punctuation](syntax/smart-punctuation.md): typeset quotes, dashes,
+  and ellipses.
+- [Tabs](syntax/tabs.md): group content into named panels.
 
-Each guide shows installation, configuration, Markdown input, HTML output,
-options, and its security boundary.
+Each page shows how to enable the extension and render it, then its syntax,
+options, limits, and security boundary.
+
+Next, start with [Attributes](syntax/attributes.md).

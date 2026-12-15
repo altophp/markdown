@@ -1,66 +1,77 @@
 # Heading levels
 
-`HeadingLevelExtension` projects heading levels at render time. It is useful
-when a Markdown fragment must fit inside an existing document outline without
-rewriting its source.
-
-## Configure
+`HeadingLevelExtension` renders headings at other levels than the source
+writes, so a fragment fits inside the outline of the page that shows it:
 
 ```php
 use Alto\Markdown\Extension\HeadingLevel\HeadingLevelExtension;
 use Alto\Markdown\Extension\HeadingLevel\HeadingLevelPolicy;
 use Alto\Markdown\Markdown;
 
-$markdown = Markdown::commonmark()->with(
+$markdown = Markdown::github()->with(
     new HeadingLevelExtension(HeadingLevelPolicy::shift(1)),
 );
+
+echo $markdown->toHtml("# Title\n\n## Details\n");
 ```
-
-## Markdown
-
-```markdown
-# Title
-
-## Details
-```
-
-## HTML
 
 ```html
 <h2>Title</h2>
 <h3>Details</h3>
 ```
 
-## Options
+The change applies to ATX and Setext headings, nested ones included. The
+document, its `toMarkdown()` output, and its diff keep the source levels.
 
-Choose one policy strategy:
+## Choose a policy
+
+`new HeadingLevelExtension(HeadingLevelPolicy $policy)` takes one of three
+policies:
+
+- `HeadingLevelPolicy::shift(int $offset)`: adds the offset, from `-5` to `5`,
+  to every level.
+- `HeadingLevelPolicy::map(array $levels)`: changes only the listed levels,
+  such as `[1 => 2, 2 => 4]`.
+- `HeadingLevelPolicy::using(callable $callback)`: calls
+  `fn (int $level): ?int` for each heading; `null` keeps the level.
 
 ```php
-$mapped = HeadingLevelPolicy::map([
-    1 => 2,
-    2 => 4,
-]);
+use Alto\Markdown\Extension\HeadingLevel\HeadingLevelExtension;
+use Alto\Markdown\Extension\HeadingLevel\HeadingLevelPolicy;
+use Alto\Markdown\Markdown;
 
-$shifted = HeadingLevelPolicy::shift(1);
+$markdown = Markdown::github()->with(new HeadingLevelExtension(
+    HeadingLevelPolicy::map([1 => 2, 2 => 4]),
+));
 
-$custom = HeadingLevelPolicy::using(
-    static fn (int $level): ?int => 2 === $level ? null : $level + 1,
-);
+echo $markdown->toHtml("# Title\n\n## Details\n\n### Notes\n");
 ```
 
-`map()` changes only listed levels. `shift()` accepts offsets from `-5` to
-`5`. A callback passed to `using()` may return `null` to keep the effective
-level unchanged. Every rendered level must remain between 1 and 6; a document
-containing a heading projected outside that range fails when rendered.
+```html
+<h2>Title</h2>
+<h4>Details</h4>
+<h3>Notes</h3>
+```
+
+## With other features
+
+Other render-time extensions see the new level: [Heading
+permalinks](heading-permalinks.md) filter on it, and the [Table of
+contents](table-of-contents.md) builds its outline from it.
+
+## Limits and failures
+
+`InvalidExtensionException`, from `Alto\Markdown\Exception`, is thrown:
+
+- when you create a policy with a shift outside `-5` to `5`, or a map value
+  outside 1 to 6;
+- when a heading would render outside levels 1 to 6, such as a `##` heading
+  under `shift(5)`. Rendering fails there, at `toHtml()`.
 
 ## Security
 
-The extension changes only the numeric level of existing heading elements. It
-does not emit user-provided HTML or access external resources.
+The extension changes only the number of existing heading elements, and
+reads only the document.
 
-## Behavior
-
-The projection applies to ATX and Setext headings, including nested headings.
-It does not change the document, its Markdown output, or its edit diff. Other
-document transforms, including heading permalinks and tables of contents, use
-the projected level.
+Next, [Heading permalinks](heading-permalinks.md) add stable anchors to
+headings.

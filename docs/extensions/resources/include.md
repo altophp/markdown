@@ -1,9 +1,7 @@
 # Include
 
-`IncludeExtension` expands bounded Markdown resources into the current
-document and parses them with the same compiled profile.
-
-## Configure
+`IncludeExtension` replaces an `@include "file.md"` line with the Markdown of
+that file, parsed with the same profile as the document:
 
 ```php
 use Alto\Markdown\Extension\Include\IncludeExtension;
@@ -11,81 +9,73 @@ use Alto\Markdown\Extension\Include\IncludePolicy;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Resource\FilesystemResourceResolver;
 
-$resolver = new FilesystemResourceResolver(
-    root: __DIR__.'/content',
-    allowedExtensions: ['md'],
-    maxBytes: 256_000,
-);
+$root = sys_get_temp_dir().'/include-'.bin2hex(random_bytes(4));
+mkdir($root.'/parts', 0o777, true);
+file_put_contents($root.'/parts/setup.md', "## Install\n\nRun **Composer**.\n\n@include \"note.md\"\n");
+file_put_contents($root.'/parts/note.md', "> Requires PHP 8.4.\n");
 
-$markdown = Markdown::commonmark()->with(new IncludeExtension(
-    $resolver,
+$markdown = Markdown::github()->with(new IncludeExtension(
+    new FilesystemResourceResolver(root: $root, allowedExtensions: ['md'], maxBytes: 256_000),
     new IncludePolicy(maxDepth: 4, maxResources: 16),
 ));
+
+echo $markdown->toHtml("Before.\n\n@include \"parts/setup.md\"\n\nAfter.\n");
 ```
 
-Assume `content/parts/setup.md` contains:
-
-```markdown
-## Install
-
-Run **Composer**.
-```
-
-## Markdown
-
-```markdown
-Before.
-
-@include "parts/setup.md"
-
-After.
-```
-
-## HTML
-
-```html
+```html preview
 <p>Before.</p>
 <h2>Install</h2>
 <p>Run <strong>Composer</strong>.</p>
+<blockquote>
+<p>Requires PHP 8.4.</p>
+</blockquote>
 <p>After.</p>
 ```
 
+## Syntax
+
+`@include "reference"` takes no options and stands on its own line, outside
+fenced code, raw HTML, and extension containers. A reference inside an
+included file resolves relative to that file: `note.md` above is
+`parts/note.md`.
+
+A file may be included several times, and each inclusion counts toward
+`maxResources`. `toMarkdown()` keeps the `@include` line, and the included
+content follows the active HTML policy.
+
 ## Options
 
-The directive has no inline options. `IncludePolicy` bounds the complete
-expansion and the parser used for included content.
+`new IncludeExtension(ResourceResolver $resolver, ?IncludePolicy $policy = null)`
+takes a policy that bounds the whole expansion:
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `maxDepth` | `8` | Maximum recursive include depth |
-| `maxResources` | `64` | Maximum resources resolved per parse |
-| `maxExpandedBytes` | `1,048,576` | Maximum total bytes across included resources |
-| `maxNestingDepth` | `128` | Maximum Markdown block nesting in included content |
-| `maxBlockCount` | `50,000` | Maximum parsed blocks in included content |
-| `maxInlineCount` | `200,000` | Maximum parsed inline nodes in included content |
-| `maxReferenceCount` | `10,000` | Maximum link-reference definitions in included content |
+- `maxDepth` (`int`, default `8`): nested include levels, from 1 to 64;
+- `maxResources` (`int`, default `64`): resources resolved per parse, from 1
+  to 10000;
+- `maxExpandedBytes` (`int`, default `1_048_576`): total bytes across included
+  resources;
+- `maxNestingDepth` (`int`, default `128`): block nesting in included content;
+- `maxBlockCount` (`int`, default `50_000`): blocks in included content;
+- `maxInlineCount` (`int`, default `200_000`): inline nodes in included
+  content;
+- `maxReferenceCount` (`int`, default `10_000`): link reference definitions in
+  included content.
+
+A value out of range throws `InvalidExtensionException`, from
+`Alto\Markdown\Exception`, when you create the policy.
+
+## Limits and failures
+
+- A file that includes itself, directly or through others, throws
+  `ResourceDeniedException` with "a recursive include cycle was detected".
+- Going past `maxDepth` throws `ResourceDeniedException` too.
+- A missing, denied, or unsupported file throws, as
+  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  describes.
 
 ## Security
 
-The resolver owns access control and per-resource size limits. The include
-policy adds aggregate byte, recursion, and parser limits. With
-`FilesystemResourceResolver`, only relative allowlisted files below the
-configured root are available; traversal and symlink components are rejected.
+The resolver owns access control and per-file size limits, and the policy
+adds limits on the total expansion. With `FilesystemResourceResolver`, only
+allowed files below the root are available.
 
-## Behavior
-
-Nested references resolve relative to their parent resource. Repeated
-non-cyclic resources are allowed and count toward the resource limit. Cycles
-are rejected by resolved resource ID. Include directives inside fenced code,
-raw HTML, or custom containers remain literal.
-
-The original `@include` directive is preserved when the document is rendered
-back to Markdown. Included HTML follows the active HTML policy.
-
-## When a resource is rejected
-
-Check that the requested path is relative to the configured resolver root,
-uses an allowed extension, and fits the byte limit. Verify the file exists and
-is readable. Keep the root bounded when correcting a rejected path; do not
-broaden filesystem authority to accept untrusted references. See
-[Security](../../security.md) and [Errors](../../errors.md).
+Next, [Source](source.md) shows a file with its path and line numbers.

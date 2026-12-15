@@ -1,67 +1,72 @@
 # Content slicer
 
-`ContentSlicerExtension` groups root-level heading sections in semantic
-`<section>` elements. It changes HTML structure without changing the Markdown
-document.
-
-## Configure
-
-Add the extension to any factory profile:
+`ContentSlicerExtension` wraps each heading section of the document in a
+`<section>` element, and keeps the Markdown source as written:
 
 ```php
 use Alto\Markdown\Extension\ContentSlicer\ContentSlicerExtension;
 use Alto\Markdown\Markdown;
 
 $markdown = Markdown::github()->with(new ContentSlicerExtension());
-```
 
-## Markdown
-
-```markdown
-# Main
+echo $markdown->toHtml(<<<'MD'
+# Guide
 
 Intro.
 
 ## Install
 
 Run Composer.
+
+### Requirements
+
+PHP 8.4.
+
+## Usage
+
+Call it.
+MD);
 ```
 
-## HTML
-
 ```html
-<h1>Main</h1>
+<h1>Guide</h1>
 <p>Intro.</p>
 <section>
 <h2>Install</h2>
 <p>Run Composer.</p>
+<section>
+<h3>Requirements</h3>
+<p>PHP 8.4.</p>
+</section>
+</section>
+<section>
+<h2>Usage</h2>
+<p>Call it.</p>
 </section>
 ```
 
+## How sections form
+
+A section opens at a root-level heading of level `minLevel` or deeper, and
+closes before the next heading of the same or a higher level. A deeper
+heading opens a nested section. Headings inside block quotes and lists open
+no section and keep their plain HTML.
+
 ## Options
 
-The constructor accepts the first heading level that opens a section:
+`new ContentSlicerExtension(int $minLevel = 2)`: the first heading level that
+opens a section, from 1 to 6. A value out of range throws
+`InvalidExtensionException`, from `Alto\Markdown\Exception`.
 
-```php
-$markdown = Markdown::github()->with(
-    new ContentSlicerExtension(minLevel: 3),
-);
-```
+## With other features
 
-`minLevel` defaults to `2` and must be between `1` and `6`. Deeper matching
-headings create nested sections.
+`HtmlPolicy::curated()` removes `<section>` from its allowed elements, so
+under that policy the sections unwrap and their content stays.
 
 ## Security
 
-The extension introduces no source syntax, resource access, or raw HTML. It
-wraps existing rendered blocks in generated `<section>` elements. The active
-HTML policy still controls the final fragment.
+Without syntax or resource access of its own, the extension wraps rendered
+blocks, and the active HTML policy controls the final fragment.
 
-## Behavior
-
-Only headings in the document root participate in the outline. Headings
-inside block quotes and lists keep their normal HTML without opening sections.
-
-The transformation is render-only. `toMarkdown()` preserves the original
-source. The curated HTML policy preserves the content but unwraps `<section>`
-elements that are outside its allowed HTML subset.
+Next, [Default attributes](default-attributes.md) add your attributes to
+native elements.

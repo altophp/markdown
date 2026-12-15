@@ -1,20 +1,28 @@
 # Editing
 
-Alto edits a source-backed document: each change updates the model at once and
-records the smallest safe source change for export or save.
+Each change to a document edits only the bytes it touches, and the rest of the
+source stays as the author wrote it.
 
 ```php
 use Alto\Markdown\Markdown;
 
-$document = Markdown::github()->fromString(
-    "# Guide\n\n## Install\n\nOld instructions.\n",
-);
+$document = Markdown::github()->fromString(<<<'MD'
+# Guide
+
+## Install
+
+Old   instructions.
+
+## Usage
+
+Call *render()*.
+
+MD);
 
 $document->section('Install')->replaceBody("Run Composer.\n");
-$markdown = $document->toMarkdown();
-```
 
-Only the section body changes:
+echo $document->toMarkdown();
+```
 
 ```markdown
 # Guide
@@ -22,9 +30,20 @@ Only the section body changes:
 ## Install
 
 Run Composer.
+
+## Usage
+
+Call *render()*.
 ```
 
+The model changes at once: queries and `toHtml()` see the new body right
+away. `toMarkdown()` and `save()` write the patched source, and
+`hasChanges()` and `diff()` report what is pending.
+
 - [Builder](editing/builder.md): create documents and fragments from code.
-- [Edit content](editing/content.md): change sections, headings, code, links, and front matter.
 - [Rearrange](editing/rearrange.md): insert, move, clone, replace, and wrap top-level blocks.
 - [Save files](editing/save.md): preview pending changes and write them safely.
+
+[Nodes](documents/nodes.md) lists the change methods of each handle: sections,
+headings, links, images, code blocks, and front matter. Continue with
+[Builder](editing/builder.md).

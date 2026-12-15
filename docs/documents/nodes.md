@@ -1,19 +1,64 @@
 # Nodes
 
-Queries return typed handles: a `Heading`, a `Link`, a `CodeBlock`. A handle
-reads the values of one node and changes it in place. Alto turns each change
-into a patch on the original source, so the rest of the file keeps its bytes.
+Queries return typed handles: a `Section`, a `Heading`, a `Link`, a
+`CodeBlock`. A handle reads one node and changes it in place, and Alto turns
+each change into a patch on the original source.
 
-Every handle shares four methods: `id()`, `kind()`, `range()` for its source
-offsets, and `exists()`. A handle belongs to one generation of its document.
-After a structural change, a save, or a reparse, use the handle a method
-returned or query the document again.
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString(
+    "Read the [guide](http://example.com/guide) first.\n",
+);
+
+$document->links()->first()?->setDestination('https://example.com/guide');
+
+echo $document->toMarkdown();
+```
+
+```markdown
+Read the [guide](https://example.com/guide) first.
+```
+
+## Handle lifetimes
+
+Every handle implements `Alto\Markdown\Node\NodeHandle`: `id()`, `kind()`,
+`range()` for its source offsets, and `exists()`. A handle belongs to one
+state of its document:
+
+- A method that changes a node returns the handle to use next.
+- A change to a link or an image makes the other stored link and image
+  handles of the same block stale, along with the handle you called.
+- A structural change, such as a section append or a block insert, makes
+  stored link and image handles stale everywhere.
+- `save()` makes every stored handle stale.
+
+A stale handle answers `exists()` with `false`, and any other call throws
+`Alto\Markdown\Exception\StaleHandleException`. Iterate the lazy collection
+with `foreach` and change each handle as you reach it:
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString(
+    "See [a](http://a.example) and [b](http://b.example).\n",
+);
+
+foreach ($document->links() as $link) {
+    $link->setDestination(str_replace('http://', 'https://', $link->destination()));
+}
+
+echo $document->toMarkdown();
+```
+
+```markdown
+See [a](https://a.example) and [b](https://b.example).
+```
 
 ## Section
 
 A section is a heading and everything up to the next heading of the same or a
-higher level. Read it with `title()` and `exists()`, then change it with
-`rename()`, `append()`, `prepend()`, `replaceBody()`, or `remove()`:
+higher level. `section()` returns an `Alto\Markdown\Node\Section`:
 
 ```php
 use Alto\Markdown\Markdown;
@@ -28,6 +73,7 @@ Run Composer.
 ## Usage
 
 Call render().
+
 MD);
 
 $document->section('Install')->append("Then clear the cache.\n");
@@ -49,21 +95,31 @@ Then clear the cache.
 Call render().
 ```
 
-A section that does not exist returns a handle whose `exists()` is `false`.
-Check it before you change anything.
+- `title(): string` and `exists(): bool` read the section.
+- `rename(string $title)`, `append()`, and `prepend()` take a string or a
+  `MarkdownFragment` and return the `Section`.
+- `replaceBody()` and `remove()` return the document.
+
+On a missing section, `exists()` returns `false` and the methods split in two:
+
+- `rename()`, `append()`, and `prepend()` throw
+  `Alto\Markdown\Exception\MissingSectionException`.
+- `replaceBody()` and `remove()` keep the document as it is and return it.
+
+Check `exists()` first, or create the section with
+[`ensure()`](../editing/builder.md#ensure-sections).
 
 ## Heading
 
-`level()` and `text()` read a heading, `rename()` replaces its text and keeps
-its level:
+`level(): int` and `text(): string` read a heading. `rename(string $text)`
+replaces its text, keeps its level and style, and returns the `Heading`:
 
 ```php
 use Alto\Markdown\Markdown;
 
 $document = Markdown::github()->fromString("# Guide\n\n## Install\n");
 
-$heading = $document->headings(level: 2)->first();
-$heading?->rename('Installation');
+$document->headings(level: 2)->first()?->rename('Installation');
 
 echo $document->toMarkdown();
 ```
@@ -74,17 +130,29 @@ echo $document->toMarkdown();
 ## Installation
 ```
 
+`rename()` writes its argument as inline Markdown: `*` and `` ` `` keep their
+meaning. A heading is also a [block](#block).
+
 ## Link
 
-`text()`, `destination()`, and `titleAttribute()` read a link.
-`setDestination()` and `setTitleAttribute()` change it:
+- `text(): string`, `destination(): string`, and `titleAttribute(): ?string`
+  read a link.
+- `setDestination(string $destination)` and
+  `setTitleAttribute(?string $title)` change it and return the new `Link`
+  handle.
+
+Changing one use of a reference link rewrites that use as an inline link, and
+the shared definition keeps serving the other uses:
 
 ```php
 use Alto\Markdown\Markdown;
 
-$document = Markdown::github()->fromString(
-    "Read the [guide](http://example.com/guide) first.\n",
-);
+$document = Markdown::github()->fromString(<<<'MD'
+See the [guide][docs] and the [manual][docs].
+
+[docs]: http://example.com
+
+MD);
 
 $document->links()->first()?->setDestination('https://example.com/guide');
 
@@ -92,13 +160,17 @@ echo $document->toMarkdown();
 ```
 
 ```markdown
-Read the [guide](https://example.com/guide) first.
+See the [guide](https://example.com/guide) and the [manual][docs].
+
+[docs]: http://example.com
 ```
 
 ## Image
 
-`altText()`, `destination()`, and `titleAttribute()` read an image.
-`setAltText()` and `setDestination()` change it:
+- `altText(): string`, `destination(): string`, and
+  `titleAttribute(): ?string` read an image.
+- `setAltText(string $altText)` and `setDestination(string $destination)`
+  change it and return the new `Image` handle.
 
 ```php
 use Alto\Markdown\Markdown;
@@ -118,11 +190,13 @@ echo $document->toMarkdown();
 
 ## Code block
 
-`language()` returns the info string, or `null` when the fence has none.
-`code()` returns the content without the fences. `setLanguage()` and
-`replaceCode()` change them:
+- `language(): ?string` returns the info string language, or `null` when the
+  fence has none.
+- `code(): string` returns the content between the fences.
+- `setLanguage(string $language)` and `replaceCode(string $code)` change them
+  and return the `CodeBlock`.
 
-```php
+````php
 use Alto\Markdown\Markdown;
 
 $document = Markdown::github()->fromString("```\necho 'hi';\n```\n");
@@ -132,7 +206,7 @@ $document->codeBlocks()->first()
     ->replaceCode("echo 'Hello';\n");
 
 echo $document->toMarkdown();
-```
+````
 
 ````markdown
 ```php
@@ -140,49 +214,37 @@ echo 'Hello';
 ```
 ````
 
+A language change keeps the fence, the rest of the info string, the code, and
+its line endings. `setLanguage()` throws
+`Alto\Markdown\Exception\InvalidMarkdownArgumentException` on indented code,
+which has no info string, and on a language that contains whitespace or
+backticks.
+
 ## Front matter
 
-`content()` returns the text between the fences, `fence()` returns `---` or
-`+++`, and `decode()` passes the content to a decoder you supply.
-`replaceContent()` keeps the fences:
-
-```php
-use Alto\Markdown\Markdown;
-
-$document = Markdown::github()->fromString(
-    "---\ntitle: Guide\n---\n\n# Guide\n",
-);
-
-$document->frontMatter()?->replaceContent("title: User guide\n");
-
-echo $document->toMarkdown();
-```
-
-```markdown
----
-title: User guide
----
-
-# Guide
-```
-
-[Front matter](../language/front-matter.md) covers decoding.
+`frontMatter()` returns a `FrontMatter` handle with `content()`, `fence()`,
+`text()`, `decode()`, and `replaceContent()`.
+[Front matter](../language/front-matter.md) covers each method.
 
 ## Block
 
-Every other node is a `Block`: a paragraph, a list, a table, an alert. A block
-moves, clones, inserts, replaces, and wraps whole blocks at the top level of
-the document:
+Headings, code blocks, paragraphs, lists, tables, and alerts all implement
+`Alto\Markdown\Node\Block`. A block inserts content around itself, and moves,
+clones, replaces, and wraps whole top-level blocks:
 
 ```php
 use Alto\Markdown\Markdown;
+use Alto\Markdown\Node\Block;
 
 $document = Markdown::github()->fromString(
     "# Guide\n\nFirst paragraph.\n\nSecond paragraph.\n",
 );
 
-$document->query()->kind('paragraph')->get()->first()
-    ?->insertAfter("Inserted paragraph.\n");
+$paragraph = $document->query()->kind('paragraph')->get()->first();
+
+if ($paragraph instanceof Block) {
+    $paragraph->insertAfter("Inserted paragraph.\n");
+}
 
 echo $document->toMarkdown();
 ```
@@ -197,4 +259,5 @@ Inserted paragraph.
 Second paragraph.
 ```
 
-[Rearrange](../editing/rearrange.md) covers every block operation.
+Continue with [Statistics](statistics.md), or with
+[Rearrange](../editing/rearrange.md) for every block operation.

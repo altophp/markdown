@@ -1,31 +1,25 @@
 # Tabs
 
-`TabsExtension` groups Markdown into named panels while keeping the content
-available to the normal parser and renderer.
-
-## Configure
+`TabsExtension` groups Markdown content into named panels, each parsed and
+rendered like the rest of the document:
 
 ```php
 use Alto\Markdown\Extension\Tabs\TabsExtension;
 use Alto\Markdown\Markdown;
 
 $markdown = Markdown::github()->with(new TabsExtension());
-```
 
-## Markdown
-
-```markdown
+echo $markdown->toHtml(<<<'MD'
 @tabs
 @tab PHP
 Use Composer.
 @tab CLI
 Run the command.
 @endtabs
+MD);
 ```
 
-## HTML
-
-```html
+```html preview
 <div class="markdown-tabs" id="markdown-tabs-1">
 <div class="markdown-tabs-list">
 <a class="markdown-tabs-tab is-active" id="markdown-tabs-1-tab-1" href="#markdown-tabs-1-panel-1" aria-controls="markdown-tabs-1-panel-1">PHP</a>
@@ -42,21 +36,40 @@ Run the command.
 </div>
 ```
 
-## Options
+## Syntax
 
-`TabsExtension` has no application-level configuration options.
+`@tabs` opens a group, each `@tab Title` starts a panel, and `@endtabs`
+closes the group; a group left open closes at the end of the document. A
+title may be quoted, as in `@tab "Linux & macOS"`, and holds up to 256 bytes.
+
+### Nested groups
+
+A nested group uses one more `@` per level: `@@tabs`, `@@tab`, and
+`@@endtabs`, up to 32 levels.
+
+## Output
+
+The extension writes fixed class names, and your stylesheet and script own
+the look and the switching:
+
+- `markdown-tabs` on the group, with an `id` numbered in document order;
+- `markdown-tabs-list` and `markdown-tabs-tab` for the tab links;
+- `markdown-tabs-panels` and `markdown-tabs-panel` for the content;
+- `is-active` on the first tab and the first panel.
+
+Each tab links to its panel with `href` and `aria-controls`, and each panel
+points back with `aria-labelledby`. `new TabsExtension()` is the whole
+configuration.
+
+## Limits
+
+A group with an empty `@tab` title, or a title over 256 bytes, disappears
+from the output, panels included. This is a known bug: keep every title between 1
+and 256 bytes.
 
 ## Security
 
 Tab titles are escaped as text, and panel content follows the active HTML
-policy. The extension performs no resource or network access.
+policy. The extension reads only the document.
 
-## Behavior
-
-The first tab and panel receive the `is-active` class. The extension generates
-stable links and associations between tabs and panels; the application owns
-their styling and interactive behavior.
-
-Nested groups use one additional `@` per level: `@@tabs`, `@@tab`, and
-`@@endtabs`. A title may be quoted, cannot be empty, and is limited to 256
-bytes. Nesting is limited to 32 levels.
+Next, [Rendering](../rendering.md) extensions shape the generated HTML.

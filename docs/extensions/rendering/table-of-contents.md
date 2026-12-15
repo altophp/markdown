@@ -1,21 +1,15 @@
 # Table of contents
 
-`TableOfContentsExtension` replaces an explicit marker with a document outline
-and assigns stable IDs to root headings. Each marker may select its own heading
-range and list style.
-
-## Configure
+`TableOfContentsExtension` replaces an `@toc` marker with an outline of the
+document's headings, and gives each heading a stable `id`:
 
 ```php
 use Alto\Markdown\Extension\TableOfContents\TableOfContentsExtension;
 use Alto\Markdown\Markdown;
 
-$markdown = Markdown::commonmark()->with(new TableOfContentsExtension());
-```
+$markdown = Markdown::github()->with(new TableOfContentsExtension());
 
-## Markdown
-
-```markdown
+echo $markdown->toHtml(<<<'MD'
 # Guide
 
 @toc {min: 2}
@@ -23,11 +17,10 @@ $markdown = Markdown::commonmark()->with(new TableOfContentsExtension());
 ## Intro *now*
 
 ### Use [`it`](https://example.com)
+MD);
 ```
 
-## HTML
-
-```html
+```html preview
 <h1 id="guide">Guide</h1>
 <nav class="table-of-contents" id="toc">
 <ul>
@@ -42,56 +35,91 @@ $markdown = Markdown::commonmark()->with(new TableOfContentsExtension());
 <h3 id="use-it">Use <a href="https://example.com"><code>it</code></a></h3>
 ```
 
-## Options
+## Syntax
 
-Configure document-wide defaults with `TableOfContentsPolicy`:
+The marker stands on its own line and may end with local options in braces:
 
-```php
-use Alto\Markdown\Extension\TableOfContents\TableOfContentsPolicy;
-use Alto\Markdown\Extension\TableOfContents\TableOfContentsStyle;
-
-$extension = new TableOfContentsExtension(new TableOfContentsPolicy(
-    minLevel: 2,
-    maxLevel: 4,
-    style: TableOfContentsStyle::Ordered,
-    htmlClass: 'contents',
-    id: 'contents',
-    title: 'On this page',
-    marker: '[[toc]]',
-));
-```
-
-| Option | Default |
-| --- | --- |
-| `minLevel`, `maxLevel` | `1`, `6` |
-| `style` | `TableOfContentsStyle::Bullet` |
-| `htmlClass` | `table-of-contents` |
-| `id` | `toc` |
-| `title` | `null` |
-| `marker` | `@toc` |
-
-A marker may override three values locally:
+- `min` and `max` (1 to 6): the heading levels in this outline;
+- `ordered` (`true` or `false`): a numbered list.
 
 ```markdown
 @toc {min: 2, max: 3, ordered: true}
 ```
 
-Levels must be between 1 and 6. `ordered` accepts only `true` or `false`.
-`htmlClass` is limited to 256 bytes without control characters. `id` is
-limited to 128 bytes without whitespace or control characters. A title is
-limited to 512 bytes without unsupported control characters. Custom markers
-contain 1 to 64 visible ASCII bytes and cannot contain braces.
+Only root headings enter the outline. Headings inside block quotes, lists,
+and extension containers still get an `id`. Several markers share one set of
+heading IDs, and each `<nav>` gets its own `id`: `toc`, then `toc-1`.
+`toMarkdown()` keeps the marker.
+
+## Options
+
+`new TableOfContentsExtension(?TableOfContentsPolicy $policy = null)` takes a
+policy of document-wide defaults:
+
+- `minLevel`, `maxLevel` (`int`, defaults `1` and `6`);
+- `style` (`TableOfContentsStyle`, default `Bullet`): `Bullet` or `Ordered`;
+- `htmlClass` (`string`, default `'table-of-contents'`): class of the `<nav>`,
+  up to 256 bytes;
+- `id` (`string`, default `'toc'`): `id` of the first `<nav>`, up to 128
+  bytes without whitespace;
+- `title` (`?string`, default `null`): a visible title, up to 512 bytes;
+- `marker` (`string`, default `'@toc'`): from 1 to 64 visible ASCII bytes;
+  braces are reserved for options.
+
+```php
+use Alto\Markdown\Extension\TableOfContents\TableOfContentsExtension;
+use Alto\Markdown\Extension\TableOfContents\TableOfContentsPolicy;
+use Alto\Markdown\Extension\TableOfContents\TableOfContentsStyle;
+use Alto\Markdown\Markdown;
+
+$markdown = Markdown::github()->with(new TableOfContentsExtension(new TableOfContentsPolicy(
+    minLevel: 2,
+    maxLevel: 3,
+    style: TableOfContentsStyle::Ordered,
+    htmlClass: 'contents',
+    id: 'contents',
+    title: 'On this page',
+    marker: '[[toc]]',
+)));
+
+echo $markdown->toHtml("# Guide\n\n[[toc]]\n\n## Install\n\n### Requirements\n\n## Usage\n");
+```
+
+```html preview
+<h1 id="guide">Guide</h1>
+<nav class="contents" id="contents">
+<p class="table-of-contents-title">On this page</p>
+<ol>
+<li><a href="#install">Install</a>
+<ol>
+<li><a href="#requirements">Requirements</a></li>
+</ol>
+</li>
+<li><a href="#usage">Usage</a></li>
+</ol>
+</nav>
+<h2 id="install">Install</h2>
+<h3 id="requirements">Requirements</h3>
+<h2 id="usage">Usage</h2>
+```
+
+## With other features
+
+[Heading levels](heading-levels.md) set the levels the outline sees.
+[Heading permalinks](heading-permalinks.md#with-a-table-of-contents) can point
+at the same IDs.
+
+## Limits and failures
+
+- A marker with invalid options, such as `{min: 9}`, stays as literal text
+  and applies none of its options.
+- A marker that matches no heading renders as empty output.
+- An invalid policy value throws `InvalidExtensionException`, from
+  `Alto\Markdown\Exception`, when you create the policy.
 
 ## Security
 
-Titles, classes, IDs, heading text, and link fragments are escaped through the
-active HTML output context. Malformed directives remain literal Markdown and
-do not partially apply options.
+Titles, classes, IDs, heading text, and fragments are escaped through the
+active HTML output context.
 
-## Behavior
-
-Only root headings appear in the outline. Headings inside block quotes, lists,
-and extension containers still receive stable IDs but are excluded from the
-catalog. Multiple markers share one catalog and receive unique navigation IDs.
-If no heading matches a marker, the marker renders no HTML. The source marker
-is preserved when rendering back to Markdown.
+Next, [Resources](../resources.md) bring files and services into a document.

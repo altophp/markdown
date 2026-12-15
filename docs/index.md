@@ -2,28 +2,33 @@
 
 ALTO Markdown converts Markdown to safe HTML and keeps a source-backed
 document model when an application needs to inspect, lint, or edit content.
-Use direct conversion for one result; open a document when later work depends
-on its structure.
 
 ```php
 use Alto\Markdown\Markdown;
 
-$html = Markdown::github()->toHtml("# Hello\n\nWelcome.\n");
+echo Markdown::github()->toHtml("# Hello\n\nWelcome.\n");
 ```
 
-The conversion returns `<h1>Hello</h1>` followed by a paragraph containing
-`Welcome.`. Raw HTML is escaped and unsafe URL schemes are rejected by default.
+```html
+<h1>Hello</h1>
+<p>Welcome.</p>
+```
+
+Convert directly when you need one result. Open a document when later work
+depends on its structure. By default, raw HTML is escaped and unsafe URL
+schemes are filtered. The core runs without runtime Composer dependencies,
+and extensions run as trusted application code.
 
 ## Documentation
 
 - [Installation](installation.md): install the package and verify the runtime.
-- [Getting started](getting-started.md): render and inspect one document.
+- [Getting started](getting-started.md): open, edit, save, and render one file.
 
 ## Markdown
 
 - [Language](language.md): the Markdown dialects a profile reads.
 - [Documents](documents.md): query, measure, and inspect parsed content.
-- [Editing](editing.md): move, insert, and replace blocks.
+- [Editing](editing.md): build, change, rearrange, and save content.
 - [Conversion](conversion.md): produce HTML or Markdown.
 - [Security](security.md): define input, HTML, and resource boundaries.
 - [Performance](performance.md): choose the cheapest processing path.
@@ -42,7 +47,3 @@ The conversion returns `<h1>Hello</h1>` followed by a paragraph containing
 - [Syntax](extensions/syntax.md): add authoring syntax.
 - [Rendering](extensions/rendering.md): control document and HTML output.
 - [Resources](extensions/resources.md): resolve imported, included, and embedded content.
-
-The core has no runtime Composer dependencies. It supports CommonMark, GitHub
-Flavored Markdown, and GitHub-oriented documents. Extensions run as trusted
-application code and receive resource access only through an injected resolver.

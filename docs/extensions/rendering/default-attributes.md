@@ -1,65 +1,70 @@
 # Default attributes
 
-`DefaultAttributesExtension` adds application-defined HTML attributes to
-native Markdown elements. It does not add Markdown syntax.
-
-## Configure
-
-Map node kinds to the attributes they should receive:
+`DefaultAttributesExtension` adds HTML attributes of your choice to native
+Markdown elements, by node kind, and adds no syntax for authors:
 
 ```php
 use Alto\Markdown\Extension\DefaultAttributes\DefaultAttributesExtension;
 use Alto\Markdown\Markdown;
 
-$markdown = Markdown::github()->with(
-    new DefaultAttributesExtension([
-        'paragraph' => [
-            'class' => ['prose', 'content'],
-            'data-kind' => 'body',
-        ],
-        'link' => [
-            'class' => 'link',
-            'target' => '_self',
-        ],
-    ]),
-);
+$markdown = Markdown::github()->with(new DefaultAttributesExtension([
+    'paragraph' => [
+        'class' => ['prose', 'content'],
+        'data-kind' => 'body',
+    ],
+    'link' => [
+        'class' => 'link',
+        'target' => '_self',
+    ],
+    'image' => [
+        'loading' => 'lazy',
+    ],
+]));
+
+echo $markdown->toHtml("Read [Alto](https://altophp.com).\n\n![Logo](logo.png)\n");
 ```
-
-## Markdown
-
-```markdown
-Read [Alto](https://altophp.com).
-```
-
-## HTML
 
 ```html
 <p class="prose content" data-kind="body">Read <a href="https://altophp.com" class="link" target="_self">Alto</a>.</p>
+<p class="prose content" data-kind="body"><img src="logo.png" alt="Logo" loading="lazy" /></p>
 ```
 
 ## Options
 
-Each attribute value is a string or boolean. The `class` attribute also
-accepts a list of strings. Duplicate classes are removed, `true` emits a
-valueless attribute, and `false` omits it.
+`new DefaultAttributesExtension(array $attributes)` maps node kinds to
+attributes:
 
-Supported core kinds are `paragraph`, `atx-heading`, `setext-heading`,
-`indented-code`, `fenced-code`, `block-quote`, `list`, `list-item`,
-`thematic-break`, `hard-break`, `code-span`, `emphasis`, `strong`, `link`,
-`image`, and `autolink`. The `strikethrough` and `gfm:table` kinds require the
-GFM or GitHub profile. The `github:alert` kind requires the GitHub profile.
+- each value is a string, or a boolean: `true` writes the attribute without a
+  value, `false` leaves it out;
+- `class` also accepts a list of strings, and duplicate classes collapse into
+  one.
+
+The kinds are `paragraph`, `atx-heading`, `setext-heading`, `indented-code`,
+`fenced-code`, `block-quote`, `list`, `list-item`, `thematic-break`,
+`hard-break`, `code-span`, `emphasis`, `strong`, `link`, `image`, and
+`autolink`. The GFM and GitHub profiles add `strikethrough` and `gfm:table`,
+and the GitHub profile adds `github:alert`.
+
+## Precedence
+
+Attributes that the Markdown element produces, such as the `href` of a link,
+win over your defaults. Default classes come first and merge with native or
+authored classes.
+
+## Limits and failures
+
+`InvalidExtensionException`, from `Alto\Markdown\Exception`, is thrown:
+
+- when you create the extension with an unknown kind, or a value that is
+  neither a string nor a boolean;
+- when `with()` adds it to a profile that lacks the kind, such as `gfm:table`
+  on `Markdown::commonmark()`.
 
 ## Security
 
-Configuration is trusted application code, not an allowlist for untrusted
-Markdown. It may add attributes such as `style` or event handlers. URL
-attributes still follow the active HTML policy.
+The map is trusted application code, and it may add any attribute, such as
+`style`. URL attributes still follow the active HTML policy. Use
+`HtmlPolicy::curated()` when the final fragment must keep only an allowlist of
+attributes.
 
-Use the curated HTML policy when the final fragment must remove attributes
-outside its allowlist.
-
-## Behavior
-
-Attributes produced by the Markdown element take precedence over configured
-defaults. Default classes are added first and merged with native or authored
-classes.
+Next, [External links](external-links.md) mark outbound links.
