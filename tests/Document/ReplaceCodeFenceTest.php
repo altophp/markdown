@@ -40,6 +40,30 @@ final class ReplaceCodeFenceTest extends TestCase
         yield 'language with a backtick' => ["~~~a`b\nx\n~~~\n", "~~~~\n", "~~~~~a`b\n~~~~\n~~~~~\n"];
     }
 
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function provideLineEndings(): iterable
+    {
+        yield 'crlf fenced' => ["# T\r\n\r\n```php\r\na\r\n```\r\n\r\nEnd.\r\n", "x\n```\ny\n", "# T\r\n\r\n````php\r\nx\r\n```\r\ny\r\n````\r\n\r\nEnd.\r\n"];
+        yield 'crlf code in a crlf file' => ["```\r\na\r\n```\r\n", "x\r\ny\r\n", "```\r\nx\r\ny\r\n```\r\n"];
+        yield 'crlf indented in a block quote' => ["> ```\r\n> a\r\n> ```\r\n", "x\n\ny\n", "> ```\r\n> x\r\n>\r\n> y\r\n> ```\r\n"];
+        yield 'cr only' => ["```\ra\r```\r", "x\n", "```\rx\r```\r"];
+        yield 'lf file with crlf code' => ["```\na\n```\n", "x\r\ny\r\n", "```\nx\ny\n```\n"];
+        yield 'crlf indented code' => ["    a\r\n\r\nEnd.\r\n", "x\n", "```\r\nx\r\n```\r\n\r\nEnd.\r\n"];
+    }
+
+    #[DataProvider('provideLineEndings')]
+    public function testReplaceCodeUsesTheDominantLineEnding(string $source, string $code, string $expected): void
+    {
+        $document = Markdown::github()->fromString($source);
+        $document->codeBlocks()->first()?->replaceCode($code);
+
+        $markdown = $document->toMarkdown();
+        self::assertSame($expected, $markdown);
+        self::assertSame($document->toHtml(), Markdown::github()->fromString($markdown)->toHtml());
+    }
+
     #[DataProvider('provideCode')]
     public function testReplaceCodeWidensTheFenceBeyondTheCode(string $source, string $code, string $expected): void
     {
