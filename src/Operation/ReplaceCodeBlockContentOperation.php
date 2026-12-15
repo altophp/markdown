@@ -38,19 +38,21 @@ final readonly class ReplaceCodeBlockContentOperation implements Operation
 
     public function apply(DocumentModel $model): void
     {
-        $this->parsed($model)->setCodeBlock($this->target, $this->language, $this->code);
+        // Parsed code reads with LF line endings, whatever the file uses.
+        $this->parsed($model)->setCodeBlock($this->target, $this->language, str_replace(["\r\n", "\r"], "\n", $this->code));
     }
 
     public function toPatch(DocumentModel $model): SourcePatch
     {
         $bytes = $model->source()->bytes;
-        $fenced = $this->fenced($this->continuationPrefix($bytes));
+        $eol = $model->source()->dominantEol->value;
+        $fenced = $this->fenced($this->continuationPrefix($bytes), $eol);
         $last = $this->range->endOffset > $this->range->startOffset ? $bytes[$this->range->endOffset - 1] : '';
         $next = $bytes[$this->range->endOffset] ?? '';
 
         // An indented code range stops before its line ending, which stays in place.
         if ("\n" !== $last && "\r" !== $last && ("\n" === $next || "\r" === $next)) {
-            $fenced = substr($fenced, 0, -1);
+            $fenced = substr($fenced, 0, -\strlen($eol));
         }
 
         return new SourcePatch($this->range, $fenced, $this->range, $this->describe());
@@ -71,7 +73,7 @@ final readonly class ReplaceCodeBlockContentOperation implements Operation
         return (string) preg_replace('/[^>\s]/', ' ', $prefix);
     }
 
-    private function fenced(string $prefix): string
+    private function fenced(string $prefix, string $eol): string
     {
         // One marker longer than any run in the code, so no code line closes the fence.
         // A backtick fence cannot carry a language that contains a backtick.
@@ -87,13 +89,13 @@ final readonly class ReplaceCodeBlockContentOperation implements Operation
 
         $fence = str_repeat($marker, $longest + 1);
 
-        $lines = [$fence . $info, ...explode("\n", rtrim($this->code, "\n")), $fence];
+        $lines = [$fence . $info, ...explode("\n", str_replace(["\r\n", "\r"], "\n", rtrim($this->code, "\r\n"))), $fence];
 
-        return implode("\n", \array_map(
+        return implode($eol, \array_map(
             static fn(string $line, int $index): string => 0 === $index ? $line : ('' === $line ? rtrim($prefix) : $prefix . $line),
             $lines,
             array_keys($lines),
-        )) . "\n";
+        )) . $eol;
     }
 
     private function parsed(DocumentModel $model): ParsedDocumentModel

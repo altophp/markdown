@@ -75,6 +75,16 @@ final class RenderContext
         --$this->depth;
     }
 
+    // The configured marker, or the source marker when the configured one would merge adjacent lists, as format() does.
+    public function listMarker(ParsedDocumentModel $model, int $ordinal): string
+    {
+        if ($model->listTouchesSameTypeList($ordinal)) {
+            return $model->listMarker($ordinal);
+        }
+
+        return $model->listIsOrdered($ordinal) ? $this->style->orderedListDelimiter : $this->style->bulletMarker;
+    }
+
     public function renderInlines(ParsedDocumentModel $model, int $ordinal): string
     {
         return ($this->inlineRenderer ??= new InlineRenderer($this->style))->renderBlock($model, $ordinal);
