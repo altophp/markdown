@@ -188,6 +188,41 @@ echo $document->toMarkdown();
 3) Install *now*.
 ```
 
+## Combine operations
+
+Operations chain on neighboring blocks. Each block you did not touch keeps its
+bytes, spacing and escapes included:
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Node\Block;
+
+$document = Markdown::github()->fromString(
+    "# Guide\n\nUsage instructions.\n\nRun _Composer_.\n\nDone.\n",
+);
+
+[$usage, $run, $done] = $document->query()->kind('paragraph')->get()->all();
+
+if ($usage instanceof Block && $run instanceof Block && $done instanceof Block) {
+    $run->moveAfter($done);
+    $done->cloneAfter($done);
+}
+
+echo $document->toMarkdown();
+```
+
+```markdown
+# Guide
+
+Usage instructions.
+
+Done.
+
+Done.
+
+Run _Composer_.
+```
+
 ## Handles after a change
 
 - `moveBefore()` and `moveAfter()` keep the moved handle current.

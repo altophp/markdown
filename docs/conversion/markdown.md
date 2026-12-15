@@ -87,11 +87,35 @@ code
 Normalized output always uses ATX headings, and it rewrites table delimiter
 rows, blank lines, and trailing spaces.
 
+It escapes a character only where it would start Markdown syntax, such as `1.`
+at the start of a line or stars around a word. Periods and commas stay as
+written:
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\MarkdownStyle;
+use Alto\Markdown\Render\RenderOptions;
+
+$document = Markdown::github()->fromString("1) Press Ctrl.\n2) Save, then quit.\n\n2026\\. A year, not a list.\n");
+
+echo $document->toMarkdown(new RenderOptions(
+    style: new MarkdownStyle(orderedListDelimiter: '.'),
+));
+```
+
+```markdown
+1. Press Ctrl.
+2. Save, then quit.
+
+2026\. A year, not a list.
+```
+
 ### Style options
 
 `MarkdownStyle` takes named arguments. The main ones:
 
 - `bulletMarker: '-'`: `-`, `*`, or `+`.
+- `orderedListDelimiter: '.'`: `.` or `)`.
 - `` fenceMarker: '`' ``: `` ` `` or `~`.
 - `finalNewline: true`, `removeTrailingSpaces: true`,
   `normalizeBlankLines: true`.

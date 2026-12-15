@@ -63,9 +63,30 @@ configuration.
 
 ## Limits
 
-A group with an empty `@tab` title, or a title over 256 bytes, disappears
-from the output, panels included. This is a known bug: keep every title between 1
-and 256 bytes.
+A title holds 1 to 256 bytes. When the first `@tab` of a group has an empty
+title or a longer one, the group stays as written: `@tabs` and the lines after
+it render as paragraphs, and every panel reaches the output:
+
+```php
+use Alto\Markdown\Extension\Tabs\TabsExtension;
+use Alto\Markdown\Markdown;
+
+echo Markdown::github()->with(new TabsExtension())->toHtml(<<<'MD'
+@tabs
+@tab
+Run Composer.
+@endtabs
+MD);
+```
+
+```html
+<p>@tabs</p>
+<p>@tab
+Run Composer.
+@endtabs</p>
+```
+
+A later `@tab` line with an invalid title stays text in the panel before it.
 
 ## Security
 

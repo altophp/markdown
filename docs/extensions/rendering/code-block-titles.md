@@ -72,10 +72,8 @@ MD);
 
 ## Limits and failures
 
-- A missing, malformed, or oversized title keeps the plain `<pre><code>`
-  output.
-- An empty title, `title=""`, renders an empty caption. This is a known bug:
-  leave the attribute out instead.
+- A missing, empty, malformed, or oversized title keeps the plain
+  `<pre><code>` output.
 - A limit below 1, or `maxTitleBytes` above `maxInfoBytes`, throws
   `InvalidExtensionException`, from `Alto\Markdown\Exception`, when you create
   the policy.

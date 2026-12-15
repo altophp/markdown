@@ -77,6 +77,7 @@ Call render().
 MD);
 
 $document->section('Install')->append("Then clear the cache.\n");
+$document->section('Usage')->append("Read the output.\n");
 
 echo $document->toMarkdown();
 ```
@@ -93,7 +94,12 @@ Then clear the cache.
 ## Usage
 
 Call render().
+
+Read the output.
 ```
+
+On the last section, `append()`, `replaceBody()`, and `remove()` leave the
+document with exactly one final newline.
 
 - `title(): string` and `exists(): bool` read the section.
 - `rename(string $title)`, `append()`, and `prepend()` take a string or a
@@ -215,7 +221,29 @@ echo 'Hello';
 ````
 
 A language change keeps the fence, the rest of the info string, the code, and
-its line endings. `setLanguage()` throws
+its line endings. `replaceCode()` writes a fence one backtick longer than the
+longest backtick run in the new code, and at least three, and it repeats the
+block quote or list item prefix on every line, so the saved file parses back
+to the same block:
+
+`````php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("> ```\n> old\n> ```\n");
+
+$document->codeBlocks()->first()?->replaceCode("Close with:\n```\n");
+
+echo $document->toMarkdown();
+`````
+
+`````markdown
+> ````
+> Close with:
+> ```
+> ````
+`````
+
+`setLanguage()` throws
 `Alto\Markdown\Exception\InvalidMarkdownArgumentException` on indented code,
 which has no info string, and on a language that contains whitespace or
 backticks.

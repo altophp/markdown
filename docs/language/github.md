@@ -68,6 +68,7 @@ MD);
   `[!FOO]`, the block quote stays a block quote.
 - Text after the marker on the same line becomes the first line of the alert
   body.
+- An alert with only its marker renders its title alone.
 - Under `commonmark` and `gfm`, every alert stays a block quote that starts
   with its marker.
 
