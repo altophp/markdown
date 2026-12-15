@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # code-fence-info-spacing
 
 Markdown lint rule: disallow whitespace before a code fence info string.
@@ -11,6 +9,7 @@ The info string should follow the opening fence directly. The fix removes the wh
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ````markdown

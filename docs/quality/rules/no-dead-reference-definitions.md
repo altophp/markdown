@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-dead-reference-definitions
 
 Markdown lint rule: disallow unused link reference definitions.
@@ -11,6 +9,7 @@ A link reference definition that no link uses is dead content, often left behind
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

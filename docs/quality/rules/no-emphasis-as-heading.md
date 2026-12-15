@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-emphasis-as-heading
 
 Markdown lint rule: disallow emphasis used instead of a heading.
@@ -9,6 +7,7 @@ A line in bold or italics looks like a heading but is not one: it gets no anchor
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-dead-cross-file-anchors
 
 Markdown lint rule: disallow links to missing headings or HTML anchors of another Markdown file.
@@ -15,6 +13,7 @@ The project holds `docs/guide.md`, with the headings Guide and Install, and
 `assets/logo.png`.
 
 {.rule-example}
+
 - Reported
 
   ```markdown

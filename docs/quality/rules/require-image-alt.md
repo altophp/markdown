@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # require-image-alt
 
 Markdown lint rule: require images to have alternative text.
@@ -9,6 +7,7 @@ Screen readers announce the alternative text of an image. An image without one i
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

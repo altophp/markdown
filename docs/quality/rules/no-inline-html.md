@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-inline-html
 
 Markdown lint rule: disallow raw HTML elements.
@@ -9,6 +7,7 @@ Raw HTML ties the document to an HTML renderer: other outputs drop it or show it
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

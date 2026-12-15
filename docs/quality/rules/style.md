@@ -1,11 +1,10 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # Style
 
 Markdown lint rules for consistent spacing, lists, line lengths, and markup. See
 [Linting](../linting.md) to run them and [Fixing](../fixing.md) to apply their fixes.
 
 {.rule-index}
+
 - [`blank-lines-around`](blank-lines-around.md) Require blank lines around headings, lists, fenced code blocks and tables *fixable*{.rule-fixable}
 - [`final-newline`](final-newline.md) Require exactly one final newline *fixable*{.rule-fixable}
 - [`front-matter-key-style`](front-matter-key-style.md) Require one naming style for top-level front matter keys

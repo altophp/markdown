@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # ordered-list-numbering
 
 Markdown lint rule: require ordered list items to follow one numbering style.
@@ -11,6 +9,7 @@ Renderers number the items of an ordered list from the first number, whatever th
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

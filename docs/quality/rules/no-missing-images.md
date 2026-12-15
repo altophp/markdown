@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-missing-images
 
 Markdown lint rule: disallow images whose local file is missing.
@@ -15,6 +13,7 @@ The project holds `docs/guide.md`, with the headings Guide and Install, and
 `assets/logo.png`.
 
 {.rule-example}
+
 - Reported
 
   ```markdown

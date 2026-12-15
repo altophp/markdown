@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # consistent-table-columns
 
 Markdown lint rule: require table body rows to match the header width.
@@ -11,6 +9,7 @@ A GFM table row with more or fewer cells than the header is padded or truncated 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

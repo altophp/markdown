@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # require-closed-code-fence
 
 Markdown lint rule: require fenced code blocks to have a closing fence.
@@ -11,6 +9,7 @@ An unclosed fence turns the rest of its container into code: at the top level, t
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ````markdown

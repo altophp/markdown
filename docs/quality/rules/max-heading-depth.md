@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # max-heading-depth
 
 Markdown lint rule: limit the depth of headings.
@@ -9,6 +7,7 @@ A heading deeper than `max` levels usually means the document needs splitting, a
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

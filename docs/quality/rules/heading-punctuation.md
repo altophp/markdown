@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # heading-punctuation
 
 Markdown lint rule: disallow trailing punctuation in headings.
@@ -11,6 +9,7 @@ A heading is a title, not a sentence: it does not end with a period, a comma, a 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

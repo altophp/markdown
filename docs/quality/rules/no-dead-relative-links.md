@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-dead-relative-links
 
 Markdown lint rule: disallow relative links to missing files.
@@ -15,6 +13,7 @@ The project holds `docs/guide.md`, with the headings Guide and Install, and
 `assets/logo.png`.
 
 {.rule-example}
+
 - Reported
 
   ```markdown

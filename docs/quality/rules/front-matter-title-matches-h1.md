@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # front-matter-title-matches-h1
 
 Markdown lint rule: require the front matter title to match the level 1 heading.
@@ -9,6 +7,7 @@ The front matter title feeds the page title and listings, the level 1 heading th
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

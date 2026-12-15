@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # front-matter-required-keys
 
 Markdown lint rule: require top-level front matter keys.
@@ -11,6 +9,7 @@ Site generators and documentation tools read some keys from every page. Each key
 With `keys` set to `["title","description"]`:
 
 {.rule-example}
+
 - Reported
 
   ```markdown
