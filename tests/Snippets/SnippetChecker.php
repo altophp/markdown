@@ -29,6 +29,12 @@ final class SnippetChecker
 
     private const array DEFAULT_TARGETS = ['README.md'];
 
+    /**
+     * A snippet whose first line is this comment is analysed after the
+     * snippet before it, so a page can split one script into steps.
+     */
+    private const string CONTINUATION_MARKER = '// Continued from the previous snippet.';
+
     private readonly string $rootDir;
 
     private readonly string $srcDir;
@@ -175,11 +181,14 @@ final class SnippetChecker
             }
 
             $markdown = $this->read($target->path);
+            $previousBody = '';
 
             foreach ($extractor->extract($markdown) as $snippet) {
                 ++$index;
-                $uses = $useGenerator->generate($snippet->code, $classMap);
-                $generated[] = $this->writeSnippet($index, $target, $snippet, $uses);
+                $prefix = str_starts_with(ltrim($snippet->code), self::CONTINUATION_MARKER) ? $previousBody : '';
+                $uses = $useGenerator->generate($prefix . $snippet->code, $classMap);
+                $generated[] = $this->writeSnippet($index, $target, $snippet, $uses, $prefix);
+                $previousBody = $prefix . $this->normalizeBody($snippet->code)[0];
             }
         }
 
@@ -189,9 +198,10 @@ final class SnippetChecker
     /**
      * @param list<string> $uses
      */
-    private function writeSnippet(int $index, Target $target, Snippet $snippet, array $uses): GeneratedSnippet
+    private function writeSnippet(int $index, Target $target, Snippet $snippet, array $uses, string $prefix = ''): GeneratedSnippet
     {
         [$body, $strippedLines] = $this->normalizeBody($snippet->code);
+        $body = $prefix . $body;
 
         $header = [
             '<?php',
@@ -210,7 +220,7 @@ final class SnippetChecker
             $header[] = '';
         }
 
-        $bodyStartLine = \count($header) + 1;
+        $bodyStartLine = \count($header) + 1 + substr_count($prefix, "\n");
         $content = implode("\n", $header) . "\n" . $body;
         $path = sprintf('%s/S%d.php', $this->snippetsDir, $index);
 
