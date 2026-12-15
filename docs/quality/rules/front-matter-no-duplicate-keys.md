@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # front-matter-no-duplicate-keys
 
 Markdown lint rule: disallow top-level front matter keys defined twice.
@@ -11,6 +9,7 @@ Decoders disagree on a repeated key: some keep the last value without a warning,
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

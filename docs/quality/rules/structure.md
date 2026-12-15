@@ -1,11 +1,10 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # Structure
 
 Markdown lint rules for headings, front matter, tables, and the shape of a document. See
 [Linting](../linting.md) to run them and [Fixing](../fixing.md) to apply their fixes.
 
 {.rule-index}
+
 - [`consistent-table-columns`](consistent-table-columns.md) Require table body rows to match the header width *fixable*{.rule-fixable}
 - [`front-matter-allowed-keys`](front-matter-allowed-keys.md) Restrict top-level front matter keys to a list
 - [`front-matter-no-duplicate-keys`](front-matter-no-duplicate-keys.md) Disallow top-level front matter keys defined twice *fixable*{.rule-fixable}

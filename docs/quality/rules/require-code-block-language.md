@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # require-code-block-language
 
 Markdown lint rule: require a language on fenced code blocks.
@@ -11,6 +9,7 @@ A fenced code block without a language gets no syntax highlighting. The fix writ
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ````markdown

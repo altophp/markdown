@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-duplicate-headings
 
 Markdown lint rule: disallow headings with duplicate text.
@@ -9,6 +7,7 @@ Two headings with the same text produce suffixed anchors (#usage, #usage-1) that
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-duplicate-reference-definitions
 
 Markdown lint rule: disallow a link reference definition whose label is already defined.
@@ -11,6 +9,7 @@ CommonMark keeps the first definition of a label and ignores the later ones, so 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # front-matter-key-style
 
 Markdown lint rule: require one naming style for top-level front matter keys.
@@ -9,6 +7,7 @@ Mixed key styles make keys hard to guess and easy to misspell. Each top-level ke
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # list-indent
 
 Markdown lint rule: require list items to line up and nested lists to start at the parent content.
@@ -9,6 +7,7 @@ The items of one list must start their marker at the same column, as markdownlin
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

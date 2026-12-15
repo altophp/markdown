@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-bare-urls
 
 Markdown lint rule: require bare URLs to be explicit links.
@@ -11,6 +9,7 @@ In the gfm and github profiles, a bare URL (www., http://, https://, ftp:// or a
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # front-matter-valid
 
 Markdown lint rule: require front matter that decodes.
@@ -9,6 +7,7 @@ Front matter that does not decode breaks site generators, or is silently read as
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

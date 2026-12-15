@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # blank-lines-around
 
 Markdown lint rule: require blank lines around headings, lists, fenced code blocks and tables.
@@ -11,6 +9,7 @@ A heading, list, fenced code block or table written against its neighbour is har
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ````markdown

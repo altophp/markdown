@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # max-heading-length
 
 Markdown lint rule: limit the length of heading text.
@@ -9,6 +7,7 @@ Long headings make long anchors and crowd tables of contents. The length is the 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

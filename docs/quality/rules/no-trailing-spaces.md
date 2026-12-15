@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-trailing-spaces
 
 Markdown lint rule: disallow trailing spaces except Markdown hard breaks.
@@ -11,6 +9,7 @@ Trailing spaces are invisible and produce noisy diffs. Inside a paragraph, space
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown
