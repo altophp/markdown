@@ -18,17 +18,30 @@ The conversion returns `<h1>Hello</h1>` followed by a paragraph containing
 
 - [Installation](installation.md): install the package and verify the runtime.
 - [Getting started](getting-started.md): render and inspect one document.
-- [Conversion](conversion.md): produce HTML or Markdown output.
-- [Documents](documents.md): inspect, query, measure, and edit parsed documents.
-- [Quality](quality.md): lint, fix, and format Markdown.
-- [Extensions](extensions.md): choose or create trusted capabilities.
-- [Syntax](syntax.md): add authoring syntax.
-- [Rendering](rendering.md): control document and HTML output.
-- [Resources](resources.md): resolve imported, included, and embedded content.
+
+## Markdown
+
+- [Language](language.md): the Markdown dialects a profile reads.
+- [Documents](documents.md): query, measure, and inspect parsed content.
+- [Editing](editing.md): move, insert, and replace blocks.
+- [Conversion](conversion.md): produce HTML or Markdown.
 - [Security](security.md): define input, HTML, and resource boundaries.
+- [Performance](performance.md): choose the cheapest processing path.
 - [Errors](errors.md): catch recoverable failures.
-- [Performance](performance.md): select and measure the correct processing path.
-- [Compliance](compliance.md): review supported Markdown specifications.
+
+## Markdown QA
+
+- [Linting](quality/linting.md): report content and policy problems.
+  - [Rules](quality/rules.md): every rule, by category.
+  - [Fixing](quality/fixing.md): apply the safe fixes of enabled rules.
+- [Formatting](quality/formatting.md): normalize selected Markdown style.
+
+## Markdown Extended
+
+- [Extensions](extensions.md): choose bundled capabilities or create one.
+- [Syntax](extensions/syntax.md): add authoring syntax.
+- [Rendering](extensions/rendering.md): control document and HTML output.
+- [Resources](extensions/resources.md): resolve imported, included, and embedded content.
 
 The core has no runtime Composer dependencies. It supports CommonMark, GitHub
 Flavored Markdown, and GitHub-oriented documents. Extensions run as trusted
