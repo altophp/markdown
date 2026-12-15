@@ -25,6 +25,33 @@ A full reference \[text\]\[label\] or a collapsed reference \[label\]\[\] whose 
   [docs]: https://example.com/docs
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+Read the [guide][docs].
+MD . "\n";
+
+$config = LintConfig::none()->withRule('no-undefined-references');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:10 Reference "docs" is not defined.
+```
+
 ## Options
 
 ### `shortcut-syntax`
@@ -41,27 +68,11 @@ Labels never reported, such as x for a task list marker written outside a list.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoUndefinedReferencesOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-undefined-references',
-    options: new NoUndefinedReferencesOptions(
-        shortcutSyntax: false,
-        ignoredLabels: ['x'],
-    ),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-undefined-references:
-    shortcut-syntax: false
-    ignored-labels: ["x"]
+  no-undefined-references: true
 ```

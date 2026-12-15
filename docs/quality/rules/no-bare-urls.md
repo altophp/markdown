@@ -27,8 +27,8 @@ In the gfm and github profiles, a bare URL (www., http://, https://, ftp:// or a
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -51,16 +51,9 @@ See <https://example.com>
 
 ## Configuration
 
-Enable the rule:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-
-$config = LintConfig::none()->withRule('no-bare-urls');
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

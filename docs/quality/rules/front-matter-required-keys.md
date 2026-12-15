@@ -4,7 +4,7 @@
 
 Markdown lint rule: require top-level front matter keys.
 
-Site generators and documentation tools read some keys from every page. Each key of keys the front matter does not define is reported at the opening fence. A document without front matter is accepted, unless `require-front-matter` is set.
+Site generators and documentation tools read some keys from every page. Each key of `keys` the front matter does not define is reported at the opening fence. A document without front matter is accepted, unless `require-front-matter` is set.
 
 ## Example
 
@@ -30,6 +30,39 @@ With `keys` set to `["title","description"]`:
   ---
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Lint\Options\FrontMatterRequiredKeysOptions;
+
+$source = <<<'MD'
+---
+title: Guide
+---
+MD . "\n";
+
+$config = LintConfig::none()->withRule(
+    'front-matter-required-keys',
+    options: new FrontMatterRequiredKeysOptions(keys: ['title', 'description']),
+);
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:1 Front matter is missing the required key "description".
+```
+
 ## Options
 
 ### `keys`
@@ -42,31 +75,16 @@ Top-level keys the front matter must define.
 
 Type `bool`, default `false`.
 
-Report a document without front matter when keys is not empty.
+Report a document without front matter when `keys` is not empty.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\FrontMatterRequiredKeysOptions;
-
-$config = LintConfig::none()->withRule(
-    'front-matter-required-keys',
-    options: new FrontMatterRequiredKeysOptions(
-        keys: ['title', 'description'],
-        requireFrontMatter: false,
-    ),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
   front-matter-required-keys:
     keys: ["title","description"]
-    require-front-matter: false
 ```

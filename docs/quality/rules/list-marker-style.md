@@ -4,7 +4,7 @@
 
 Markdown lint rule: require one bullet list marker.
 
-*fixable when configured*{.rule-fixable}
+*fixable*{.rule-fixable}
 
 Bullet list items marked with -, \* and + render the same, so a mix only adds noise to the source. With the default style, consistent, the marker of the first bullet item of the document is the expected one, as markdownlint MD004. Ordered lists are left to [`ordered-list-numbering`](ordered-list-numbering.md). The fix rewrites the marker, except where the change would merge two adjacent lists or turn a line into a thematic break.
 
@@ -15,17 +15,47 @@ Bullet list items marked with -, \* and + render the same, so a mix only adds no
 
   ```markdown
   - Install
-  * Configure
+    * Composer
+  - Configure
   ```
 
-  - `2:1` List marker must be "-", not "\*".
+  - `2:3` List marker must be "-", not "\*".
 
-- Accepted
+- Fixed
 
   ```markdown
   - Install
+    - Composer
   - Configure
   ```
+
+## Fix
+
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+- Install
+  * Composer
+- Configure
+MD . "\n";
+
+$config = LintConfig::none()->withRule('list-marker-style');
+
+echo Markdown::gfm()->fromString($source)->fix($config)->toMarkdown();
+```
+
+The output is:
+
+```markdown
+- Install
+  - Composer
+- Configure
+```
 
 ## Options
 
@@ -37,23 +67,11 @@ Expected marker: consistent (the first bullet marker of the document), dash, ast
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\ListMarkerStyleOptions;
-
-$config = LintConfig::none()->withRule(
-    'list-marker-style',
-    options: new ListMarkerStyleOptions(style: 'consistent'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  list-marker-style:
-    style: consistent
+  list-marker-style: true
 ```

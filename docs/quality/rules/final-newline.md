@@ -27,8 +27,8 @@ POSIX tools and most editors expect a text file to end with a line ending, and e
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -51,16 +51,9 @@ Some text
 
 ## Configuration
 
-Enable the rule:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-
-$config = LintConfig::none()->withRule('final-newline');
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

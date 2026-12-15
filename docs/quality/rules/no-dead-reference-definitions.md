@@ -29,8 +29,8 @@ A link reference definition that no link uses is dead content, often left behind
 
 ## Fix
 
-`fix()` applies the rule's fix and returns the document; `toMarkdown()`
-writes it back:
+`fix()` applies the fix and returns the document, and `toMarkdown()` returns
+its source:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -63,23 +63,11 @@ Skip definitions whose destination is #, the comment idiom.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoDeadReferenceDefinitionsOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-dead-reference-definitions',
-    options: new NoDeadReferenceDefinitionsOptions(ignoreComments: true),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-dead-reference-definitions:
-    ignore-comments: true
+  no-dead-reference-definitions: true
 ```

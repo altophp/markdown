@@ -27,6 +27,35 @@ A document has one title. A second top-level heading usually means a section was
   ## Usage
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+# Guide
+
+# Usage
+MD . "\n";
+
+$config = LintConfig::none()->withRule('single-h1');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+3:1 Document must contain a single top-level heading.
+```
+
 ## Options
 
 ### `front-matter-title`
@@ -43,23 +72,11 @@ Decoder that reads the front matter instead of the built-in line scan. PHP only.
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\SingleH1Options;
-
-$config = LintConfig::none()->withRule(
-    'single-h1',
-    options: new SingleH1Options(frontMatterTitle: 'title'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  single-h1:
-    front-matter-title: title
+  single-h1: true
 ```

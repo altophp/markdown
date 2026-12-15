@@ -25,18 +25,39 @@ The items of one list must start their marker at the same column, as markdownlin
     - Composer
   ```
 
-## Configuration
+## Lint
 
-Enable the rule:
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+- Install
+    - Composer
+MD . "\n";
 
 $config = LintConfig::none()->withRule('list-indent');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
 ```
 
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The output is:
+
+```text
+2:5 Nested list must start at column 3, the content column of its parent item.
+```
+
+## Configuration
+
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:

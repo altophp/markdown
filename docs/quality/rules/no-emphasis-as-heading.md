@@ -27,6 +27,35 @@ A line in bold or italics looks like a heading but is not one: it gets no anchor
   Run composer.
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+**Installation**
+
+Run composer.
+MD . "\n";
+
+$config = LintConfig::none()->withRule('no-emphasis-as-heading');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:1 Emphasis must not be used as a heading.
+```
+
 ## Options
 
 ### `punctuation`
@@ -37,23 +66,11 @@ Characters that end a sentence: an emphasized line ending with one is not report
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\NoEmphasisAsHeadingOptions;
-
-$config = LintConfig::none()->withRule(
-    'no-emphasis-as-heading',
-    options: new NoEmphasisAsHeadingOptions(punctuation: '.,;:!?'),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  no-emphasis-as-heading:
-    punctuation: ".,;:!?"
+  no-emphasis-as-heading: true
 ```

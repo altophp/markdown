@@ -23,6 +23,33 @@ Long headings make long anchors and crowd tables of contents. The length is the 
   # Installation
   ```
 
+## Lint
+
+`lint()` returns a `LintReport`, and `toArray()` gives each problem its line and
+column:
+
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Markdown;
+
+$source = <<<'MD'
+# How to install, configure and run the application on every supported platform
+MD . "\n";
+
+$config = LintConfig::none()->withRule('max-heading-length');
+$report = Markdown::gfm()->fromString($source)->lint($config);
+
+foreach ($report->toArray()['problems'] as $problem) {
+    echo $problem['line'].':'.$problem['column'].' '.$problem['message']."\n";
+}
+```
+
+The output is:
+
+```text
+1:1 Heading is 77 characters long, more than 60.
+```
+
 ## Options
 
 ### `max`
@@ -39,27 +66,11 @@ Longest heading text accepted for some levels, keyed by level, such as \{"1": 50
 
 ## Configuration
 
-Enable the rule with its options:
-
-```php
-use Alto\Markdown\Lint\LintConfig;
-use Alto\Markdown\Lint\Options\MaxHeadingLengthOptions;
-
-$config = LintConfig::none()->withRule(
-    'max-heading-length',
-    options: new MaxHeadingLengthOptions(
-        max: 60,
-        perLevel: [],
-    ),
-);
-```
-
-In `alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli):
+The PHP example above enables the rule. The same configuration in
+`alto-markdown.yaml`, the configuration file of the
+[command-line tool](https://github.com/altophp/markdown-cli), reads:
 
 ```yaml
 rules:
-  max-heading-length:
-    max: 60
-    per-level: []
+  max-heading-length: true
 ```
