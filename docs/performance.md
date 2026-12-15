@@ -1,31 +1,58 @@
 # Performance
 
-The cost of a call depends on the path it takes. Pick the narrowest path that
-does the job.
+The cost of a call depends on the path it takes. Create the factory once, then
+pick the narrowest path that does the job.
+
+```php
+use Alto\Markdown\Markdown;
+
+$markdown = Markdown::github();
+
+foreach (['# One', '# Two'] as $source) {
+    echo $markdown->toHtml($source."\n");
+}
+```
+
+```html
+<h1>One</h1>
+<h1>Two</h1>
+```
+
+## Reuse the factory
+
+Each call to `Markdown::github()`, `gfm()`, or `commonmark()` builds a new
+factory, and building one costs more than converting a short string. Keep one
+factory per profile, for example as a service in your container, and add
+extensions to it once with `with()`.
 
 ## Choose the right path
 
 | Need | API |
 | --- | --- |
-| Convert once | `Markdown::github()->toHtml($source)` |
-| Convert an inline-only field | `Markdown::github()->toInlineHtml($source)` |
-| Query, lint, or edit | `Markdown::github()->fromString($source)` |
+| Convert once | `$markdown->toHtml($source)` |
+| Convert an inline-only field | `$markdown->toInlineHtml($source)` |
+| Query, lint, or edit | `$markdown->fromString($source)` |
 | Render an existing document | `$document->toHtml()` |
-| Preserve edited source | `$document->toMarkdown()` |
+| Keep edited source | `$document->toMarkdown()` |
 
 ## Convert without a document
 
-Direct conversion skips the document workspace. A document costs more to
-create, then reuses its parsed representation and inline caches across every
-later query, edit, and render.
+Direct conversion is the cheapest way to get HTML once. A document costs more
+to create, then reuses its parsed model across every later query, edit, and
+render: from the second render on, the document is the faster path.
 
-Inline conversion also skips the block scanner: it never creates paragraph,
-heading, list, or reference-definition nodes. Keep it for rich-text fields
-that are already scoped to one line, and use document conversion for
-everything else.
+`toInlineHtml()` reads inline syntax only. Use it for fields that hold one
+line of rich text, such as labels and titles.
 
 ## Read collections lazily
 
 Query results stay lazy until you consume them. `first()` stops at the first
-match, while `all()` and `count()` walk the whole collection, so reach for
+match, while `all()` and `count()` walk the whole collection: reach for
 `first()` whenever one handle answers the question.
+
+## Bound the work
+
+For input from users, set the parse limits of `ParseOptions` so the cost of a
+request stays bounded. [Validate](security/validate.md) lists them.
+
+Continue with [Errors](errors.md).

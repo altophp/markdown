@@ -1,12 +1,21 @@
 # Installation
 
 Install ALTO Markdown in a PHP 8.4 or newer application, then run one smoke
-test to confirm that Composer can load the package.
+test to confirm that Composer loads the package.
 
 ## Requirements
 
-The core has no runtime Composer dependencies. The DOM extension is optional
-and is required only by `HtmlPolicy::curated()`.
+- PHP 8.4 or newer.
+- `ext-ctype`, used by the parser. Most PHP builds enable it.
+- `ext-mbstring`, used by the anchor and reference lint rules.
+- `ext-dom`, optional, used only by `HtmlPolicy::curated()`.
+
+The core has no runtime Composer dependencies. Check the extensions of the PHP
+binary that runs your application:
+
+```bash
+php -m | grep -iE '^(ctype|mbstring|dom)$'
+```
 
 ## Install the package
 
@@ -16,7 +25,7 @@ composer require alto/markdown
 
 ## Verify the installation
 
-Run this file through the same Composer autoloader as the application:
+Save this file as `check.php` at the root of the application:
 
 ```php
 <?php
@@ -28,14 +37,13 @@ use Alto\Markdown\Markdown;
 echo Markdown::commonmark()->toHtml("# Ready\n");
 ```
 
-The command must print:
+Run `php check.php`. It prints:
 
 ```html
 <h1>Ready</h1>
 ```
 
-If Composer cannot resolve the package, verify the PHP version reported by
-`php -v` and the platform requirements reported by `composer check-platform-reqs`.
+When Composer refuses the package, compare `php -v` with the requirements and
+run `composer check-platform-reqs`.
 
-Continue with [Getting started](getting-started.md) to choose a profile and
-reuse a parsed document.
+Continue with [Getting started](getting-started.md).

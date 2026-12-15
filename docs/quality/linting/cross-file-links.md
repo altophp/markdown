@@ -1,7 +1,7 @@
 # Cross-file links
 
-A document alone cannot tell whether `guide.md` or `guide.md#usage` exists.
-Three rules check links to other files when the linter gets a `LinkContext`:
+A document alone cannot tell whether `guide.md` or `guide.md#usage` exists, so
+three rules check links to other files when the linter gets a `LinkContext`:
 
 - [no-dead-relative-links](../rules/no-dead-relative-links.md): the file or
   directory exists;
@@ -9,19 +9,14 @@ Three rules check links to other files when the linter gets a `LinkContext`:
 - [no-dead-cross-file-anchors](../rules/no-dead-cross-file-anchors.md): the
   heading or HTML anchor exists in the other Markdown file.
 
-They are in `recommended()`. Without a context they report nothing, so
-`$document->lint()` keeps working on a single string.
+All three are in `recommended()`. `$document->lint()` passes no context, so
+there they report nothing and a single string still lints cleanly. To run
+them, call `Linter::lint()` with the context of the document.
 
 ## Lint a project
 
-Given a project with a `README.md` and a `docs/guide.md` that has no `Usage`
-heading and no `docs/faq.md`:
-
-```markdown
-# Project
-
-Read the [guide](docs/guide.md#usage) and the [FAQ](docs/faq.md).
-```
+This example writes a project with a `README.md` and a `docs/guide.md` that
+has no `Usage` heading, then lints the README:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -29,12 +24,18 @@ use Alto\Markdown\Lint\Linter;
 use Alto\Markdown\Lint\Link\FilesystemLinkTargetResolver;
 use Alto\Markdown\Markdown;
 
-$resolver = new FilesystemLinkTargetResolver('/path/to/project');
+$root = sys_get_temp_dir().'/cross-file-'.bin2hex(random_bytes(4));
+mkdir($root.'/docs', 0o777, true);
+file_put_contents($root.'/docs/guide.md', "# Guide\n\n## Install\n");
+file_put_contents(
+    $root.'/README.md',
+    "# Project\n\nRead the [guide](docs/guide.md#usage) and the [FAQ](docs/faq.md).\n",
+);
+
+$resolver = new FilesystemLinkTargetResolver($root);
 $linter = new Linter(LintConfig::recommended());
 
-$readme = Markdown::github()->open('/path/to/project/README.md');
-$resolver->addDocument($readme->path(), $readme);
-
+$readme = Markdown::github()->open($root.'/README.md');
 $report = $linter->lint($readme, $resolver->context($readme->path()));
 
 foreach ($report as $problem) {
@@ -47,6 +48,14 @@ no-dead-cross-file-anchors: Link target "docs/guide.md#usage" does not match any
 no-dead-relative-links: Link target "docs/faq.md" does not exist.
 ```
 
+- `new FilesystemLinkTargetResolver(string $root, ?MarkdownFactory $markdown = null)`
+  answers from the files under `$root`, an absolute path. It parses other
+  Markdown files with the given factory, or with the GFM profile.
+- `context(string $documentPath): LinkContext` gives the context of one
+  document, by absolute path.
+- `Linter::lint(MarkdownDocument $document, ?LinkContext $links = null): LintReport`
+  runs the config on the document.
+
 ## How paths resolve
 
 A path resolves from the directory of the document, without its query and
@@ -54,26 +63,49 @@ fragment, and percent-decoded. A path ending with `/` names a directory.
 
 The rules skip a path that leaves the project root, and a path or fragment
 that holds a template placeholder (`{{`, `{%`, or `${`). A path starting with
-`/` resolves from the `root` option of each rule.
+`/` resolves from the `root` option of each rule, and the default `null`
+skips such paths.
 
 ## Share the resolver
 
 `FilesystemLinkTargetResolver` remembers every answer: create one per run and
 share it between documents.
 
-### Documents in memory
+- Other Markdown files are read and parsed the first time a link asks for
+  their anchors.
+- `addDocument(string $path, MarkdownDocument $document)` registers a document
+  you hold in memory, so it is parsed once. It also lets you check text that
+  lives only in memory, such as standard input or a fixed version.
 
-A document passed to `addDocument()` gives its own anchors, so each document
-is parsed once. This also checks text that is not on disk yet, such as
-standard input or a fixed version.
+```php
+use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Linter;
+use Alto\Markdown\Lint\Link\FilesystemLinkTargetResolver;
+use Alto\Markdown\Markdown;
 
-### Other files
+$root = sys_get_temp_dir().'/cross-file-'.bin2hex(random_bytes(4));
+mkdir($root);
+file_put_contents($root.'/README.md', "# Project\n\nRead the [guide](guide.md#usage).\n");
 
-Other Markdown files are read and parsed the first time a link asks for their
-anchors.
+$resolver = new FilesystemLinkTargetResolver($root);
+$guide = Markdown::github()->fromString("# Guide\n\n## Usage\n");
+$resolver->addDocument($root.'/guide.md', $guide);
+
+$readme = Markdown::github()->open($root.'/README.md');
+$report = new Linter(LintConfig::recommended())->lint($readme, $resolver->context($readme->path()));
+
+var_dump($report->isClean());
+```
+
+```text
+bool(true)
+```
 
 ### Other sources
 
-Implement `LinkTargetResolver` to answer from another source, such as a
-virtual file system. `LintRuleMetadata::$crossFile` marks the rules that read
-the context.
+Implement `LinkTargetResolver`, from `Alto\Markdown\Lint\Link`, to answer from
+another source, such as a virtual file system. `LintRuleMetadata::$crossFile`
+marks the rules that read the context.
+
+Next, [Reports](reports.md) turns the byte ranges of a report into lines and
+columns.

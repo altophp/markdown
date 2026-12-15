@@ -1,9 +1,33 @@
 # Passes
 
-`format()` runs ten built-in passes. Each one reads one `MarkdownStyle`
-option.
+`format()` runs ten built-in passes, grouped on this page by what they
+change. Each pass reads its choices from the `MarkdownStyle` you pass,
+described in [Style](style.md):
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("#   Guide\n\n* One\n* Two\n\n\n\n~~~php\necho 1;\n~~~");
+
+$document->format();
+
+echo $document->toMarkdown();
+```
+
+````markdown
+# Guide
+
+- One
+- Two
+
+```php
+echo 1;
+```
+````
 
 ## Markers
+
+The marker passes always run. To keep a marker, set the style to it.
 
 ### bullet-marker
 
@@ -57,11 +81,29 @@ echo 1;
 
 ## Spacing
 
+Each spacing pass has a switch in the style, `true` by default.
+
 ### no-trailing-spaces
 
 Strips spaces and tabs at the end of lines. Two spaces before a line break
 mark a hard break, so a longer run is cut back to two and the break survives.
 Switch: `removeTrailingSpaces`.
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("Hard   \nbreak and tab\t\nEnd.\n");
+
+var_export($document->format()->toMarkdown());
+echo "\n";
+```
+
+```text
+'Hard  
+break and tab
+End.
+'
+```
 
 ### atx-heading-spacing
 
@@ -135,8 +177,20 @@ Another.
 
 ### final-newline
 
-Ends the file with exactly one newline, in the line ending the file already
-uses. Switch: `finalNewline`.
+Ends the file with exactly one newline, in the line ending the file uses.
+Switch: `finalNewline`.
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("One.\r\nTwo.\r\n\r\n\r\n");
+
+echo json_encode($document->format()->toMarkdown())."\n";
+```
+
+```text
+"One.\r\nTwo.\r\n"
+```
 
 ## Tables
 
@@ -160,3 +214,5 @@ becomes, with the default compact layout:
 ```
 
 [Style](style.md#aligned-tables) shows the aligned layout.
+
+Next, [Custom passes](custom-passes.md) adds a pass of your own.

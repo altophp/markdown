@@ -3,12 +3,6 @@
 The `github` profile reads Markdown the way GitHub shows repository files:
 everything in [GFM](gfm.md), plus alerts and any front matter block.
 
-## Alerts
-
-### Render an alert
-
-A block quote whose first line is an alert marker becomes an alert:
-
 ```php
 use Alto\Markdown\Markdown;
 
@@ -27,33 +21,57 @@ MD);
 </div>
 ```
 
-The HTML carries classes and no styles: your stylesheet decides how each alert
-looks.
+## Alerts
 
 ### Alert types
 
-GitHub defines five alerts. The marker is written in uppercase:
+A block quote whose first line is an alert marker becomes an alert. Five
+markers exist: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, and
+`[!CAUTION]`.
 
-| Marker | Class | Title |
-| --- | --- | --- |
-| `[!NOTE]` | `markdown-alert-note` | Note |
-| `[!TIP]` | `markdown-alert-tip` | Tip |
-| `[!IMPORTANT]` | `markdown-alert-important` | Important |
-| `[!WARNING]` | `markdown-alert-warning` | Warning |
-| `[!CAUTION]` | `markdown-alert-caution` | Caution |
+- The class is `markdown-alert-` plus the lowercase name, such as
+  `markdown-alert-tip`.
+- The title is the capitalized name, such as `Tip`.
+- The HTML carries classes and no styles: your stylesheet decides how each
+  alert looks.
 
 ### Alerts in containers
 
-An alert inside a list item or another container renders the same way.
+An alert inside a list item or another container renders the same way:
 
-### Narrower profiles
+```php
+use Alto\Markdown\Markdown;
 
-Under `commonmark` and `gfm`, the same source stays a block quote that starts
-with `[!WARNING]`.
+echo Markdown::github()->toHtml(<<<'MD'
+- Upgrade steps
+
+  > [!TIP]
+  > Run the tests first.
+MD);
+```
+
+```html preview
+<ul>
+<li>
+<p>Upgrade steps</p>
+<div class="markdown-alert markdown-alert-tip">
+<p class="markdown-alert-title">Tip</p>
+<p>Run the tests first.</p>
+</div>
+</li>
+</ul>
+```
+
+### Marker rules
+
+- Write the marker in uppercase. With `[!note]` or an unknown name such as
+  `[!FOO]`, the block quote stays a block quote.
+- Text after the marker on the same line becomes the first line of the alert
+  body.
+- Under `commonmark` and `gfm`, every alert stays a block quote that starts
+  with its marker.
 
 ## Front matter
-
-### Any block
 
 A block that starts the document with `---` or `+++` and closes with the same
 fence is front matter, whatever its content:
@@ -78,15 +96,10 @@ Intro
 <h1>Guide</h1>
 ```
 
-### Compared with GFM
+The `gfm` profile reads this block as a thematic break and a heading, because
+it requires a key on the first line. [Front matter](front-matter.md) covers both rules,
+with reading and decoding.
 
-The [GFM](gfm.md) profile reads this block as a thematic break and a heading,
-because its first line is not a key. [Front matter](front-matter.md) covers
-reading and decoding.
-
-## Choose GitHub
-
-Pick this profile for README files, changelogs, and documentation stored in a
-repository. Alerts and front matter are GitHub platform behavior outside the
-GFM specification, covered by dedicated fixtures. For content without them,
-[GFM](gfm.md) is the narrower choice.
+Alerts and front matter are GitHub platform behavior beyond the GFM
+specification. For content without them, [GFM](gfm.md) is the narrower
+choice. Continue with [Front matter](front-matter.md).

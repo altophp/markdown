@@ -1,88 +1,213 @@
 # Rearrange
 
-Insert, move, clone, replace, and wrap whole top-level blocks. The rest of the
-document keeps its bytes.
+Insert, move, clone, replace, and wrap whole top-level blocks through their
+`Alto\Markdown\Node\Block` handle.
 
-## Move and clone
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Node\Block;
+
+$document = Markdown::github()->fromString(
+    "# Guide\n\nInstall *now*.\n\nUsage   notes.\n",
+);
+
+[$install, $usage] = $document->query()->kind('paragraph')->get()->all();
+
+if ($install instanceof Block && $usage instanceof Block) {
+    $usage->moveBefore($install);
+}
+
+echo $document->toMarkdown();
+```
+
+```markdown
+# Guide
+
+Usage   notes.
+
+Install *now*.
+```
+
+A move is a deletion plus an insertion: the moved block keeps its bytes,
+spacing and markup included.
+
+## Insert content
+
+`insertBefore()` and `insertAfter()` take a string or a `MarkdownFragment`,
+and return a `Collection` of the new blocks:
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("# Guide\n\nFirst.\n");
+
+$inserted = $document->title()?->insertAfter("Intro.\n\n> Read this first.\n");
+
+echo count($inserted ?? [])."\n";
+echo $document->toMarkdown();
+```
+
+```text
+2
+# Guide
+
+Intro.
+
+> Read this first.
+
+First.
+```
+
+Content always lands after the front matter.
+
+## Move a block
+
+`moveBefore(Block $anchor)` and `moveAfter(Block $anchor)` return the moved
+handle, which stays current, as the first example shows.
+
+A heading is one block. Moving it leaves the paragraphs under it in place:
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString(<<<'MD'
+# Guide
+
+## Install
+
+Run Composer.
+
+## Usage
+
+Call render.
+
+MD);
+
+[$install, $usage] = $document->headings(level: 2)->all();
+
+$usage->moveBefore($install);
+
+echo $document->toMarkdown();
+```
+
+```markdown
+# Guide
+
+## Usage
+
+## Install
+
+Run Composer.
+
+Call render.
+```
+
+To work on a heading with its body, use the [section methods](../documents/nodes.md#section).
+
+## Clone a block
+
+`cloneBefore(Block $anchor)` and `cloneAfter(Block $anchor)` copy the block
+next to the anchor and return the handle of the copy:
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Node\Block;
+
+$document = Markdown::github()->fromString("# Guide\n\nRun *Composer*.\n");
+
+$step = $document->query()->kind('paragraph')->get()->first();
+
+if ($step instanceof Block) {
+    $step->cloneAfter($step);
+}
+
+echo $document->toMarkdown();
+```
+
+```markdown
+# Guide
+
+Run *Composer*.
+
+Run *Composer*.
+```
+
+## Replace a block
+
+`replaceWith()` takes a string or a `MarkdownFragment` and returns a
+`Collection` of the replacement blocks. An empty string removes the block:
+
+```php
+use Alto\Markdown\Markdown;
+
+$document = Markdown::github()->fromString("# Old title\n\nBody.\n");
+
+$document->title()?->replaceWith("# New title\n\nIntro.\n");
+
+echo $document->toMarkdown();
+```
+
+```markdown
+# New title
+
+Intro.
+
+Body.
+```
+
+## Wrap a block
+
+`wrap(BlockWrapper $wrapper)` puts the block inside a new container and
+returns the handle of that container. `Alto\Markdown\Operation\BlockWrapper`
+has three constructors:
+
+- `BlockWrapper::quote()` for a block quote;
+- `BlockWrapper::bullet(string $marker = '-')` for a bullet item;
+- `BlockWrapper::ordered(int $start = 1, string $delimiter = '.')` for an
+  ordered item.
 
 ```php
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Node\Block;
 use Alto\Markdown\Operation\BlockWrapper;
 
-$document = Markdown::github()->fromString(
-    "# Guide\n\nInstall instructions.\n\nUsage instructions.\n",
-);
+$document = Markdown::github()->fromString("# Guide\n\nInstall *now*.\n");
 
-$paragraphs = $document->query()->kind('paragraph')->get()->all();
-$install = $paragraphs[0] ?? null;
-$usage = $paragraphs[1] ?? null;
+$paragraph = $document->query()->kind('paragraph')->get()->first();
 
-if (!$install instanceof Block || !$usage instanceof Block) {
-    throw new \LogicException('Expected two top-level paragraphs.');
+if ($paragraph instanceof Block) {
+    $paragraph->wrap(BlockWrapper::ordered(start: 3, delimiter: ')'));
 }
 
-$usage->moveBefore($install);
-$copy = $install->cloneAfter($install);
-$quoted = $copy->wrap(BlockWrapper::quote());
+echo $document->toMarkdown();
 ```
 
-- `moveBefore()` and `moveAfter()` keep the moved handle current and return it.
-- `cloneBefore()` and `cloneAfter()` return a new handle of the same block type.
-- The destination must belong to the same document.
+```markdown
+# Guide
 
-## Replace and wrap
-
-```php
-use Alto\Markdown\Markdown;
-use Alto\Markdown\Operation\BlockWrapper;
-
-$document = Markdown::github()->fromString("# Old title\n");
-$title = $document->title();
-
-if ($title !== null) {
-    $replacements = $title->replaceWith("# New title\n\nNew instructions.\n");
-}
-
-$quote = BlockWrapper::quote();
-$bullet = BlockWrapper::bullet();
-$ordered = BlockWrapper::ordered(start: 3, delimiter: ')');
+3) Install *now*.
 ```
 
-- `replaceWith()` takes a string or a `MarkdownFragment` and returns the
-  replacement blocks. An empty string removes the block.
-- `wrap()` returns the new outer container: a block quote, a bullet item, or an
-  ordered item.
-- After a replace or a wrap, the original handle is stale: use the returned
-  handles.
+## Handles after a change
 
-## Insert
+- `moveBefore()` and `moveAfter()` keep the moved handle current.
+- After `replaceWith()` or `wrap()`, the original handle is stale: its
+  `exists()` returns `false`. Use the returned handles.
 
-- Insertion takes a string or a `MarkdownFragment`.
-- Content always lands after the front matter.
+## Limits
 
-## Top-level blocks only
+Every refusal below throws `Alto\Markdown\Exception\InvalidMarkdownArgumentException`:
 
-A top-level block is a direct child of the document: a heading, a paragraph, a
-list, a table, a code block, or an HTML block.
+- A nested block, such as a paragraph inside a list item or a block quote.
+  Queries read it, and these operations accept top-level blocks only: direct
+  children of the document.
+- An anchor from another document.
+- The front matter block. Use `replaceContent()` from
+  [Front matter](../language/front-matter.md).
+- An insertion that would create front matter at the start of the document.
 
-- A paragraph inside a list item or a block quote is nested. Queries read it;
-  these operations reject it rather than guess list or quote prefixes.
-- A heading is one block. Moving or wrapping an `h2` leaves the paragraphs under
-  it in place. To change a heading with its body, use the
-  [section methods](content.md#sections).
-- Not supported yet: moving, cloning, or wrapping a complete section.
+Each operation works on one block, and a section spans several blocks: to
+change a heading together with its body, use the
+[section methods](../documents/nodes.md#section).
 
-## What stays untouched
-
-- The BOM and the source line endings.
-- Every byte outside the change: a move is a deletion plus an insertion, so the
-  moved block and its neighbours are not re-rendered.
-- The order of pending work: when edits overlap, Alto widens to a safe patch
-  rather than reordering them.
-- The front matter: generic operations reject it; use `replaceContent()`.
-- The document shape: Alto checks the future block order first, so a thematic
-  break can never turn the next block into front matter.
-
-These operations change structure only. Attributes and metadata on native
-blocks stay out of their reach.
+Continue with [Save files](save.md).

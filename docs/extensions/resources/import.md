@@ -1,72 +1,82 @@
 # Import
 
-`ImportExtension` reads a bounded resource and renders its bytes as an escaped
-code block without parsing them as Markdown.
-
-## Configure
+`ImportExtension` reads a file through your resolver and renders its bytes as
+an escaped code block, so `@import "hello.php"` shows the file as code:
 
 ```php
 use Alto\Markdown\Extension\Import\ImportExtension;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Resource\FilesystemResourceResolver;
 
-$resolver = new FilesystemResourceResolver(
-    root: __DIR__.'/content',
-    allowedExtensions: ['php'],
-    maxBytes: 100_000,
-);
+$root = sys_get_temp_dir().'/import-'.bin2hex(random_bytes(4));
+mkdir($root);
+file_put_contents($root.'/hello.php', "<?php\n\necho 'Hello';\n");
 
-$markdown = Markdown::commonmark()->with(new ImportExtension($resolver));
+$markdown = Markdown::github()->with(new ImportExtension(
+    new FilesystemResourceResolver(root: $root, allowedExtensions: ['php'], maxBytes: 100_000),
+));
+
+echo $markdown->toHtml("@import \"hello.php\" {lang: php}\n");
 ```
-
-Assume `content/snippet.php` contains:
-
-```php
-<?php
-echo 'Hello';
-```
-
-## Markdown
-
-```markdown
-@import "snippet.php" {lang: php}
-```
-
-## HTML
 
 ```html
 <pre><code class="language-php">&lt;?php
+
 echo &apos;Hello&apos;;
 </code></pre>
 ```
 
+## Syntax
+
+`@import "reference"` starts at column zero, outside an open paragraph, and
+may end with options in braces. The bytes are always code: Markdown in the
+file stays as written.
+
 ## Options
 
-Options follow the quoted resource reference inside braces.
+Options follow the reference inside braces, as in
+`{lines: 3-4, lang: php, indent: 4}`:
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `lines` | All lines | Selects one 1-based line or an inclusive range such as `2-8` |
-| `lang` | None | Adds the corresponding `language-*` class to the code element |
-| `indent` | `0` | Adds up to 32 spaces to every imported line |
+- `lines` (default: all lines): one 1-based line, such as `3`, or an
+  inclusive range, such as `3-4`, up to 1,000,000;
+- `lang` (default: none): adds the `language-*` class, up to 64 bytes;
+- `indent` (default `0`): adds up to 32 spaces to every imported line.
 
-Line numbers cannot exceed 1,000,000. Language identifiers are limited to 64
-bytes. An invalid directive remains literal and performs no resource read.
+```php
+use Alto\Markdown\Extension\Import\ImportExtension;
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Resource\FilesystemResourceResolver;
+
+$root = sys_get_temp_dir().'/import-'.bin2hex(random_bytes(4));
+mkdir($root);
+file_put_contents($root.'/hello.php', "<?php\n\necho 'Hello';\necho 'World';\n");
+
+$markdown = Markdown::github()->with(new ImportExtension(
+    new FilesystemResourceResolver(root: $root, allowedExtensions: ['php']),
+));
+
+echo $markdown->toHtml("@import \"hello.php\" {lines: 3-4, lang: php, indent: 4}\n");
+```
+
+```html
+<pre><code class="language-php">    echo &apos;Hello&apos;;
+    echo &apos;World&apos;;</code></pre>
+```
+
+## Limits and failures
+
+- The file is read once, while the document is parsed, and later renders
+  reuse those bytes. `toMarkdown()` keeps the `@import` line.
+- A directive with invalid options stays as literal text and reads nothing.
+- A `lines` range past the end of the file renders an empty code block.
+- A rejected reference throws, as
+  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  describes.
 
 ## Security
 
-The directive must start at column zero outside an open paragraph. Imported
-bytes are always escaped as code, including under permissive HTML policies.
-Resolution happens once while parsing; later renders perform no I/O.
+Imported bytes are always escaped as code, including under permissive HTML
+policies. The resolver decides which files exist: `FilesystemResourceResolver`
+keeps every read below its root.
 
-The resolver defines the available resources. `FilesystemResourceResolver`
-accepts relative paths only, rejects parent traversal and symlink components,
-and enforces both the extension allowlist and `maxBytes`.
-
-## When a resource is rejected
-
-Check that the requested path is relative to the configured resolver root,
-uses an allowed extension, and fits the byte limit. Verify the file exists and
-is readable. Keep the root bounded when correcting a rejected path; do not
-broaden filesystem authority to accept untrusted references. See
-[Security](../../security.md) and [Errors](../../errors.md).
+Next, [Include](include.md) expands Markdown files into the document.
