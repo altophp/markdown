@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # front-matter-allowed-keys
 
 Markdown lint rule: restrict top-level front matter keys to a list.
@@ -11,6 +9,7 @@ A misspelled key is ignored by the tool that reads the front matter. Each top-le
 With `keys` set to `["title","description"]`:
 
 {.rule-example}
+
 - Reported
 
   ```markdown

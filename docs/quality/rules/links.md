@@ -1,11 +1,10 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # Links
 
 Markdown lint rules for links, images, and references that must resolve. See
 [Linting](../linting.md) to run them and [Fixing](../fixing.md) to apply their fixes.
 
 {.rule-index}
+
 - [`no-bare-urls`](no-bare-urls.md) Require bare URLs to be explicit links *fixable*{.rule-fixable}
 - [`no-dead-anchor`](no-dead-anchor.md) Disallow fragment links to missing headings or HTML anchors
 - [`no-dead-cross-file-anchors`](no-dead-cross-file-anchors.md) Disallow links to missing headings or HTML anchors of another Markdown file

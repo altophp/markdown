@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # single-h1
 
 Markdown lint rule: allow only one top-level heading.
@@ -9,6 +7,7 @@ A document has one title. A second top-level heading usually means a section was
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

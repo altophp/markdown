@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-dead-anchor
 
 Markdown lint rule: disallow fragment links to missing headings or HTML anchors.
@@ -9,6 +7,7 @@ A fragment link (#section) must match the GitHub anchor of a heading in the same
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-undefined-references
 
 Markdown lint rule: disallow references to undefined link labels.
@@ -9,6 +7,7 @@ A full reference \[text\]\[label\] or a collapsed reference \[label\]\[\] whose 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

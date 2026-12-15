@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # Rules
 
 Every built-in lint rule, by category. A fixable rule attaches a safe fix to

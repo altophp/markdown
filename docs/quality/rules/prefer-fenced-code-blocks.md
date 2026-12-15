@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # prefer-fenced-code-blocks
 
 Markdown lint rule: prefer fenced code blocks over indented code blocks.
@@ -11,6 +9,7 @@ Indented code blocks cannot declare a language and are easy to create by acciden
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

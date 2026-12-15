@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-empty-links
 
 Markdown lint rule: disallow links and images with empty destinations.
@@ -9,6 +7,7 @@ A link without a destination, or with a lone "#", points at the current page. An
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

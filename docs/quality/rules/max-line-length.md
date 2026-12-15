@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # max-line-length
 
 Markdown lint rule: limit the length of lines.
@@ -9,6 +7,7 @@ Long lines are hard to read in a terminal and produce wide diffs. Length counts 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

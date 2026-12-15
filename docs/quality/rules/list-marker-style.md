@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # list-marker-style
 
 Markdown lint rule: require one bullet list marker.
@@ -11,6 +9,7 @@ Bullet list items marked with -, \* and + render the same, so a mix only adds no
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

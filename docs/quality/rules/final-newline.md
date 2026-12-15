@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # final-newline
 
 Markdown lint rule: require exactly one final newline.
@@ -11,6 +9,7 @@ POSIX tools and most editors expect a text file to end with a line ending, and e
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

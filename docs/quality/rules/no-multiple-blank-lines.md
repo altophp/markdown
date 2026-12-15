@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-multiple-blank-lines
 
 Markdown lint rule: disallow consecutive blank lines.
@@ -11,6 +9,7 @@ More than `max` consecutive blank lines render as one and only add noise to the 
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

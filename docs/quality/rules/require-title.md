@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # require-title
 
 Markdown lint rule: require the document to start with a top-level heading.
@@ -9,6 +7,7 @@ The first block of the document must be a level 1 heading. Front matter and lead
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown

@@ -1,5 +1,3 @@
-<!-- Generated from the rule registry. Do not edit. -->
-
 # no-skipped-heading-levels
 
 Markdown lint rule: require heading levels to increase one level at a time.
@@ -9,6 +7,7 @@ Heading levels describe the outline. Going from level 1 to level 3 skips a level
 ## Example
 
 {.rule-example}
+
 - Reported
 
   ```markdown
