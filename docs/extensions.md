@@ -17,13 +17,12 @@ $factory = Markdown::github()->with(
 
 Choose bundled extensions by outcome:
 
-- [Syntax](syntax.md) adds author-facing Markdown constructs.
-- [Rendering](rendering.md) projects or decorates document output.
-- [Resources](resources.md) resolves bounded external content.
+- [Syntax](extensions/syntax.md) adds author-facing Markdown constructs.
+- [Rendering](extensions/rendering.md) projects or decorates document output.
+- [Resources](extensions/resources.md) resolves bounded external content.
 
 ## Development
 
-- [Compatibility](extensions/compatibility.md): understand extension versioning.
 - [Extension points](extensions/extension-points.md): select the correct contract.
 - [Custom extension](extensions/custom.md): register trusted application behavior.
 

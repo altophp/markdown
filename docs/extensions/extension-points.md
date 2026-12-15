@@ -38,5 +38,4 @@ dynamic values through their output context. Source transforms must return
 validated patches. Resource behavior must receive explicit authority from the
 application.
 
-See [Custom extension](custom.md) for a complete small metric and
-[Compatibility](compatibility.md) for the public versioning boundary.
+See [Custom extension](custom.md) for a complete small metric.
