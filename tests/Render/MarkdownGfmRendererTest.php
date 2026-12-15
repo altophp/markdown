@@ -38,7 +38,7 @@ final class MarkdownGfmRendererTest extends TestCase
         $document = Markdown::commonmark()->fromString("| a |\n| --- |\n");
 
         self::assertSame(0, $document->stats()->tableCount);
-        self::assertSame("\\| a \\|\n\\| \\-\\-\\- \\|\n", $document->toMarkdown(new RenderOptions()));
+        self::assertSame("| a |\n| --- |\n", $document->toMarkdown(new RenderOptions()));
     }
 
     public function testNormalizedTableKeepsColumnAlignments(): void
@@ -64,7 +64,7 @@ final class MarkdownGfmRendererTest extends TestCase
     public function testCommonMarkDoesNotPromoteStrikethroughSyntax(): void
     {
         self::assertSame(
-            "\\~\\~gone\\~\\~\n",
+            "~~gone~~\n",
             Markdown::commonmark()->fromString("~~gone~~\n")->toMarkdown(new RenderOptions()),
         );
     }
@@ -72,7 +72,7 @@ final class MarkdownGfmRendererTest extends TestCase
     public function testGfmDoesNotPromoteGithubAlertSyntax(): void
     {
         self::assertSame(
-            "> \\[\\!NOTE\\]\n> Body\n",
+            "> \\[!NOTE\\]\n> Body\n",
             Markdown::gfm()->fromString("> [!NOTE]\n> Body\n")->toMarkdown(new RenderOptions()),
         );
     }

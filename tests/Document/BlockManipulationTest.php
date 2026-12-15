@@ -345,7 +345,7 @@ final class BlockManipulationTest extends TestCase
         $paragraphs[0]->cloneAfter($paragraphs[1]);
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
-        self::assertSame("# Title\n\nCopy\\.\n\nEnd\\.\n\nCopy\\.\n\nCopy\\.\n", $lowered->bytes);
+        self::assertSame("# Title\n\nCopy.\n\nEnd.\n\nCopy.\n\nCopy.\n", $lowered->bytes);
         self::assertCount(1, $lowered->fallbacks);
     }
 
@@ -389,7 +389,7 @@ final class BlockManipulationTest extends TestCase
         $replacement = $old->replaceWith($fragment);
 
         self::assertCount(1, $replacement);
-        self::assertSame("# Title\r\rNew\\.", $document->toMarkdown());
+        self::assertSame("# Title\r\rNew.", $document->toMarkdown());
     }
 
     public function testReplaceCannotOpenFrontMatterAtDocumentStart(): void
@@ -534,7 +534,7 @@ final class BlockManipulationTest extends TestCase
         $paragraphs[1]->moveAfter($title);
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
-        self::assertSame("# Title\n\nEnd\\.\n\nInserted\\.\n\nMove\\.\n", $lowered->bytes);
+        self::assertSame("# Title\n\nEnd.\n\nInserted.\n\nMove.\n", $lowered->bytes);
         self::assertCount(1, $lowered->fallbacks);
     }
 
@@ -549,7 +549,7 @@ final class BlockManipulationTest extends TestCase
         $title->insertAfter('Inserted.');
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
-        self::assertSame("# Title\n\nInserted\\.\n\nEnd\\.\n\nMove\\.\n", $lowered->bytes);
+        self::assertSame("# Title\n\nInserted.\n\nEnd.\n\nMove.\n", $lowered->bytes);
         self::assertCount(1, $lowered->fallbacks);
     }
 
@@ -564,7 +564,7 @@ final class BlockManipulationTest extends TestCase
         $paragraphs[0]->cloneAfter($title);
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
-        self::assertSame("# Title\n\nMove\\.\n\nEnd\\.\n\nMove\\.\n", $lowered->bytes);
+        self::assertSame("# Title\n\nMove.\n\nEnd.\n\nMove.\n", $lowered->bytes);
         self::assertCount(1, $lowered->fallbacks);
     }
 

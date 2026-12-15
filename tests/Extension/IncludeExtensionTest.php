@@ -64,7 +64,7 @@ final class IncludeExtensionTest extends TestCase
         self::assertCount(6, $resolver->requests);
         self::assertSame($source, $document->toMarkdown());
         self::assertSame(
-            "Before\\.\n\n@include \"guide.md\"\n\nAfter\\.\n",
+            "Before.\n\n@include \"guide.md\"\n\nAfter.\n",
             $document->toMarkdown(new RenderOptions()),
         );
         self::assertCount(1, $document->query()->kind('include:block')->get()->all());

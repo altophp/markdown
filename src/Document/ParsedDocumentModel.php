@@ -396,6 +396,11 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
     public function blockMarkdown(NodeId $id): string
     {
+        return $this->unchangedBlockMarkdown($id) ?? new MarkdownRenderer()->renderBlock($this, $id->ordinal);
+    }
+
+    public function unchangedBlockMarkdown(NodeId $id): ?string
+    {
         $range = $this->blockSourceRange($id);
 
         if (
@@ -412,7 +417,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
             return substr($this->source()->bytes, $range->startOffset, $range->endOffset - $range->startOffset);
         }
 
-        return new MarkdownRenderer()->renderBlock($this, $id->ordinal);
+        return null;
     }
 
     public function blocksAreAtPosition(NodeId $target, NodeId $anchor, BlockInsertPosition $position): bool

@@ -58,7 +58,7 @@ final class PublicInlineExtensionTest extends TestCase
             ->fromString($source);
 
         self::assertSame($source, $document->toMarkdown());
-        self::assertSame("A ^^marked^^ value\\.\n", $document->toMarkdown(new RenderOptions()));
+        self::assertSame("A ^^marked^^ value.\n", $document->toMarkdown(new RenderOptions()));
     }
 
     public function testCustomNodeKeepsSemanticPlainTextAndQualifiedKind(): void
@@ -114,7 +114,7 @@ final class PublicInlineExtensionTest extends TestCase
 
         self::assertSame($expected, $factory->toHtml($source));
         self::assertSame($expected, $factory->fromString($source)->toHtml());
-        self::assertSame("A **strong** value with \\^ carets\\.\n", $factory->fromString($source)->toMarkdown(new RenderOptions()));
+        self::assertSame("A **strong** value with ^ carets.\n", $factory->fromString($source)->toMarkdown(new RenderOptions()));
         self::assertSame(0, Instrumentation::$extensionInlineParserAttempts);
         self::assertSame(0, Instrumentation::$extensionInlineRendererLookups);
     }
@@ -126,7 +126,7 @@ final class PublicInlineExtensionTest extends TestCase
 
         self::assertSame("<p>Plain text.</p>\n", $factory->toHtml("Plain text.\n"));
         self::assertSame("<p>Plain text.</p>\n", $factory->fromString("Plain text.\n")->toHtml());
-        self::assertSame("Plain text\\.\n", $factory->fromString("Plain text.\n")->toMarkdown(new RenderOptions()));
+        self::assertSame("Plain text.\n", $factory->fromString("Plain text.\n")->toMarkdown(new RenderOptions()));
         self::assertSame(0, Instrumentation::$extensionInlineParserAttempts);
         self::assertSame(0, Instrumentation::$extensionInlineRendererLookups);
     }
@@ -157,7 +157,7 @@ final class PublicInlineExtensionTest extends TestCase
 
         self::assertSame($expectedHtml, $factory->toHtml($source));
         self::assertSame($expectedHtml, $document->toHtml());
-        self::assertSame("> A ^^first\n> second^^ value\\.\n", $document->toMarkdown(new RenderOptions()));
+        self::assertSame("> A ^^first\n> second^^ value.\n", $document->toMarkdown(new RenderOptions()));
 
         $model = $document->model();
         self::assertInstanceOf(ParsedDocumentModel::class, $model);

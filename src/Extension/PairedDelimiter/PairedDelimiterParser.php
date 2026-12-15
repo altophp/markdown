@@ -43,7 +43,16 @@ final readonly class PairedDelimiterParser implements InlineParser
         }
 
         $contentStart = \strlen($this->opening);
+        $first = $remaining[$contentStart] ?? '';
+        if ('' === $first || self::isWhitespace($first)) {
+            return null;
+        }
+
         $closing = strpos($remaining, $this->closing, $contentStart);
+        while (false !== $closing && self::isWhitespace($remaining[$closing - 1])) {
+            $closing = strpos($remaining, $this->closing, $closing + 1);
+        }
+
         if (false === $closing || $closing === $contentStart) {
             return null;
         }
@@ -57,5 +66,10 @@ final readonly class PairedDelimiterParser implements InlineParser
             $context->offset() + $closing + \strlen($this->closing),
             new InlineNode($text),
         );
+    }
+
+    private static function isWhitespace(string $byte): bool
+    {
+        return ' ' === $byte || "\t" === $byte || "\n" === $byte || "\r" === $byte;
     }
 }

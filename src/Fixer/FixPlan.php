@@ -110,7 +110,11 @@ final readonly class FixPlan
             }
 
             foreach ($existing as $existingPatch) {
-                if ($this->collides($existingPatch, $patch) && !$this->isComposableEofInsertion($model, $existingPatch, $patch)) {
+                [$first, $second] = $patch->range->startOffset < $existingPatch->range->startOffset
+                    ? [$patch, $existingPatch]
+                    : [$existingPatch, $patch];
+
+                if ($this->collides($first, $second) && !$this->isComposableEofInsertion($model, $existingPatch, $patch)) {
                     throw new PatchConflictException(\sprintf('Fix operation "%s" overlaps an already journaled source patch at [%d, %d) and [%d, %d).', $operation->describe(), $existingPatch->range->startOffset, $existingPatch->range->endOffset, $patch->range->startOffset, $patch->range->endOffset));
                 }
             }

@@ -47,7 +47,7 @@ final class PairedDelimiterExtensionTest extends TestCase
         self::assertSame($expected, $document->toHtml());
         self::assertSame($source, $document->toMarkdown());
         self::assertSame(
-            "Keep ++this & **literal**++ text\\.\n",
+            "Keep ++this & **literal**++ text.\n",
             $document->toMarkdown(new RenderOptions()),
         );
     }

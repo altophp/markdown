@@ -106,6 +106,20 @@ final class MarkdownRenderer implements Renderer
         );
     }
 
+    public function renderKeepingUnchangedBlocks(ParsedDocumentModel $model): string
+    {
+        return $this->renderNode(
+            $model,
+            $model->rootNodeId()->ordinal,
+            new RenderContext(
+                $this,
+                null,
+                $model->compiledProfile()->nodeKinds->find(AttributesExtension::BLOCK_KIND)?->id,
+                keepUnchangedBlocks: true,
+            ),
+        );
+    }
+
     public function renderBlock(ParsedDocumentModel $model, int $ordinal, ?RenderOptions $options = null): string
     {
         return $this->renderNode(
@@ -196,7 +210,7 @@ final class MarkdownRenderer implements Renderer
 
             if (MarkdownBlockFrame::LIST === $top->kind) {
                 $item = new MarkdownBlockFrame(MarkdownBlockFrame::ITEM, $cursor, $model->firstChildOrdinal($cursor));
-                $item->marker = $top->ordered ? $top->number . '.' : $context->style()->bulletMarker;
+                $item->marker = $top->ordered ? $top->number . $context->style()->orderedListDelimiter : $context->style()->bulletMarker;
                 $item->loose = $top->loose;
                 ++$top->number;
                 $stack[] = $item;
