@@ -31,6 +31,24 @@ Replacements apply inside emphasis, links, and GFM table cells. Code spans,
 escaped punctuation, and raw HTML keep their characters; the active HTML
 policy still decides what happens to that HTML.
 
+Normalized `toMarkdown()` escapes `.`, `-`, and quotes only where the extension
+would replace them, so a sentence keeps its plain final period:
+
+```php
+use Alto\Markdown\Extension\SmartPunctuation\SmartPunctuationExtension;
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\RenderOptions;
+
+$document = Markdown::github()->with(new SmartPunctuationExtension())
+    ->fromString("Wait\\... it is ready -- now.\n");
+
+echo $document->toMarkdown(new RenderOptions());
+```
+
+```markdown
+Wait\... it is ready -- now.
+```
+
 ## Options
 
 `new SmartPunctuationExtension(?SmartPunctuationPolicy $policy = null)` takes a

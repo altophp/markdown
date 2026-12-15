@@ -65,6 +65,10 @@
 - `HtmlPolicy::allowsUrl()` answers what rendering does: a policy that filters no URL, such as `spec()`, allows every URL.
 - Declare `ext-ctype` and `ext-mbstring` in `composer.json`.
 - Fix `fix()` then `format()` throwing `PatchConflictException` on disjoint patches: the collision check against journaled patches no longer depends on their order.
+- Normalized `toMarkdown()` keeps the source marker of a list next to a list of the same type, as `format()` does, so `1. a` + `2) b` and `- a` + `* b` stay two lists.
+- Normalized `toMarkdown()` prints link reference definitions (`[label]: destination "title"`) instead of throwing `RenderException`. It also escapes a `!` right before a link and parentheses in link destinations, so both parse back the same.
+- Normalized `toMarkdown()` escapes an inline extension trigger only where the extension would transform the text: with `SmartPunctuationExtension`, a final period stays plain.
+- `CodeBlock::replaceCode()` writes the fences and code lines with the dominant line ending of the document, and `code()` reads the new code with LF line endings, as for parsed code.
 
 ## [0.9.0] - 2026-08-07
 
