@@ -36,6 +36,8 @@ final class RenderContext
 
     private int $depth = 0;
 
+    private ?InlineRenderer $inlineRenderer = null;
+
     /**
      * Printed children keyed by container ordinal, populated only while the
      * iterative driver finalizes that container.
@@ -48,6 +50,7 @@ final class RenderContext
         private readonly MarkdownRenderer $renderer,
         ?RenderOptions $options,
         private readonly ?int $attachedBlockKind = null,
+        private readonly bool $keepUnchangedBlocks = false,
     ) {
         $this->style = null === $options || null === $options->style ? new MarkdownStyle() : $options->style;
     }
@@ -74,7 +77,7 @@ final class RenderContext
 
     public function renderInlines(ParsedDocumentModel $model, int $ordinal): string
     {
-        return new InlineRenderer($this->style)->renderBlock($model, $ordinal);
+        return ($this->inlineRenderer ??= new InlineRenderer($this->style))->renderBlock($model, $ordinal);
     }
 
     /**
@@ -143,8 +146,13 @@ final class RenderContext
         $ordinals = [];
         $child = $model->firstChildOrdinal($ordinal);
 
+        $keepUnchanged = $this->keepUnchangedBlocks && $model->isRoot($model->currentNodeId($ordinal));
+
         while (ParseTape::NONE !== $child) {
-            $rendered[] = $this->renderer->renderNode($model, $child, $this);
+            $unchanged = $keepUnchanged ? $model->unchangedBlockMarkdown($model->currentNodeId($child)) : null;
+            $rendered[] = null === $unchanged
+                ? $this->renderer->renderNode($model, $child, $this)
+                : str_replace(["\r\n", "\r"], "\n", rtrim($unchanged, "\r\n"));
             $ordinals[] = $child;
             $child = $model->nextSiblingOrdinal($child);
         }

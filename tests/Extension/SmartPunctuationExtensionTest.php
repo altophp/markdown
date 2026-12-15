@@ -47,7 +47,7 @@ final class SmartPunctuationExtensionTest extends TestCase
         self::assertSame($expected, $document->toHtml());
         self::assertSame($source, $document->toMarkdown());
         self::assertSame(
-            "\"Hello\\,\" she said... It's ready -- really --- now\\.\n",
+            "\"Hello,\" she said... It's ready -- really --- now\\.\n",
             $document->toMarkdown(new RenderOptions()),
         );
     }

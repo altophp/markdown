@@ -28,7 +28,7 @@ final readonly class CodeBlockTitleDecorator implements HtmlNodeDecorator
     public function decorate(HtmlNodeOutputContext $context, string $html): string
     {
         $title = CodeBlockTitleInfoParser::title($context->string('info'), $this->policy);
-        if (null === $title) {
+        if (null === $title || '' === trim($title)) {
             return $html;
         }
 

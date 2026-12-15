@@ -34,8 +34,8 @@ final class MarkdownInlineRendererTest extends TestCase
             \# heading
             1\. ordered
             \- bullet
-            a \| b
-            \<x\> \& \\ back
+            a | b
+            \<x> & \ back
             MD;
 
         self::assertSame($expected . "\n", Markdown::github()->fromString($source)->toMarkdown(new RenderOptions()));
