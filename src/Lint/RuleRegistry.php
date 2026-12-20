@@ -544,9 +544,9 @@ final class RuleRegistry
             'recommended' => true,
             'fixable' => true,
             'optionsClass' => ParagraphLayoutOptions::class,
-            'description' => 'Markdown ignores the whitespace before a paragraph and before its continuation lines, so it only adds noise. The fix removes it, keeping the prefix a quote or a list needs, and keeps the indentation of a line whose first word would otherwise open a block. With width (80 by default), the rule also reports a paragraph that is not wrapped at that many characters, and the fix joins its soft line breaks and breaks it before the first word that passes the width. A hard break, a code span, inline HTML, an image, an autolink, a link destination and a word longer than the width stay whole, and no line starts with a word that would open a block. Code, HTML, tables, headings and front matter are left alone.',
+            'description' => 'Markdown ignores the whitespace before a paragraph and before its continuation lines, so it only adds noise. The fix removes it, keeping the prefix a quote or a list needs, and keeps the indentation of a line whose first word would otherwise open a block. With width set, the rule also reports a paragraph that is not wrapped at that many characters, and the fix joins its soft line breaks and breaks it before the first word that passes the width. A hard break, a code span, inline HTML, an image, an autolink, a link destination and a word longer than the width stay whole, and no line starts with a word that would open a block. Code, HTML, tables, headings and front matter are left alone.',
             'options' => [
-                'width' => 'Width paragraphs are wrapped at, in characters, 20 or more (80 by default). Null leaves line breaks alone.',
+                'width' => 'Width paragraphs are wrapped at, in characters, 20 or more. Null, the default, leaves line breaks alone.',
                 'indent' => 'Report whitespace Markdown ignores at the start of paragraph lines.',
             ],
             'example' => [
