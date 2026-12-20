@@ -31,7 +31,7 @@ final class MarkdownBuilderTest extends TestCase
             ->thematicBreak();
 
         self::assertSame(
-            "# Title\n\nBody\\.\n\n```php\necho \"ok\";\n```\n\n- One\n- Two\n\n> Quote \\> here\n\n---\n",
+            "# Title\n\nBody.\n\n```php\necho \"ok\";\n```\n\n- One\n- Two\n\n> Quote > here\n\n---\n",
             $builder->toMarkdown(),
         );
     }
@@ -60,7 +60,7 @@ final class MarkdownBuilderTest extends TestCase
             ->codeBlock(null, "```\n")
             ->toFragment();
 
-        self::assertSame("<!-- raw -->\n\nA \\| B\n\n````\n```\n````\n", $fragment->toMarkdown());
+        self::assertSame("<!-- raw -->\n\nA | B\n\n````\n```\n````\n", $fragment->toMarkdown());
     }
 
     public function testEmptyBuildersProduceEmptyContent(): void

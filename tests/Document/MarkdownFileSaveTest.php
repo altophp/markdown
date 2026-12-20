@@ -168,7 +168,7 @@ final class MarkdownFileSaveTest extends TestCase
         }
 
         self::assertSame('guide.md', $file->path());
-        self::assertSame("# Guide\n\nFirst.\n\n", file_get_contents($firstPath));
+        self::assertSame("# Guide\n\nFirst.\n", file_get_contents($firstPath));
         self::assertSame("# Guide\n", file_get_contents($secondPath));
     }
 
@@ -197,7 +197,7 @@ final class MarkdownFileSaveTest extends TestCase
         }
 
         self::assertSame('copy.md', $file->path());
-        self::assertSame("# Guide\n\nLater.\n\n", file_get_contents($firstPath));
+        self::assertSame("# Guide\n\nLater.\n", file_get_contents($firstPath));
         self::assertFileDoesNotExist($secondPath);
     }
 

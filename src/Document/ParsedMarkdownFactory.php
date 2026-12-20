@@ -35,6 +35,7 @@ use Alto\Markdown\Render\HtmlInlineRenderer;
 use Alto\Markdown\Render\HtmlPolicy;
 use Alto\Markdown\Render\HtmlRendererEngine;
 use Alto\Markdown\Render\InlineHtmlRenderSource;
+use Alto\Markdown\Render\MarkdownTextEscaper;
 use Alto\Markdown\Render\RenderOptions;
 use Alto\Markdown\Render\SyntaxHtmlRenderSource;
 
@@ -140,12 +141,12 @@ final readonly class ParsedMarkdownFactory implements MarkdownFactory
 
     public function builder(): MarkdownBuilder
     {
-        return new ParsedMarkdownBuilder($this);
+        return new ParsedMarkdownBuilder($this, new MarkdownTextEscaper($this->compiledProfile));
     }
 
     public function fragment(): MarkdownFragmentBuilder
     {
-        return new ParsedMarkdownFragmentBuilder();
+        return new ParsedMarkdownFragmentBuilder(new MarkdownTextEscaper($this->compiledProfile));
     }
 
     private function parse(string $source, ?ParseOptions $options): ParsedDocumentModel

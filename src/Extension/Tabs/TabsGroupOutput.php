@@ -41,7 +41,9 @@ final readonly class TabsGroupOutput implements PlannedHtmlBlockRenderer
         $items = $catalog->group($context->range->startOffset);
 
         if ([] === $items) {
-            return '';
+            return true === $context->state()->value('invalid')
+                ? '<p>' . $context->escapeText(trim($context->source())) . "</p>\n"
+                : '';
         }
 
         $groupId = $catalog->groupId($context->range->startOffset);

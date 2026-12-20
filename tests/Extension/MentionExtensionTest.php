@@ -45,7 +45,7 @@ final class MentionExtensionTest extends TestCase
         $document = $factory->fromString($source);
         self::assertSame($expected, $document->toHtml());
         self::assertSame($source, $document->toMarkdown());
-        self::assertSame("Hello **@Ada-Lovelace**\\.\n", $document->toMarkdown(new RenderOptions()));
+        self::assertSame("Hello **@Ada-Lovelace**.\n", $document->toMarkdown(new RenderOptions()));
     }
 
     public function testMultipleMentionTypesShareACompiledTrigger(): void

@@ -163,7 +163,7 @@ final class SectionTest extends TestCase
 
         $markdown = $document->toMarkdown();
 
-        self::assertStringContainsString("## Install\n\nIntro body.\n\nOld body.\n\nAdded body\\.\n\n## Usage", $markdown);
+        self::assertStringContainsString("## Install\n\nIntro body.\n\nOld body.\n\nAdded body.\n\n## Usage", $markdown);
         self::assertSame('prepend to section "Install"', $document->model()->journal()->operations()[0]->describe());
         self::assertSame('append to section "Install"', $document->model()->journal()->operations()[1]->describe());
         self::assertSame(self::offsetOf($source, '## Install') + \strlen('## Install'), self::affectedRange($document, 0)->startOffset);

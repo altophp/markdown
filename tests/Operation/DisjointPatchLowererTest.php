@@ -283,7 +283,7 @@ final class DisjointPatchLowererTest extends TestCase
         self::assertSame('root', $result->fallbacks[0]->kind);
         self::assertStringNotContainsString('Install', $result->bytes);
         self::assertStringNotContainsString('echo', $result->bytes);
-        self::assertStringContainsString("## Usage\n\nUse\\.", $result->bytes);
+        self::assertStringContainsString("## Usage\n\nUse.", $result->bytes);
         $this->assertReparsesToEditedModel($document, $result->bytes);
     }
 
@@ -301,7 +301,7 @@ final class DisjointPatchLowererTest extends TestCase
 
         self::assertCount(1, $result->fallbacks);
         self::assertSame('root', $result->fallbacks[0]->kind);
-        self::assertStringContainsString("## Second\n\n## First\n\nOne\\.\n\nTwo\\.", $result->bytes);
+        self::assertStringContainsString("## Second\n\n## First\n\nOne.\n\nTwo.", $result->bytes);
         $this->assertReparsesToEditedModel($document, $result->bytes);
     }
 

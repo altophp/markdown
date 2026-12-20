@@ -62,7 +62,7 @@ final class EmbedExtensionTest extends TestCase
         self::assertCount(1, $resolver->requests);
         self::assertSame($source, $document->toMarkdown());
         self::assertSame(
-            "Before\\.\n\n" . $url . "  \n\nAfter\\.\n",
+            "Before.\n\n" . $url . "  \n\nAfter.\n",
             $document->toMarkdown(new RenderOptions()),
         );
         self::assertCount(1, $document->query()->kind('embed:block')->get()->all());

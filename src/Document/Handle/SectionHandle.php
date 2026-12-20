@@ -83,7 +83,7 @@ final class SectionHandle implements Section
     public function remove(): MarkdownDocument
     {
         $this->assertExists();
-        $range = $this->range();
+        $range = $this->removalRange($this->range());
         $title = $this->title();
         $this->model->removeSection($this->headingId, $this->endOffset);
         $this->record(\sprintf('remove section "%s"', $title), $range, '');
@@ -139,9 +139,9 @@ final class SectionHandle implements Section
 
     private function appendPatchMarkdown(string $markdown, SourceRange $range): string
     {
-        $prefix = $this->hasBlankBefore($range->startOffset) ? '' : "\n";
+        $formatting = new BlockSourceFormatting($this->model);
 
-        return $prefix . rtrim($markdown, "\r\n") . "\n\n";
+        return $formatting->insertionReplacement($range, $formatting->normalize($markdown));
     }
 
     private function prependPatchMarkdown(string $markdown): string
@@ -151,14 +151,35 @@ final class SectionHandle implements Section
 
     private function replaceBodyPatchMarkdown(string $markdown): string
     {
-        return "\n\n" . rtrim($markdown, "\r\n") . "\n\n";
+        $formatting = new BlockSourceFormatting($this->model);
+        $eol = $this->model->source()->dominantEol->value;
+        $body = $formatting->normalize($markdown);
+        $end = $this->atDocumentEnd() ? $eol : $eol . $eol;
+
+        return '' === $body ? $end : $eol . $eol . $body . $end;
     }
 
-    private function hasBlankBefore(int $offset): bool
+    // The last section takes the blank lines before it, so the document keeps one final line ending.
+    private function removalRange(SourceRange $range): SourceRange
     {
-        $prefix = \substr($this->model->source()->bytes, 0, $offset);
+        if (!$this->atDocumentEnd()) {
+            return $range;
+        }
 
-        return str_ends_with($prefix, "\n\n") || str_ends_with($prefix, "\r\n\r\n");
+        $before = substr($this->model->source()->bytes, 0, $range->startOffset);
+        $kept = rtrim($before, "\r\n");
+        $start = \strlen($kept);
+
+        if ('' !== $kept && "\xEF\xBB\xBF" !== $kept) {
+            $start += str_starts_with(substr($before, $start), "\r\n") ? 2 : 1;
+        }
+
+        return new SourceRange(\min($start, $range->startOffset), $range->endOffset);
+    }
+
+    private function atDocumentEnd(): bool
+    {
+        return $this->endOffset >= \strlen($this->model->source()->bytes);
     }
 
     private function assertExists(): void
