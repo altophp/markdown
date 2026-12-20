@@ -18,6 +18,7 @@ use Alto\Markdown\MarkdownFactory;
 use Alto\Markdown\Operation\DisjointPatchLowerer;
 use Alto\Markdown\Profile\GfmProfile;
 use Alto\Markdown\Profile\ProfileCompiler;
+use Alto\Markdown\Render\MarkdownStyle;
 use Alto\Markdown\Tests\Conformance\SpecExample;
 use Alto\Markdown\Tests\Conformance\TestHtmlRenderer;
 use Alto\Markdown\Tests\Support\MarkdownCorpus;
@@ -112,7 +113,7 @@ final class FormatterCorpusTest extends TestCase
         foreach (MarkdownCorpus::conformingDocuments() as $name => $source) {
             try {
                 $document = Markdown::github()->fromString($source);
-                $document->format();
+                $document->format(new MarkdownStyle(wrapWidth: 0));
                 $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
                 if (!$document->model()->journal()->isEmpty()) {
@@ -148,7 +149,7 @@ final class FormatterCorpusTest extends TestCase
         $expectedDiff = $this->fixture('formatter/readme-symfony.diff');
         $document = Markdown::github()->fromString($source);
 
-        $document->format();
+        $document->format(new MarkdownStyle(wrapWidth: 0));
 
         $actualDiff = str_replace("\n \n", "\n\n", $document->diff()->toUnifiedString());
 
@@ -216,7 +217,7 @@ final class FormatterCorpusTest extends TestCase
     private function formatOnce(MarkdownFactory $factory, string $source): array
     {
         $document = $factory->fromString($source);
-        $document->format();
+        $document->format(new MarkdownStyle(wrapWidth: 0));
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
         return [

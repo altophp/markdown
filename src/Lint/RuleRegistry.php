@@ -39,6 +39,7 @@ use Alto\Markdown\Lint\Options\NoMultipleBlankLinesOptions;
 use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
 use Alto\Markdown\Lint\Options\NoUndefinedReferencesOptions;
 use Alto\Markdown\Lint\Options\OrderedListNumberingOptions;
+use Alto\Markdown\Lint\Options\ParagraphLayoutOptions;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Lint\Options\RequireImageAltOptions;
 use Alto\Markdown\Lint\Options\RequireTitleOptions;
@@ -75,6 +76,7 @@ use Alto\Markdown\Lint\Rule\NoSkippedHeadingLevelsRule;
 use Alto\Markdown\Lint\Rule\NoTrailingSpacesRule;
 use Alto\Markdown\Lint\Rule\NoUndefinedReferencesRule;
 use Alto\Markdown\Lint\Rule\OrderedListNumberingRule;
+use Alto\Markdown\Lint\Rule\ParagraphLayoutRule;
 use Alto\Markdown\Lint\Rule\PreferFencedCodeBlocksRule;
 use Alto\Markdown\Lint\Rule\RequireClosedCodeFenceRule;
 use Alto\Markdown\Lint\Rule\RequireCodeBlockLanguageRule;
@@ -341,7 +343,7 @@ final class RuleRegistry
             'description' => 'A GFM table row with more or fewer cells than the header is padded or truncated when rendered, which hides content. The fix appends empty cells to a short row, as the renderer already shows it. A long row is reported without a fix: removing its extra cells would delete text.',
             'options' => [],
             'example' => [
-                'invalid' => "| Name | Value |\n| --- | --- |\n| a | 1 | extra |\n",
+                'invalid' => "| Name | Value |\n| --- | --- |\n| a |\n",
                 'valid' => "| Name | Value |\n| --- | --- |\n| a | 1 |\n",
             ],
         ],
@@ -476,8 +478,8 @@ final class RuleRegistry
                 'style' => 'Expected marker: consistent (the first bullet marker of the document), dash, asterisk or plus.',
             ],
             'example' => [
-                'invalid' => "- Install\n* Configure\n",
-                'valid' => "- Install\n- Configure\n",
+                'invalid' => "- Install\n  * Composer\n- Configure\n",
+                'valid' => "- Install\n  - Composer\n- Configure\n",
             ],
         ],
         'ordered-list-numbering' => [
@@ -532,6 +534,24 @@ final class RuleRegistry
             'example' => [
                 'invalid' => "This sentence runs on and on, well past the eighty characters that the rule accepts by default.\n",
                 'valid' => "This sentence runs on and on, well past the eighty characters\nthat the rule accepts by default.\n",
+            ],
+        ],
+        'paragraph-layout' => [
+            'class' => ParagraphLayoutRule::class,
+            'summary' => 'Disallow ignored indentation on paragraph lines, and optionally require a wrap width.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => ParagraphLayoutOptions::class,
+            'description' => 'Markdown ignores the whitespace before a paragraph and before its continuation lines, so it only adds noise. The fix removes it, keeping the prefix a quote or a list needs, and keeps the indentation of a line whose first word would otherwise open a block. With width set, the rule also reports a paragraph that is not wrapped at that many characters, and the fix joins its soft line breaks and breaks it before the first word that passes the width. A hard break, a code span, inline HTML, an image, an autolink, a link destination and a word longer than the width stay whole, and no line starts with a word that would open a block. Code, HTML, tables, headings and front matter are left alone.',
+            'options' => [
+                'width' => 'Width paragraphs are wrapped at, in characters, 20 or more. Null, the default, leaves line breaks alone.',
+                'indent' => 'Report whitespace Markdown ignores at the start of paragraph lines.',
+            ],
+            'example' => [
+                'invalid' => "Some text\n   on two lines\n",
+                'valid' => "Some text on two lines\n",
             ],
         ],
         'no-multiple-blank-lines' => [
@@ -685,7 +705,7 @@ final class RuleRegistry
             'description' => 'Decoders disagree on a repeated key: some keep the last value without a warning, others such as symfony/yaml reject the block, and TOML forbids it. The rule scans the raw block and reports each later definition of a top-level key. The fix removes a later line that repeats the same key with the same one-line value; when the values differ, only the author knows which one is right, and the problem is reported without a fix.',
             'options' => [],
             'example' => [
-                'invalid' => "---\ntitle: Guide\ntitle: Usage\n---\n",
+                'invalid' => "---\ntitle: Guide\ntitle: Guide\n---\n",
                 'valid' => "---\ntitle: Guide\n---\n",
             ],
         ],

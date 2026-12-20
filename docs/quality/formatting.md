@@ -1,61 +1,89 @@
 # Formatting
 
-Formatting normalizes Markdown syntax style without rewrapping prose or
-rewriting code, raw HTML, inline code, or front matter.
+Formatting rewrites Markdown syntax into one consistent style. Paragraphs are
+rewrapped at 80 characters unless you set `wrapWidth: 0`, and code, raw HTML, inline code, and
+front matter keep their bytes.
 
 ```php
 use Alto\Markdown\Markdown;
-use Alto\Markdown\Render\MarkdownStyle;
 
 $document = Markdown::github()->fromString("* One\n* Two");
-$style = new MarkdownStyle(
-    bulletMarker: '-',
-    orderedListDelimiter: '.',
-    fenceMarker: '`',
-    finalNewline: true,
-);
 
-$document->format($style);
-$markdown = $document->toMarkdown();
+$document->format();
+
+echo $document->toMarkdown();
 ```
-
-The result is:
 
 ```markdown
 - One
 - Two
 ```
 
-The formatter can normalize trailing spaces, ATX heading spacing, fence and
-list markers, fence info spacing, GFM table delimiters, reference-definition
-spacing, structural blank lines, and the final newline. Each pass has a
-`MarkdownStyle` switch: `removeTrailingSpaces`, `normalizeHeadingSpacing`,
-`normalizeFenceInfoSpacing`, `normalizeTableDelimiters`,
-`normalizeReferenceDefinitionSpacing`, `normalizeBlankLines` and
-`finalNewline` turn a pass off when false.
+## Passes and style
 
-Top-level GFM tables have two styles. `MarkdownStyle::TABLE_COMPACT`, the
-default, rewrites only the delimiter row (`| --- | :---: |`). With
-`tableStyle: MarkdownStyle::TABLE_ALIGNED`, every row gets outer pipes and
-cells padded to the width of their column, following the column alignment:
+`format(?MarkdownStyle $style = null): MarkdownDocument` runs twelve built-in
+passes, then the passes of the extensions in the profile. Each pass reads its
+choices from a `MarkdownStyle`; without one, `format()` uses
+`new MarkdownStyle()`, whose defaults are listed in [Style](formatting/style.md).
+It changes the document in place and returns the same object.
 
-```markdown
-| Name   | Score |
-| :----- | ----: |
-| Élodie |     7 |
+A pass changes the source only when the document keeps its meaning. It skips
+list boundaries that could merge, nested table delimiters without a safe
+source prefix, and multiline reference definitions.
+
+Formatting is idempotent: a second `format()` with the same style returns the
+same bytes.
+
+## Choose a style
+
+Pass a `MarkdownStyle` with the options you change:
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\MarkdownStyle;
+
+$document = Markdown::github()->fromString("- One\n- Two\n");
+
+$document->format(new MarkdownStyle(bulletMarker: '*'));
+
+echo $document->toMarkdown();
 ```
 
-Widths count East Asian wide characters as two columns and combining marks
-as none, without mbstring. A row with more cells than the header leaves its
-table unchanged. Set `normalizeTableDelimiters: false` to keep tables as
-written.
+```markdown
+* One
+* Two
+```
 
-Ambiguous changes are skipped. This includes list boundaries that could merge,
-nested table delimiters without a safe source prefix, and multiline reference
-definitions. Extension passes run after built-in passes and use the same patch
-validation.
+`diff()->toUnifiedString()` shows the changes before you save, as
+[Fixing](fixing.md#preview-the-changes) shows.
 
-Formatting is deterministic and idempotent: a second pass over the result adds
-no changes. Use `diff()` before `save()` when formatting a file. See
-[Markdown](../conversion/markdown.md) when normalized rendering is needed
-without mutating the document workspace.
+## Fix or format
+
+Five lint rules and five passes cover the same ground:
+
+- `no-trailing-spaces`: rule and pass;
+- `final-newline`: rule and pass;
+- `no-multiple-blank-lines`: rule, and the `blank-lines` pass;
+- `list-marker-style`: rule, and the `bullet-marker` pass;
+- `code-fence-info-spacing`: rule, and the `fence-info-spacing` pass.
+
+Use [`fix()`](fixing.md) to repair what the enabled rules report and keep
+every other choice of the author. Use `format()` to impose one style on the
+whole source. When you run both, give them the same choices: the
+`list-marker-style` rule expects the first marker of the document, while the
+`bullet-marker` pass writes `bulletMarker`.
+
+## Limits
+
+After `format()`, `lint()` on the same object reads the source parsed before
+formatting. Parse `toMarkdown()` again to lint the result, as
+[Fixing](fixing.md#lint-again-after-a-fix) shows.
+
+## Go further
+
+- [Style](formatting/style.md): choose markers, table layout, and passes.
+- [Passes](formatting/passes.md): what each pass changes.
+- [Custom passes](formatting/custom-passes.md): add a pass from an extension.
+
+To render normalized Markdown and keep the document as it is, see
+[Markdown](../conversion/markdown.md).

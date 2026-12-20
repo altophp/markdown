@@ -134,7 +134,7 @@ final class DisjointPatchLowerer
         $range = $model->fallbackPatchRange($ancestor);
         $renderer = new MarkdownRenderer();
         $replacement = $model->isRoot($ancestor)
-            ? $this->withOriginalRootFormat($model, $renderer->render($model))
+            ? $this->withOriginalRootFormat($model, $renderer->renderKeepingUnchangedBlocks($model))
             : $this->withOriginalRangeFormat($model, $range, $renderer->renderBlock($model, $ancestor->ordinal));
         $patch = new SourcePatch($range, $replacement, $affected, $reason);
         $fallback = new PatchLoweringFallback($model->isRoot($ancestor) ? 'root' : 'ancestor', $range, $reason);

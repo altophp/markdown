@@ -870,7 +870,14 @@ final class BlockParser
             array_shift($pairs);
         }
 
-        $tape->setPayload($paragraph, [] === $pairs ? $end . ':' . $end : implode(';', $pairs));
+        if ([] === $pairs) {
+            // The marker was the whole paragraph: unlink it, as absorbParagraph() does, so the alert renders no empty paragraph.
+            $tape->linkFirstChild($ordinal, $tape->nextSiblingOrdinal($paragraph));
+
+            return;
+        }
+
+        $tape->setPayload($paragraph, implode(';', $pairs));
     }
 
     private function openBlock(ParserState $state, int $kind, int $parent, int $startOffset): int

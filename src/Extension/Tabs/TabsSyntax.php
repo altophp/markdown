@@ -48,6 +48,16 @@ final class TabsSyntax
         return $marker . 'endtabs' === rtrim(self::line($state) ?? '', " \t");
     }
 
+    public static function isTabLine(ParserState $state, string $marker): bool
+    {
+        $line = self::line($state);
+        $prefix = $marker . 'tab';
+
+        return null !== $line
+            && str_starts_with($line, $prefix)
+            && \in_array($line[\strlen($prefix)] ?? '', ['', ' ', "\t"], true);
+    }
+
     public static function tabTitle(ParserState $state, string $marker): ?string
     {
         $line = self::line($state);

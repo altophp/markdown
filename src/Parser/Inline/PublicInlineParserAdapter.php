@@ -57,6 +57,14 @@ final readonly class PublicInlineParserAdapter implements InlineConstruct
         return $this->trigger;
     }
 
+    // Whether the extension would turn $text at $offset into its node, as the inline parser would.
+    public function matchesAt(string $text, int $offset): bool
+    {
+        $content = InlineContent::fromPairs($text, [[0, \strlen($text), 0]]);
+
+        return null !== $this->parser->tryParse(new ExtensionInlineContext($content, $offset));
+    }
+
     public function tryParse(InlineScanState $state): bool
     {
         ++Instrumentation::$extensionInlineParserAttempts;

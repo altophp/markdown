@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Builder;
 
+use Alto\Markdown\Render\MarkdownTextEscaper;
+
 /**
  * @internal
  *
@@ -24,6 +26,8 @@ final class ParsedMarkdownFragmentBuilder implements MarkdownFragmentBuilder
      * @var list<string>
      */
     private array $blocks = [];
+
+    public function __construct(private readonly MarkdownTextEscaper $escaper) {}
 
     public function paragraph(string $text): self
     {
@@ -61,11 +65,10 @@ final class ParsedMarkdownFragmentBuilder implements MarkdownFragmentBuilder
 
     private function text(string $text): string
     {
-        return (string) preg_replace_callback(
-            '/[!"#$%&\'()*+,\\.\/:;<=>?@\[\\\\\]\^_`{|}~-]/',
-            static fn(array $match): string => '\\' . $match[0],
-            $text,
-        );
+        return implode("\n", array_map(
+            fn(string $line): string => $this->escaper->escape($line, true),
+            explode("\n", $text),
+        ));
     }
 
     private function fence(string $code): string

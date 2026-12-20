@@ -15,6 +15,7 @@ namespace Alto\Markdown\Tests\Lint;
 
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\MarkdownStyle;
 use PHPUnit\Framework\TestCase;
 
 final class FinalNewlineEolFixTest extends TestCase
@@ -100,7 +101,7 @@ final class FinalNewlineEolFixTest extends TestCase
     {
         $path = $this->writeTempFile($source);
         $file = Markdown::github()->open($path);
-        $file->format();
+        $file->format(new MarkdownStyle(wrapWidth: 0));
         $file->save();
 
         return (string) file_get_contents($path);

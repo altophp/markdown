@@ -7,6 +7,9 @@
 ALTO Markdown parses Markdown into a document model you can lint, format,
 edit, and convert to HTML, preserving everything you don't touch.
 
+For shell and CI workflows, use
+[ALTO Markdown CLI](https://github.com/altophp/markdown-cli).
+
 <p align="center">
   <img alt="PHP Version" src="https://img.shields.io/badge/PHP-8.4%2B-00B7FF?logoColor=00B7FF&amp;labelColor=050608">
   <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/altophp/markdown/CI.yml?branch=main&amp;label=Tests&amp;labelColor=050608&amp;color=00B7FF">
@@ -15,17 +18,10 @@ edit, and convert to HTML, preserving everything you don't touch.
   <a href="https://github.com/sponsors/smnandre"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/smnandre?logo=githubsponsors&amp;logoColor=00B7FF&amp;label=%20Sponsor&amp;labelColor=050608&amp;color=00B7FF"></a>
 </p>
 
-The core has no runtime Composer dependencies. It supports CommonMark, GitHub
-Flavored Markdown, and GitHub-oriented documents.
-Trusted extensions can add custom blocks, leaf inlines, native HTML
-decorators, render-only document projections, lint rules, formatter passes,
-and document metrics. ALTO includes configurable leaf delimiter pairs, smart
-punctuation, highlights, description lists, footnotes, configurable mentions,
-nested Markdown tabs, constrained source attributes, escaped code imports,
-recursive Markdown includes, semantic heading sections, source excerpt
-displays, and a bounded resource resolver for trusted custom extensions and
-rich embeds. Front matter stays opaque until the application explicitly passes
-a decoder.
+Check for broken links, missing image alt text, and inconsistent headings with
+[39 built-in lint rules](docs/quality/rules.md). Apply
+[safe fixes](docs/quality/fixing.md) for issues like unclosed code fences and
+unused link definitions.
 
 The full guide set lives under [`docs/`](docs/index.md).
 
@@ -66,7 +62,7 @@ $label = Markdown::github()->toInlineHtml('Install **Alto**');
 ```
 
 See [Installation](docs/installation.md), [HTML](docs/conversion/html.md),
-[Profiles](docs/documents/profiles.md), and [Security](docs/security.md) to choose the
+[Profiles](docs/language/profiles.md), and [Security](docs/security.md) to choose the
 right language and HTML policy.
 
 ## Installation
@@ -129,7 +125,7 @@ it safely under the documented V1 contract.
 
 The documentation covers this in more depth: [Queries](docs/documents/queries.md)
 and [Statistics](docs/documents/statistics.md) to inspect structure and metrics;
-[Editing](docs/documents/editing.md) to change sections and rearrange top-level
+[Editing](docs/editing.md) to change sections and rearrange top-level
 blocks with minimal diffs; and [Linting](docs/quality/linting.md),
 [Fixing](docs/quality/fixing.md), and [Formatting](docs/quality/formatting.md)
 to enforce content and style policies.
@@ -139,9 +135,8 @@ to enforce content and style policies.
 Trusted extensions add custom blocks, leaf inlines, native and link-aware HTML
 decoration, document render projections, lint, formatting, metrics,
 heading-level projection, permalinks, and generated tables of contents through
-compiled contracts. Read [Extensions](docs/extensions.md) and
-[Compatibility](docs/extensions/compatibility.md) for the extension contracts
-and migration notes from historical ALTO CommonMark extensions.
+compiled contracts. Read [Extensions](docs/extensions.md) for the extension
+contracts.
 
 ## Documentation
 
@@ -151,13 +146,13 @@ and migration notes from historical ALTO CommonMark extensions.
 - [Documents](docs/documents.md): query, measure, and edit source-backed content.
 - [Quality](docs/quality.md): lint, fix, and format Markdown.
 - [Extensions](docs/extensions.md): choose bundled capabilities or create one.
-- [Syntax](docs/syntax.md): add authoring syntax.
-- [Rendering](docs/rendering.md): control document and HTML output.
-- [Resources](docs/resources.md): resolve imported, included, and embedded content.
+- [Syntax](docs/extensions/syntax.md): add authoring syntax.
+- [Rendering](docs/extensions/rendering.md): control document and HTML output.
+- [Resources](docs/extensions/resources.md): resolve imported, included, and embedded content.
 - [Security](docs/security.md): define HTML, input, and resource boundaries.
 - [Errors](docs/errors.md): recover from parse, edit, resource, and file failures.
-- [Performance](docs/performance.md): select and measure the processing path.
-- [Compliance](docs/compliance.md): review supported Markdown specifications.
+- [Performance](docs/performance.md): choose the cheapest processing path.
+- [Compliance](docs/language/compliance.md): review supported Markdown specifications.
 - [Documentation index](docs/index.md): browse every guide.
 
 ## Contributing

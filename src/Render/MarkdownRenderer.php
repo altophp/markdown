@@ -32,6 +32,7 @@ use Alto\Markdown\Render\Block\FrontMatterPrinter;
 use Alto\Markdown\Render\Block\GitHubAlertPrinter;
 use Alto\Markdown\Render\Block\HeadingPrinter;
 use Alto\Markdown\Render\Block\HtmlBlockPrinter;
+use Alto\Markdown\Render\Block\LinkReferenceDefinitionPrinter;
 use Alto\Markdown\Render\Block\ListItemPrinter;
 use Alto\Markdown\Render\Block\ListPrinter;
 use Alto\Markdown\Render\Block\ParagraphPrinter;
@@ -78,6 +79,7 @@ final class MarkdownRenderer implements Renderer
             'indented-code' => $code,
             'block-quote' => new BlockQuotePrinter(),
             'html-block' => new HtmlBlockPrinter(),
+            'link-reference-definition' => new LinkReferenceDefinitionPrinter(),
             'list' => new ListPrinter(),
             'list-item' => new ListItemPrinter(),
             GfmExtension::TABLE_KIND => new TablePrinter(),
@@ -102,6 +104,20 @@ final class MarkdownRenderer implements Renderer
                 $this,
                 $options,
                 $model->compiledProfile()->nodeKinds->find(AttributesExtension::BLOCK_KIND)?->id,
+            ),
+        );
+    }
+
+    public function renderKeepingUnchangedBlocks(ParsedDocumentModel $model): string
+    {
+        return $this->renderNode(
+            $model,
+            $model->rootNodeId()->ordinal,
+            new RenderContext(
+                $this,
+                null,
+                $model->compiledProfile()->nodeKinds->find(AttributesExtension::BLOCK_KIND)?->id,
+                keepUnchangedBlocks: true,
             ),
         );
     }
@@ -169,7 +185,7 @@ final class MarkdownRenderer implements Renderer
      */
     private function renderDeepSubtree(ParsedDocumentModel $model, int $ordinal, RenderContext $context, string $kind): string
     {
-        $stack = [$this->makeFrame($model, $ordinal, $kind)];
+        $stack = [$this->makeFrame($model, $ordinal, $kind, $context)];
         $result = '';
 
         while (true) {
@@ -196,7 +212,7 @@ final class MarkdownRenderer implements Renderer
 
             if (MarkdownBlockFrame::LIST === $top->kind) {
                 $item = new MarkdownBlockFrame(MarkdownBlockFrame::ITEM, $cursor, $model->firstChildOrdinal($cursor));
-                $item->marker = $top->ordered ? $top->number . '.' : $context->style()->bulletMarker;
+                $item->marker = $top->ordered ? $top->number . $top->marker : $top->marker;
                 $item->loose = $top->loose;
                 ++$top->number;
                 $stack[] = $item;
@@ -207,7 +223,7 @@ final class MarkdownRenderer implements Renderer
             $childKind = $model->renderNodeKindName($cursor);
 
             if ($this->isContainer($model, $cursor, $childKind)) {
-                $stack[] = $this->makeFrame($model, $cursor, $childKind);
+                $stack[] = $this->makeFrame($model, $cursor, $childKind, $context);
 
                 continue;
             }
@@ -218,7 +234,7 @@ final class MarkdownRenderer implements Renderer
         return $result;
     }
 
-    private function makeFrame(ParsedDocumentModel $model, int $ordinal, string $kind): MarkdownBlockFrame
+    private function makeFrame(ParsedDocumentModel $model, int $ordinal, string $kind, RenderContext $context): MarkdownBlockFrame
     {
         switch ($kind) {
             case 'document':
@@ -235,6 +251,7 @@ final class MarkdownRenderer implements Renderer
                 $frame->ordered = $model->listIsOrdered($ordinal);
                 $frame->loose = $model->listIsLoose($ordinal);
                 $frame->number = $model->listStartNumber($ordinal);
+                $frame->marker = $context->listMarker($model, $ordinal);
 
                 return $frame;
 

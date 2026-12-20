@@ -396,6 +396,11 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
     public function blockMarkdown(NodeId $id): string
     {
+        return $this->unchangedBlockMarkdown($id) ?? new MarkdownRenderer()->renderBlock($this, $id->ordinal);
+    }
+
+    public function unchangedBlockMarkdown(NodeId $id): ?string
+    {
         $range = $this->blockSourceRange($id);
 
         if (
@@ -412,7 +417,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
             return substr($this->source()->bytes, $range->startOffset, $range->endOffset - $range->startOffset);
         }
 
-        return new MarkdownRenderer()->renderBlock($this, $id->ordinal);
+        return null;
     }
 
     public function blocksAreAtPosition(NodeId $target, NodeId $anchor, BlockInsertPosition $position): bool
@@ -1262,6 +1267,35 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
     public function listIsLoose(int $ordinal): bool
     {
         return 0 !== ($this->tape->flags($ordinal) & 2);
+    }
+
+    public function listMarker(int $ordinal): string
+    {
+        return \chr(($this->tape->flags($ordinal) >> 8) & 0xFF);
+    }
+
+    // A list next to a sibling list of the same type: one shared marker would merge them.
+    public function listTouchesSameTypeList(int $ordinal): bool
+    {
+        $ordered = $this->listIsOrdered($ordinal);
+        $previous = ParseTape::NONE;
+        $child = $this->tape->firstChildOrdinal($this->tape->parentOrdinal($ordinal));
+
+        while (ParseTape::NONE !== $child && $child !== $ordinal) {
+            $previous = $child;
+            $child = $this->tape->nextSiblingOrdinal($child);
+        }
+
+        foreach ([$previous, $this->tape->nextSiblingOrdinal($ordinal)] as $neighbor) {
+            if (ParseTape::NONE !== $neighbor
+                && BlockKind::LIST === $this->tape->kindId($neighbor)
+                && $ordered === $this->listIsOrdered($neighbor)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function listStartNumber(int $ordinal): int

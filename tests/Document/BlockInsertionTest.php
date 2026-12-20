@@ -239,7 +239,7 @@ final class BlockInsertionTest extends TestCase
         $title->insertAfter('Second.');
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
-        self::assertSame("# Guide\n\nSecond\\.\n\nFirst\\.\n", $lowered->bytes);
+        self::assertSame("# Guide\n\nSecond.\n\nFirst.\n", $lowered->bytes);
         self::assertCount(1, $lowered->fallbacks);
         self::assertSame('root', $lowered->fallbacks[0]->kind);
     }

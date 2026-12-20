@@ -42,7 +42,7 @@ final class HighlightExtensionTest extends TestCase
         self::assertSame($expected, $document->toHtml());
         self::assertSame($source, $document->toMarkdown());
         self::assertSame(
-            "A ==small <mark>== in a table\\.\n\n| Value |\n| --- |\n| ==large== |\n",
+            "A ==small <mark>== in a table.\n\n| Value |\n| --- |\n| ==large== |\n",
             $document->toMarkdown(new RenderOptions()),
         );
         self::assertSame('<mark>small &lt;mark&gt;</mark>', $factory->toInlineHtml('==small <mark>=='));
