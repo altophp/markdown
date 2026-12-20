@@ -61,7 +61,14 @@ final class InlineRenderer
                 $node = $model->inlineNextSiblingOrdinal($blockOrdinal, $node);
             }
 
-            $markdown .= $this->escapeText($text, $this->lineStart);
+            $escaped = $this->escapeText($text, $this->lineStart);
+
+            // A bang right before a link would turn it into an image.
+            if (str_ends_with($text, '!') && ParseTape::NONE !== $node && InlineKind::LINK === $model->inlineKindId($blockOrdinal, $node)) {
+                $escaped = substr($escaped, 0, -1) . '\\!';
+            }
+
+            $markdown .= $escaped;
             $this->lineStart = false;
         }
 
@@ -150,7 +157,7 @@ final class InlineRenderer
 
     private function destination(string $destination): string
     {
-        return str_replace(['\\', ')'], ['\\\\', '\\)'], $destination);
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $destination);
     }
 
     private function title(string $title): string
