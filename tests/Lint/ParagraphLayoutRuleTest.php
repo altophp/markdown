@@ -101,6 +101,14 @@ final class ParagraphLayoutRuleTest extends TestCase
         self::assertCount(1, $second->problems);
     }
 
+    public function testItOnlyReportsIndentationByDefault(): void
+    {
+        $text = "A paragraph that is written on one very long line and would be wrapped if a width were set on the rule\n";
+        $config = LintConfig::none()->withRule('paragraph-layout');
+
+        self::assertTrue(Markdown::github()->fromString($text)->lint($config)->isClean());
+    }
+
     public function testWidthBelowTheMinimumIsRejected(): void
     {
         $this->expectException(InvalidMarkdownArgumentException::class);

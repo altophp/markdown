@@ -22,14 +22,14 @@ use Alto\Markdown\Render\MarkdownStyle;
  *
  * `indent` reports whitespace Markdown ignores at the start of paragraph
  * lines. `width` also reports paragraphs not wrapped at that many
- * characters; null leaves the line breaks alone.
+ * characters; null, the default, leaves the line breaks alone.
  *
  * @author Simon André <smn.andre@gmail.com>
  */
 final readonly class ParagraphLayoutOptions implements LintRuleOptions
 {
     public function __construct(
-        public ?int $width = 80,
+        public ?int $width = null,
         public bool $indent = true,
     ) {
         if (null !== $width && $width < MarkdownStyle::MIN_WRAP_WIDTH) {
