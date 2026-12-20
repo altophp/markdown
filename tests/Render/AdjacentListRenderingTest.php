@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Tests\Render;
 
+use Alto\Markdown\Document\ParsedDocumentModel;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Parser\ParseOptions;
 use Alto\Markdown\Render\Block\ListPrinter;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ListPrinter::class)]
 #[CoversClass(MarkdownRenderer::class)]
+#[CoversClass(ParsedDocumentModel::class)]
 #[CoversClass(RenderContext::class)]
 final class AdjacentListRenderingTest extends TestCase
 {
