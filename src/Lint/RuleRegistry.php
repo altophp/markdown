@@ -39,6 +39,7 @@ use Alto\Markdown\Lint\Options\NoMultipleBlankLinesOptions;
 use Alto\Markdown\Lint\Options\NoTrailingSpacesOptions;
 use Alto\Markdown\Lint\Options\NoUndefinedReferencesOptions;
 use Alto\Markdown\Lint\Options\OrderedListNumberingOptions;
+use Alto\Markdown\Lint\Options\ParagraphLayoutOptions;
 use Alto\Markdown\Lint\Options\RequireCodeBlockLanguageOptions;
 use Alto\Markdown\Lint\Options\RequireImageAltOptions;
 use Alto\Markdown\Lint\Options\RequireTitleOptions;
@@ -75,6 +76,7 @@ use Alto\Markdown\Lint\Rule\NoSkippedHeadingLevelsRule;
 use Alto\Markdown\Lint\Rule\NoTrailingSpacesRule;
 use Alto\Markdown\Lint\Rule\NoUndefinedReferencesRule;
 use Alto\Markdown\Lint\Rule\OrderedListNumberingRule;
+use Alto\Markdown\Lint\Rule\ParagraphLayoutRule;
 use Alto\Markdown\Lint\Rule\PreferFencedCodeBlocksRule;
 use Alto\Markdown\Lint\Rule\RequireClosedCodeFenceRule;
 use Alto\Markdown\Lint\Rule\RequireCodeBlockLanguageRule;
@@ -532,6 +534,24 @@ final class RuleRegistry
             'example' => [
                 'invalid' => "This sentence runs on and on, well past the eighty characters that the rule accepts by default.\n",
                 'valid' => "This sentence runs on and on, well past the eighty characters\nthat the rule accepts by default.\n",
+            ],
+        ],
+        'paragraph-layout' => [
+            'class' => ParagraphLayoutRule::class,
+            'summary' => 'Disallow ignored indentation on paragraph lines, and optionally require a wrap width.',
+            'category' => LintRuleCategory::Style,
+            'defaultSeverity' => LintSeverity::Warning,
+            'recommended' => true,
+            'fixable' => true,
+            'optionsClass' => ParagraphLayoutOptions::class,
+            'description' => 'Markdown ignores the whitespace before a paragraph and before its continuation lines, so it only adds noise. The fix removes it, keeping the prefix a quote or a list needs, and keeps the indentation of a line whose first word would otherwise open a block. With width (80 by default), the rule also reports a paragraph that is not wrapped at that many characters, and the fix joins its soft line breaks and breaks it before the first word that passes the width. A hard break, a code span, inline HTML, an image, an autolink, a link destination and a word longer than the width stay whole, and no line starts with a word that would open a block. Code, HTML, tables, headings and front matter are left alone.',
+            'options' => [
+                'width' => 'Width paragraphs are wrapped at, in characters, 20 or more (80 by default). Null leaves line breaks alone.',
+                'indent' => 'Report whitespace Markdown ignores at the start of paragraph lines.',
+            ],
+            'example' => [
+                'invalid' => "Some text\n   on two lines\n",
+                'valid' => "Some text on two lines\n",
             ],
         ],
         'no-multiple-blank-lines' => [

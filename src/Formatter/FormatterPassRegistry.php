@@ -21,6 +21,8 @@ use Alto\Markdown\Formatter\Pass\FenceMarkerFormattingPass;
 use Alto\Markdown\Formatter\Pass\FinalNewlineFormattingPass;
 use Alto\Markdown\Formatter\Pass\NoTrailingSpacesFormattingPass;
 use Alto\Markdown\Formatter\Pass\OrderedListDelimiterFormattingPass;
+use Alto\Markdown\Formatter\Pass\ParagraphIndentFormattingPass;
+use Alto\Markdown\Formatter\Pass\ParagraphWrapFormattingPass;
 use Alto\Markdown\Formatter\Pass\ReferenceDefinitionSpacingFormattingPass;
 use Alto\Markdown\Formatter\Pass\TableDelimiterFormattingPass;
 
@@ -85,6 +87,18 @@ final class FormatterPassRegistry
             'summary' => 'Normalize single-line reference definition spacing.',
             'level' => FormattingLevel::Block,
             'styleField' => 'normalizeReferenceDefinitionSpacing',
+        ],
+        'paragraph-indent' => [
+            'class' => ParagraphIndentFormattingPass::class,
+            'summary' => 'Remove leading whitespace Markdown ignores on paragraph lines.',
+            'level' => FormattingLevel::Block,
+            'styleField' => 'normalizeParagraphIndent',
+        ],
+        'paragraph-wrap' => [
+            'class' => ParagraphWrapFormattingPass::class,
+            'summary' => 'Rewrap paragraphs at a width (wrapWidth), joining their soft line breaks.',
+            'level' => FormattingLevel::Block,
+            'styleField' => 'wrapWidth',
         ],
         'blank-lines' => [
             'class' => BlankLineFormattingPass::class,
