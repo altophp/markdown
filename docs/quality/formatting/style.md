@@ -66,6 +66,31 @@ East Asian wide characters count as two columns and combining marks as zero,
 and the result is the same with or without mbstring. A table with a row longer than its header keeps its
 source.
 
+## Paragraphs
+
+`wrapWidth` (`int`, default `80`) is the width, in characters, that paragraphs
+are rewrapped at. `0` leaves the line breaks as written. Any other value must
+be at least `MarkdownStyle::MIN_WRAP_WIDTH` (20), or the constructor throws
+`InvalidMarkdownArgumentException`.
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\MarkdownStyle;
+
+$document = Markdown::github()->fromString("One line\nbroken in two\n");
+
+$document->format(new MarkdownStyle(wrapWidth: 60));
+
+echo $document->toMarkdown();
+```
+
+```markdown
+One line broken in two
+```
+
+See [paragraph-wrap](passes.md#paragraph-wrap) for what is kept and what is
+joined.
+
 ## Switches
 
 Each spacing pass has a boolean option, `true` by default. Set one to `false`
@@ -74,6 +99,7 @@ to keep that part of the source as written:
 - `removeTrailingSpaces`: [no-trailing-spaces](passes.md#no-trailing-spaces);
 - `normalizeHeadingSpacing`: [atx-heading-spacing](passes.md#atx-heading-spacing);
 - `normalizeFenceInfoSpacing`: [fence-info-spacing](passes.md#fence-info-spacing);
+- `normalizeParagraphIndent`: [paragraph-indent](passes.md#paragraph-indent);
 - `normalizeReferenceDefinitionSpacing`: [reference-definition-spacing](passes.md#reference-definition-spacing);
 - `normalizeBlankLines`: [blank-lines](passes.md#blank-lines);
 - `normalizeTableDelimiters`: [table-delimiter](passes.md#table-delimiter);

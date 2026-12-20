@@ -31,8 +31,14 @@ final readonly class MarkdownStyle
     public const string TABLE_ALIGNED = 'aligned';
 
     /**
+     * The narrowest width a paragraph can be wrapped at.
+     */
+    public const int MIN_WRAP_WIDTH = 20;
+
+    /**
      * @param bool   $normalizeTableDelimiters whether top-level tables are rewritten at all
      * @param string $tableStyle               how they are rewritten: TABLE_COMPACT or TABLE_ALIGNED
+     * @param int    $wrapWidth                the width paragraphs are rewrapped at, in characters; 0 leaves the line breaks as written
      */
     public function __construct(
         public string $bulletMarker = '-',
@@ -46,6 +52,8 @@ final readonly class MarkdownStyle
         public string $tableStyle = self::TABLE_COMPACT,
         public bool $removeTrailingSpaces = true,
         public bool $normalizeFenceInfoSpacing = true,
+        public bool $normalizeParagraphIndent = true,
+        public int $wrapWidth = 80,
     ) {
         if (!\in_array($this->bulletMarker, ['-', '*', '+'], true)) {
             throw new InvalidMarkdownArgumentException(\sprintf('Invalid bullet marker "%s" (expected -, *, or +).', $this->bulletMarker));
@@ -57,6 +65,10 @@ final readonly class MarkdownStyle
 
         if (!\in_array($this->orderedListDelimiter, ['.', ')'], true)) {
             throw new InvalidMarkdownArgumentException(\sprintf('Invalid ordered-list delimiter "%s" (expected . or )).', $this->orderedListDelimiter));
+        }
+
+        if (0 !== $this->wrapWidth && $this->wrapWidth < self::MIN_WRAP_WIDTH) {
+            throw new InvalidMarkdownArgumentException(\sprintf('Invalid wrap width %d (expected 0 or at least %d).', $this->wrapWidth, self::MIN_WRAP_WIDTH));
         }
 
         if (!\in_array($this->tableStyle, [self::TABLE_COMPACT, self::TABLE_ALIGNED], true)) {

@@ -37,7 +37,7 @@ warning final-newline: Document must end with a newline.
 and returns every problem they find.
 
 - A rule checks one thing and has an id, such as `no-dead-anchor`. The
-  [rule reference](rules.md) lists all 38.
+  [rule reference](rules.md) lists all 39.
 - A `LintConfig` chooses the rules, their severities, and their options.
   `LintConfig::recommended()` enables the 18 rules that suit most documents;
   [Configuration](linting/configuration.md) covers the other presets.

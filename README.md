@@ -19,7 +19,7 @@ For shell and CI workflows, use
 </p>
 
 Check for broken links, missing image alt text, and inconsistent headings with
-[38 built-in lint rules](docs/quality/rules.md). Apply
+[39 built-in lint rules](docs/quality/rules.md). Apply
 [safe fixes](docs/quality/fixing.md) for issues like unclosed code fences and
 unused link definitions.
 

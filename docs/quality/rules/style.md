@@ -16,3 +16,4 @@ Markdown lint rules for consistent spacing, lists, line lengths, and markup. See
 - [`no-multiple-blank-lines`](no-multiple-blank-lines.md) Disallow consecutive blank lines *fixable*{.rule-fixable}
 - [`no-trailing-spaces`](no-trailing-spaces.md) Disallow trailing spaces except Markdown hard breaks *fixable*{.rule-fixable}
 - [`ordered-list-numbering`](ordered-list-numbering.md) Require ordered list items to follow one numbering style *fixable*{.rule-fixable}
+- [`paragraph-layout`](paragraph-layout.md) Disallow ignored indentation on paragraph lines, and optionally require a wrap width *fixable*{.rule-fixable}

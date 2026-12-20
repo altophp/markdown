@@ -1,8 +1,8 @@
 # Formatting
 
-Formatting rewrites Markdown syntax into one consistent style. Prose keeps its
-line breaks, and code, raw HTML, inline code, and front matter keep their
-bytes.
+Formatting rewrites Markdown syntax into one consistent style. Paragraphs are
+rewrapped at 80 characters unless you set `wrapWidth: 0`, and code, raw HTML, inline code, and
+front matter keep their bytes.
 
 ```php
 use Alto\Markdown\Markdown;
@@ -21,7 +21,7 @@ echo $document->toMarkdown();
 
 ## Passes and style
 
-`format(?MarkdownStyle $style = null): MarkdownDocument` runs ten built-in
+`format(?MarkdownStyle $style = null): MarkdownDocument` runs twelve built-in
 passes, then the passes of the extensions in the profile. Each pass reads its
 choices from a `MarkdownStyle`; without one, `format()` uses
 `new MarkdownStyle()`, whose defaults are listed in [Style](formatting/style.md).

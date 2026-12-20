@@ -33,7 +33,7 @@ and the options classes in `Alto\Markdown\Lint\Options`.
 
 - `LintConfig::none()`: no rule.
 - `LintConfig::recommended()`: the 18 rules that suit most documents.
-- `LintConfig::all()`: all 38 built-in rules.
+- `LintConfig::all()`: all 39 built-in rules.
 
 `recommended()` leaves out rules that fit only some documents. For example,
 `require-title` reports README files that open with badges, and
