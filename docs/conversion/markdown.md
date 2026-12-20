@@ -1,43 +1,134 @@
 # Markdown
 
-A document can preserve untouched source bytes or render a normalized Markdown
-model. Choose the mode from the intended result, not from the input syntax.
+`toMarkdown()` writes a document back as Markdown, either as the author's
+source with your edits applied or as normalized Markdown in one style.
 
-## Preserve the source
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\RenderOptions;
 
-Without render options, `toMarkdown()` applies pending edits and keeps
-unrelated bytes, line endings, and a UTF-8 BOM unchanged:
+$document = Markdown::github()->fromString("Title\n=====\n\n* One\n* Two\n");
+
+echo $document->toMarkdown();
+echo "---\n";
+echo $document->toMarkdown(new RenderOptions());
+```
+
+```markdown
+Title
+=====
+
+* One
+* Two
+---
+# Title
+
+- One
+- Two
+```
+
+`MarkdownDocument::toMarkdown(?RenderOptions $options = null): string` picks
+its mode from the argument: without options it keeps the source, and with any
+`RenderOptions` it normalizes, even when the options only carry an HTML policy.
+
+## Keep the source
+
+Without options, `toMarkdown()` applies the pending edits and keeps every
+other byte, the line endings, and a UTF-8 BOM:
 
 ```php
 use Alto\Markdown\Markdown;
 
-$document = Markdown::github()->fromString(
-    "# Guide\n\n## Install\n\nOld instructions.\n",
-);
-$document->section('Install')->replaceBody("Run Composer.\n");
+$document = Markdown::github()->fromString("Title\n=====\n\n* One\n* Two\n");
+$document->title()?->rename('Guide');
 
-$markdown = $document->toMarkdown();
+echo $document->toMarkdown();
 ```
 
-## Normalize the model
+```markdown
+Guide
+=====
 
-Pass `RenderOptions` with a `MarkdownStyle` when consistent output matters more
-than retaining the author's markers:
+* One
+* Two
+```
+
+The heading keeps its setext style and the list keeps its `*` markers. To
+write the result to disk, use [Save files](../editing/save.md), which adds
+conflict checks and atomic replacement.
+
+## Normalize the output
+
+Pass `RenderOptions` to render the model in one consistent style. The `style:`
+argument takes an `Alto\Markdown\Render\MarkdownStyle`, and `null` means the
+default style:
 
 ```php
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Render\MarkdownStyle;
 use Alto\Markdown\Render\RenderOptions;
 
-$document = Markdown::github()->fromString("* One\n* Two\n");
-$options = new RenderOptions(
-    style: new MarkdownStyle(bulletMarker: '-'),
-);
+$document = Markdown::github()->fromString("* One\n* Two\n\n~~~js\ncode\n~~~\n");
 
-$normalized = $document->toMarkdown($options);
+echo $document->toMarkdown(new RenderOptions(
+    style: new MarkdownStyle(bulletMarker: '*', fenceMarker: '~'),
+));
 ```
 
-The source-preserving result keeps `*`; the normalized result uses `-`.
-For files, use the save operations described in [Editing](../documents/editing.md)
-so conflict checks, permissions, line endings, and atomic replacement remain
-available.
+```markdown
+* One
+* Two
+
+~~~js
+code
+~~~
+```
+
+Normalized output always uses ATX headings, and it rewrites table delimiter
+rows, blank lines, and trailing spaces.
+
+It escapes a character only where it would start Markdown syntax, such as `1.`
+at the start of a line or stars around a word. Periods and commas stay as
+written:
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\MarkdownStyle;
+use Alto\Markdown\Render\RenderOptions;
+
+$document = Markdown::github()->fromString("1) Press Ctrl.\n2) Save, then quit.\n\n2026\\. A year, not a list.\n");
+
+echo $document->toMarkdown(new RenderOptions(
+    style: new MarkdownStyle(orderedListDelimiter: '.'),
+));
+```
+
+```markdown
+1. Press Ctrl.
+2. Save, then quit.
+
+2026\. A year, not a list.
+```
+
+### Style options
+
+`MarkdownStyle` takes named arguments. The main ones:
+
+- `bulletMarker: '-'`: `-`, `*`, or `+`.
+- `orderedListDelimiter: '.'`: `.` or `)`.
+- `` fenceMarker: '`' ``: `` ` `` or `~`.
+- `finalNewline: true`, `removeTrailingSpaces: true`,
+  `normalizeBlankLines: true`.
+- `tableStyle: 'compact'`.
+
+`MarkdownStyle::commonmark()`, `gfm()`, and `github()` return one preset per
+profile, and the three presets currently hold the default values.
+[Style](../quality/formatting/style.md) lists every option.
+
+## Normalize in place
+
+`format(?MarkdownStyle $style = null)` applies a style to the document as
+pending edits, so `save()` writes them and `diff()` shows them.
+[Formatting](../quality/formatting.md) covers it.
+
+Continue with [Security](../security.md).

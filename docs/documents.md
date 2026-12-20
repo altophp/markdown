@@ -1,40 +1,73 @@
 # Documents
 
-A document retains the parsed model and original source. Use it when an
-application needs to inspect, reuse, measure, or change Markdown without
-rewriting unrelated content.
+A document keeps the parsed structure of a Markdown source together with its
+original bytes. You read it, measure it, change it, and render it from the same
+object, and the source is parsed once.
 
 ```php
 use Alto\Markdown\Markdown;
 
-$document = Markdown::github()->fromString("# Guide\n\nRead the docs.\n");
-$title = $document->title()?->text();
+$document = Markdown::github()->fromString(
+    "# Guide\n\nRead the [docs](https://example.com).\n",
+);
+
+echo $document->title()?->text()."\n";
+echo $document->links()->count()."\n";
+echo $document->toHtml();
 ```
 
-`$title` is `Guide`.
+```text
+Guide
+1
+<h1>Guide</h1>
+<p>Read the <a href="https://example.com">docs</a>.</p>
+```
 
-## Guides
+Every query, edit, and render works on one parsed model, and each edit
+updates that model at once. The untouched bytes of the source stay available
+for `toMarkdown()` and `save()`.
 
-- [Profiles](documents/profiles.md): choose CommonMark, GFM, or GitHub syntax.
-- [Queries](documents/queries.md): find headings, sections, links, and code.
-- [Statistics](documents/statistics.md): compute an immutable document summary.
-- [Editing](documents/editing.md): make source-preserving changes and save files.
-- [Nodes](documents/nodes.md): inspect and mutate typed handles.
+## Create a document
 
-## Entry points
+### From a string
 
-| Method | Return | Purpose |
-| --- | --- | --- |
-| `profile()` | `Profile` | Return the compiled language profile. |
-| `with(ExtensionInterface ...$extensions)` | `self` | Return a factory with trusted extensions. |
-| `fromString(string $source, ?ParseOptions $options = null)` | `MarkdownDocument` | Parse an in-memory document. |
-| `open(string $path, ?ParseOptions $options = null)` | `MarkdownFile` | Read and parse a file. |
-| `toHtml(...)` | `string` | Render block Markdown directly. |
-| `toInlineHtml(...)` | `string` | Render an inline fragment directly. |
-| `builder()` | `MarkdownBuilder` | Start a document builder. |
-| `fragment()` | `MarkdownFragmentBuilder` | Start a fragment builder. |
+`fromString(string $source, ?ParseOptions $options = null)` returns an
+`Alto\Markdown\MarkdownDocument`, as in the first example.
+[Validate](security/validate.md) covers the parse limits of `ParseOptions`.
 
-`MarkdownDocument` exposes typed accessors, `query()`, `ensure()`, `lint()`,
-`fix()`, `format()`, `stats()`, `toMarkdown()`, and `toHtml()`.
-`MarkdownFile` adds `path()`, `save()`, and `saveAs()`. See
-[Errors](errors.md) for recoverable parse, edit, resource, and file failures.
+### From a file
+
+`open(string $path, ?ParseOptions $options = null)` reads and parses a file,
+and returns an `Alto\Markdown\MarkdownFile`: a document that also has
+`path()`, `save()`, and `saveAs()`.
+
+```php
+use Alto\Markdown\Markdown;
+
+file_put_contents(__DIR__.'/guide.md', "# Guide\n\nInstall the package.\n");
+
+$file = Markdown::github()->open(__DIR__.'/guide.md');
+
+echo basename($file->path())."\n";
+echo $file->title()?->text()."\n";
+```
+
+```text
+guide.md
+Guide
+```
+
+A missing or unreadable path throws
+`Alto\Markdown\Exception\FileReadException`. Its public `path` property holds
+the path you passed.
+
+## Work with a document
+
+- [Queries](documents/queries.md): find headings, sections, links, images, and code.
+- [Nodes](documents/nodes.md): read and change one heading, link, or block.
+- [Statistics](documents/statistics.md): count words, links, and sections.
+- [Editing](editing.md): build content, rearrange blocks, and save files.
+- [Conversion](conversion.md): render HTML or Markdown.
+
+When rendering is the only operation, call `toHtml()` on the factory and skip
+the document. Continue with [Queries](documents/queries.md).
