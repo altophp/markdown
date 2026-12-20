@@ -1271,7 +1271,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
     public function listMarker(int $ordinal): string
     {
-        return \chr($this->tape->flags($ordinal) >> 8);
+        return \chr(($this->tape->flags($ordinal) >> 8) & 0xFF);
     }
 
     // A list next to a sibling list of the same type: one shared marker would merge them.
