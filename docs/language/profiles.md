@@ -1,24 +1,26 @@
 # Profiles
 
-A profile defines which Markdown syntax Alto recognizes. You pick it once, when
-you create a factory, and every document, builder, and conversion from that
-factory reads the same language.
+Markdown began as an informal syntax; CommonMark specifies it precisely.
+GitHub Flavored Markdown extends CommonMark with tables, task lists,
+strikethrough, and bare links, and GitHub adds alerts and front matter on top.
+Alto reads all three dialects.
+
+In Alto, a factory reads a profile: one dialect, plus the extensions you add
+with `with()`. Syntax outside the profile stays plain text, so choose the
+narrowest dialect your authors and readers expect.
 
 ```php
+use Alto\Markdown\Extension\Footnote\FootnoteExtension;
 use Alto\Markdown\Markdown;
 
-$markdown = Markdown::gfm();
-
-echo $markdown->profile()->name()."\n";
+echo Markdown::gfm()->profile()->name()."\n";
+echo Markdown::github()->with(new FootnoteExtension())->profile()->name()."\n";
 ```
 
 ```text
 gfm
+github+footnote
 ```
-
-`Markdown::commonmark()`, `Markdown::gfm()`, and `Markdown::github()` each
-return a new `MarkdownFactory`. Create the factory once and reuse it: building
-one costs more than converting a short string.
 
 ## Compare profiles
 
