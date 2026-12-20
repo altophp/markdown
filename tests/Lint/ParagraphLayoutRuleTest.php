@@ -35,6 +35,7 @@ final class ParagraphLayoutRuleTest extends TestCase
         yield 'in a list' => ["- a\n      b\n", "- a\n  b\n", null, true];
         yield 'code is left alone' => ["```\n   a\n      b\n```\n", "```\n   a\n      b\n```\n", null, true];
         yield 'indent check disabled' => ["a\n   b\n", "a\n   b\n", null, false];
+        yield 'indent check disabled, wrap on, after a hard break' => ["a  \n   b\n", "a  \n   b\n", 20, false];
         yield 'a line that would open a block keeps its indent' => ["Foo\n    ***\n", "Foo\n    ***\n", null, true];
         yield 'wrap' => ["aaa bbb ccc ddd eee fff ggg hhh iii jjj\n", "aaa bbb ccc ddd eee\nfff ggg hhh iii jjj\n", 20, true];
         yield 'wrap joins short lines' => ["aaa\nbbb\nccc\n", "aaa bbb ccc\n", 20, true];

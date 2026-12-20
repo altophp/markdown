@@ -25,6 +25,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ParagraphLayout::class)]
+#[CoversClass(MarkdownStyle::class)]
 final class ParagraphLayoutTest extends TestCase
 {
     /**
