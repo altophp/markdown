@@ -35,6 +35,9 @@ final class LinkReferenceDefinitionPrinterTest extends TestCase
         yield 'angle destination with a space' => ["Text\n\n[a]: <my file.md>\n", "Text\n\n[a]: <my file.md>\n"];
         yield 'empty destination' => ["Text\n\n[a]: <>\n", "Text\n\n[a]: <>\n"];
         yield 'unbalanced parenthesis' => ["Text\n\n[a]: <a)b>\n", "Text\n\n[a]: <a)b>\n"];
+        yield 'balanced parentheses' => ["Text\n\n[a]: /wiki/Foo_(bar)\n", "Text\n\n[a]: /wiki/Foo_(bar)\n"];
+        yield 'escaped parenthesis' => ["Text\n\n[a]: /a\\(b\n", "Text\n\n[a]: /a\\(b\n"];
+        yield 'escaped quote in the title' => ["Text\n\n[a]: /url \"Say \\\"hi\\\"\"\n", "Text\n\n[a]: /url \"Say \\\"hi\\\"\"\n"];
         yield 'multi-line definition' => ["Text\n\n[a]:\n  /url\n  \"Title\"\n", "Text\n\n[a]: /url \"Title\"\n"];
         yield 'indented definition' => ["Text\n\n   [A  b]: /url\n", "Text\n\n[A  b]: /url\n"];
         yield 'escaped label' => ["Text\n\n[a\\]b]: /url\n", "Text\n\n[a\\]b]: /url\n"];
