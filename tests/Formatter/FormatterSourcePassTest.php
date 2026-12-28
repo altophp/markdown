@@ -38,12 +38,12 @@ final class FormatterSourcePassTest extends TestCase
         $path = $this->writeTempFile("problem \nlast");
         $file = Markdown::github()->open($path);
 
-        $file->format();
+        $file->format(new MarkdownStyle(wrapWidth: 0));
         $file->save();
         $first = file_get_contents($path);
 
         $secondFile = Markdown::github()->open($path);
-        $secondFile->format();
+        $secondFile->format(new MarkdownStyle(wrapWidth: 0));
         $secondFile->save();
         $second = file_get_contents($path);
 
@@ -56,7 +56,7 @@ final class FormatterSourcePassTest extends TestCase
         $path = $this->writeTempFile("problem \nlast");
         $file = Markdown::github()->open($path);
 
-        $file->format(new MarkdownStyle(finalNewline: false));
+        $file->format(new MarkdownStyle(finalNewline: false, wrapWidth: 0));
         $file->save();
 
         self::assertSame("problem\nlast", file_get_contents($path));
@@ -138,7 +138,7 @@ final class FormatterSourcePassTest extends TestCase
     {
         $path = $this->writeTempFile($source);
         $file = Markdown::github()->open($path);
-        $file->format();
+        $file->format(new MarkdownStyle(wrapWidth: 0));
         $file->save();
 
         return (string) file_get_contents($path);

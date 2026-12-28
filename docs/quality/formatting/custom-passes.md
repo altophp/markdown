@@ -1,6 +1,6 @@
 # Custom passes
 
-An extension adds its own formatting passes, which run after the ten built-in
+An extension adds its own formatting passes, which run after the twelve built-in
 passes and go through the same edit checks.
 
 ## Write and register a pass

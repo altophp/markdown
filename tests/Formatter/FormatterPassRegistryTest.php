@@ -42,6 +42,8 @@ final class FormatterPassRegistryTest extends TestCase
         'ordered-list-delimiter',
         'table-delimiter',
         'reference-definition-spacing',
+        'paragraph-indent',
+        'paragraph-wrap',
         'blank-lines',
         'final-newline',
     ];
@@ -60,6 +62,8 @@ final class FormatterPassRegistryTest extends TestCase
             FormattingLevel::Block,
             FormattingLevel::Container,
             FormattingLevel::Container,
+            FormattingLevel::Block,
+            FormattingLevel::Block,
             FormattingLevel::Block,
             FormattingLevel::Block,
             FormattingLevel::Document,
