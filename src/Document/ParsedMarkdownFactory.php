@@ -52,14 +52,17 @@ final readonly class ParsedMarkdownFactory implements MarkdownFactory
 
     private SyntaxParser $syntaxParser;
 
-    private HtmlRendererEngine $htmlRenderer;
-
     public function __construct(private Profile $profile)
     {
         $this->compiledProfile = new ProfileCompiler()->compile($profile);
         $this->inlineParser = new InlineParser($this->compiledProfile);
         $this->syntaxParser = new SyntaxParser($this->compiledProfile);
-        $this->htmlRenderer = new HtmlRendererEngine(
+    }
+
+    private function createHtmlRenderer(): HtmlRendererEngine
+    {
+        // Policies and document render plans belong to a single conversion.
+        return new HtmlRendererEngine(
             [] === $this->compiledProfile->htmlInlineDecorators
                 ? new FusedInlineRenderer($this->compiledProfile)
                 : new HtmlInlineRenderer(),
@@ -123,12 +126,12 @@ final readonly class ParsedMarkdownFactory implements MarkdownFactory
             Instrumentation::leave('syntax-parse');
         }
 
-        return $this->htmlRenderer->renderDocument($renderSource, $renderOptions->htmlPolicy ?? HtmlPolicy::safe());
+        return $this->createHtmlRenderer()->renderDocument($renderSource, $renderOptions->htmlPolicy ?? HtmlPolicy::safe());
     }
 
     public function toInlineHtml(string $source, ?ParseOptions $parseOptions = null, ?RenderOptions $renderOptions = null): string
     {
-        return $this->htmlRenderer->renderInlineMarkdown(
+        return $this->createHtmlRenderer()->renderInlineMarkdown(
             new InlineHtmlRenderSource(
                 $this->compiledProfile,
                 $this->inlineParser,
