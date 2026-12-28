@@ -110,6 +110,34 @@ echo $document->toMarkdown(new RenderOptions(
 2026\. A year, not a list.
 ```
 
+A trigger of an inline extension, such as `.` for smart punctuation, is
+escaped only where the extension would transform the text.
+
+Two adjacent lists of the same type keep their own markers, as `format()`
+does, so they stay two lists. A list with no such neighbor takes the style
+marker. Reference definitions print as `[label]: destination "title"`:
+
+```php
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Render\RenderOptions;
+
+$document = Markdown::github()->fromString(
+    "* One\n- Two\n\nSee the [guide][].\n\n[Guide]: <my guide.md> 'The guide'\n",
+);
+
+echo $document->toMarkdown(new RenderOptions());
+```
+
+```markdown
+* One
+
+- Two
+
+See the [guide](my%20guide.md "The guide").
+
+[Guide]: <my guide.md> "The guide"
+```
+
 ### Style options
 
 `MarkdownStyle` takes named arguments. The main ones:

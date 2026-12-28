@@ -74,6 +74,8 @@ final class MarkdownTextEscaperTest extends TestCase
         yield 'escaped marker on a later line' => ["Text\n1\\. not\n", "Text\n1\\. not\n"];
         yield 'escaped emphasis' => ["\\*x\\* and \\_y\\_\n", "\\*x\\* and \\_y\\_\n"];
         yield 'escaped closing heading sequence' => ["# Title \\#\n", "# Title \\#\n"];
+        yield 'bang before a link' => ["Hi!\n\n\\![foo](/url)\n", "Hi!\n\n\\![foo](/url)\n"];
+        yield 'parenthesis in a destination' => ["[a](<my_(url>)\n", "[a](my_\\(url)\n"];
         yield 'escaped autolink' => ["www\\.example.com and a\\@b.com\n", "www\\.example.com and a\\@b.com\n"];
     }
 

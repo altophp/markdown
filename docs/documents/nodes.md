@@ -223,8 +223,8 @@ echo 'Hello';
 A language change keeps the fence, the rest of the info string, the code, and
 its line endings. `replaceCode()` writes a fence one backtick longer than the
 longest backtick run in the new code, and at least three, and it repeats the
-block quote or list item prefix on every line, so the saved file parses back
-to the same block:
+block quote or list item prefix on every line, with the dominant line ending
+of the document, so the saved file parses back to the same block:
 
 `````php
 use Alto\Markdown\Markdown;

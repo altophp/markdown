@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Render;
 
+use Alto\Markdown\Parser\Inline\PublicInlineParserAdapter;
 use Alto\Markdown\Profile\CompiledProfile;
 
 /**
@@ -29,6 +30,11 @@ final readonly class MarkdownTextEscaper
     private string $blockTriggers;
 
     /**
+     * @var array<string, list<PublicInlineParserAdapter>>
+     */
+    private array $extensionParsers;
+
+    /**
      * @var list<array{string, int}>
      */
     private array $scanTriggers;
@@ -36,6 +42,16 @@ final readonly class MarkdownTextEscaper
     public function __construct(CompiledProfile $profile)
     {
         $this->inlineTriggers = str_replace(["\n", '!', '\\', '&', '<', '_'], '', $profile->inlineSpecialBytes);
+
+        $extensionParsers = [];
+
+        foreach ($profile->inlineConstructs() as $construct) {
+            if ($construct instanceof PublicInlineParserAdapter) {
+                $extensionParsers[$construct->triggerBytes()][] = $construct;
+            }
+        }
+
+        $this->extensionParsers = $extensionParsers;
 
         $blockTriggers = '';
 
@@ -125,8 +141,22 @@ final readonly class MarkdownTextEscaper
                 && '' !== $next
                 && ctype_alnum($next)
             ),
-            default => str_contains($this->inlineTriggers, $byte),
+            default => isset($this->extensionParsers[$byte])
+                ? $this->extensionMatchesAt($text, $offset)
+                : str_contains($this->inlineTriggers, $byte),
         };
+    }
+
+    // An extension trigger is escaped only where its parser would transform the text.
+    private function extensionMatchesAt(string $text, int $offset): bool
+    {
+        foreach ($this->extensionParsers[$text[$offset]] ?? [] as $parser) {
+            if ($parser->matchesAt($text, $offset)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function lineStartMarker(string $text): ?int
