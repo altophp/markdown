@@ -1,7 +1,7 @@
 # Performance
 
-The cost of a call depends on the path it takes. Create the factory once, then
-pick the narrowest path that does the job.
+Choose the method that does the work you need. For example, use `toHtml()`
+to render a string directly.
 
 ```php
 use Alto\Markdown\Markdown;
@@ -20,10 +20,12 @@ foreach (['# One', '# Two'] as $source) {
 
 ## Reuse the factory
 
-Each call to `Markdown::github()`, `gfm()`, or `commonmark()` builds a new
-factory, and building one costs more than converting a short string. Keep one
-factory per profile, for example as a service in your container, and add
-extensions to it once with `with()`.
+`Markdown::github()`, `Markdown::gfm()` and `Markdown::commonmark()` each
+reuse one factory. The first call compiles the profile. Later calls reuse
+its parsers. Each conversion has its own rendering options and document state.
+
+Calling `with()` with extensions creates a separate factory. Keep that
+factory if you use the same extensions for several documents.
 
 ## Choose the right path
 

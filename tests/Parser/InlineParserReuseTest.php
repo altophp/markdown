@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Tests\Parser;
 
+use Alto\Markdown\Document\ParsedMarkdownFactory;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Parser\Instrumentation;
+use Alto\Markdown\Profile\GfmProfile;
 use PHPUnit\Framework\TestCase;
 
 final class InlineParserReuseTest extends TestCase
@@ -22,7 +24,7 @@ final class InlineParserReuseTest extends TestCase
     public function testFactoryReusesOneInlineParserAcrossBlocksCellsAndDocuments(): void
     {
         Instrumentation::reset();
-        $factory = Markdown::gfm();
+        $factory = new ParsedMarkdownFactory(new GfmProfile());
 
         $first = $factory->fromString(<<<'MD'
             [First][target] and *emphasis*.
@@ -56,15 +58,15 @@ final class InlineParserReuseTest extends TestCase
 
     public function testReusedParserDoesNotLeakDelimiterStateBetweenParses(): void
     {
-        Instrumentation::reset();
         $factory = Markdown::gfm();
+        Instrumentation::reset();
         $unmatched = $factory->fromString("a* b* c*\n");
-        $matched = $factory->fromString("*clean* and ~~deleted~~\n");
+        $matched = Markdown::gfm()->fromString("*clean* and ~~deleted~~\n");
 
         self::assertSame("<p>a* b* c*</p>\n", $unmatched->toHtml());
         self::assertSame("<p><em>clean</em> and <del>deleted</del></p>\n", $matched->toHtml());
         self::assertSame("<p>a* b* c*</p>\n", $unmatched->toHtml());
-        self::assertSame(1, Instrumentation::$inlineParserConstructions);
+        self::assertSame(0, Instrumentation::$inlineParserConstructions);
         self::assertSame(2, Instrumentation::$inlineParses);
     }
 }

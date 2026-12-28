@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Reuse the default CommonMark, GFM and GitHub factories across calls.
+
 - Add the `paragraph-indent` formatting pass (`MarkdownStyle::$normalizeParagraphIndent`, on by default): it removes the leading whitespace Markdown ignores on paragraph lines, in quotes and lists included, and keeps the indentation of a line whose first word would otherwise open a block.
 - Add the `paragraph-wrap` formatting pass (`MarkdownStyle::$wrapWidth`, `80` by default, `0` to turn it off): it joins the soft line breaks of each paragraph and rewraps it at the width, keeping hard breaks, code spans, inline HTML, images, autolinks and link destinations whole, and never starting a line with a word that would open a block.
 - Add the `paragraph-layout` lint rule (style, fixable, recommended): it reports whitespace Markdown ignores at the start of paragraph lines and paragraphs not wrapped at the `width` option (off by default). Its fixes are those of the `paragraph-indent` and `paragraph-wrap` formatting passes.

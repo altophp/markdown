@@ -23,19 +23,23 @@ use Alto\Markdown\Profile\GitHubProfile;
  */
 final class Markdown
 {
+    private static ?MarkdownFactory $commonmark = null;
+    private static ?MarkdownFactory $gfm = null;
+    private static ?MarkdownFactory $github = null;
+
     public static function commonmark(): MarkdownFactory
     {
-        return new ParsedMarkdownFactory(new CommonMarkProfile());
+        return self::$commonmark ??= new ParsedMarkdownFactory(new CommonMarkProfile());
     }
 
     public static function gfm(): MarkdownFactory
     {
-        return new ParsedMarkdownFactory(new GfmProfile());
+        return self::$gfm ??= new ParsedMarkdownFactory(new GfmProfile());
     }
 
     public static function github(): MarkdownFactory
     {
-        return new ParsedMarkdownFactory(new GitHubProfile());
+        return self::$github ??= new ParsedMarkdownFactory(new GitHubProfile());
     }
 
     private function __construct() {}
