@@ -9,4 +9,4 @@ specifications it follows set what each profile accepts.
 - [GitHub Flavored](language/gfm.md): tables, task lists, and autolinks.
 - [GitHub](language/github.md): GFM plus alerts and front matter.
 - [Front matter](language/front-matter.md): read, decode, and replace the metadata block.
-- [Compliance](language/compliance.md): the specification suites and what they guarantee.
+- [Compliance](language/compliance.md): how each profile follows its specification.

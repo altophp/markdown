@@ -108,7 +108,7 @@ passes run:
   then by qualified name;
 - `includeInlines` (`bool`, default `false`): fills `inlines()`.
 
-## Failures
+## Validate pass edits
 
 Every exception on this list lives in `Alto\Markdown\Exception`:
 

@@ -96,7 +96,7 @@ echo $document->toMarkdown();
 Reference-style links keep their shared definition, and nested link and image
 ranges that overlap stay as written.
 
-## Limits and failures
+## Order of edits
 
 - `rewriteDocument()` runs before any other edit of the document. After an
   edit, `fix()`, or `format()`, it throws `InvalidMarkdownOperationException`;

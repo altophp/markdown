@@ -95,7 +95,7 @@ policy:
 - `maxUrlBytes` (`int`, default `2048`): longest URL accepted;
 - `maxHtmlBytes` (`int`, default `262144`): longest resolver HTML accepted.
 
-## Limits and failures
+## Fallback behavior
 
 - With `EmbedFallback::Remove`, every URL line that the policy or the HTML
   policy rejects disappears, including URLs of hosts outside `allowedHosts`.
@@ -103,7 +103,7 @@ policy:
 - An empty `allowedHosts` throws `InvalidExtensionException`, from
   `Alto\Markdown\Exception`, when you create the policy.
 - Exceptions from the resolver propagate, as
-  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  [Check resource paths](../resources.md#check-resource-paths)
   describes.
 
 ## Security

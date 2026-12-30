@@ -4,7 +4,7 @@ A `LintReport` holds problems with byte ranges, sorted by position in the
 source. The source of the document turns those ranges into lines and columns,
 and `toArray()` turns the whole report into data any tool can read.
 
-## Locate problems
+## Find source positions
 
 `$document->model()->source()` returns the `SourceDocument` that was linted,
 and `span(SourceRange $range): SourceSpan` gives the start and end positions

@@ -68,7 +68,7 @@ echo $markdown->toHtml("[GitHub](https://github.com) and [docs](https://docs.alt
 <p><a class="external" rel="nofollow noopener noreferrer" target="_blank" href="https://github.com">GitHub</a> and <a href="https://docs.altophp.com">docs</a>.</p>
 ```
 
-## Failures
+## Host names
 
 A host that is not a valid host name, such as `http://altophp.com`, throws
 `InvalidExtensionException`, from `Alto\Markdown\Exception`, when you create

@@ -59,7 +59,7 @@ Other render-time extensions see the new level: [Heading
 permalinks](heading-permalinks.md) filter on it, and the [Table of
 contents](table-of-contents.md) builds its outline from it.
 
-## Limits and failures
+## Allowed levels
 
 `InvalidExtensionException`, from `Alto\Markdown\Exception`, is thrown:
 

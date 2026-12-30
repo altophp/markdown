@@ -44,6 +44,19 @@ away. `toMarkdown()` and `save()` write the patched source, and
 - [Rearrange](editing/rearrange.md): insert, move, clone, replace, and wrap top-level blocks.
 - [Save files](editing/save.md): preview pending changes and write them safely.
 
+## Plan a series of edits
+
+Query handles again after each edit or save to avoid `StaleHandleException`.
+Use `exists()` or `ensure()` before modifying a section by title.
+`MissingSectionException` extends `InvalidMarkdownOperationException`,
+which also covers operations attempted out of order. When pending edits
+overlap, inspect `diff()` and split the changes across saves to resolve
+`PatchConflictException`.
+
+Use the document factories to supply a supported model. A custom model
+can raise `UnsupportedDocumentModelException`. Check the arguments you
+pass to each operation when it raises `InvalidMarkdownArgumentException`.
+
 [Nodes](documents/nodes.md) lists the change methods of each handle: sections,
 headings, links, images, code blocks, and front matter. Continue with
 [Builder](editing/builder.md).

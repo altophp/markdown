@@ -67,9 +67,7 @@ Labels never reported, such as x for a task list marker written outside a list.
 
 ## Configuration
 
-The PHP example above enables the rule. The same configuration in
-`alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli), reads:
+The following YAML expresses the same rule settings as the PHP example.
 
 ```yaml
 rules:

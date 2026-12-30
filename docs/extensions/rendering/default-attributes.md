@@ -51,7 +51,7 @@ Attributes that the Markdown element produces, such as the `href` of a link,
 win over your defaults. Default classes come first and merge with native or
 authored classes.
 
-## Limits and failures
+## Validate attributes
 
 `InvalidExtensionException`, from `Alto\Markdown\Exception`, is thrown:
 

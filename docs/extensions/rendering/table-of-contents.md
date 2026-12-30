@@ -109,7 +109,7 @@ echo $markdown->toHtml("# Guide\n\n[[toc]]\n\n## Install\n\n### Requirements\n\n
 [Heading permalinks](heading-permalinks.md#with-a-table-of-contents) can point
 at the same IDs.
 
-## Limits and failures
+## Marker validation
 
 - A marker with invalid options, such as `{min: 9}`, stays as literal text
   and applies none of its options.

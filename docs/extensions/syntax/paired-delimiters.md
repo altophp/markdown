@@ -42,7 +42,7 @@ keeps the original delimiters.
   `del`, `dfn`, `em`, `i`, `ins`, `kbd`, `mark`, `q`, `s`, `samp`, `small`,
   `span`, `strike`, `strong`, `sub`, `sup`, `tt`, and `var`.
 
-## Limits and failures
+## Literal delimiters
 
 - An unclosed pair, an escaped opening delimiter, and a pair split across
   lines stay as literal text.

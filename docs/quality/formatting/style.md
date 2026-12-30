@@ -1,4 +1,4 @@
-# Style
+# Formatting style
 
 A `MarkdownStyle`, from `Alto\Markdown\Render`, holds every formatting choice.
 Pass only the options you change; the others keep their defaults:
@@ -124,7 +124,7 @@ Intro.
 Next.
 ```
 
-## Failures
+## Validate a style
 
 Any other marker, delimiter, or table style throws
 `InvalidMarkdownArgumentException`, from `Alto\Markdown\Exception`, when you

@@ -109,7 +109,7 @@ single method `decode(string $content, string $fence): mixed` to adapt the
 YAML or TOML library your application uses. Apply its limits and safe-loading
 options inside the decoder.
 
-### Decoder failures
+### Custom decoder behavior
 
 Exceptions thrown by the decoder reach your code unchanged, and the document
 keeps its content.

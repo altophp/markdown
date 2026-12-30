@@ -63,14 +63,14 @@ echo $markdown->toHtml("@import \"hello.php\" {lines: 3-4, lang: php, indent: 4}
     echo &apos;World&apos;;</code></pre>
 ```
 
-## Limits and failures
+## Read imported content
 
 - The file is read once, while the document is parsed, and later renders
   reuse those bytes. `toMarkdown()` keeps the `@import` line.
 - A directive with invalid options stays as literal text and reads nothing.
 - A `lines` range past the end of the file renders an empty code block.
 - A rejected reference throws, as
-  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  [Check resource paths](../resources.md#check-resource-paths)
   describes.
 
 ## Security
