@@ -22,8 +22,8 @@ namespace Alto\Markdown\Render;
  * allowed keeps its element but empties the attribute value; the text
  * content is never dropped. Schemes are detected after control bytes and
  * whitespace (0x00 to 0x20), literal or percent-encoded, are removed,
- * because browsers ignore those inside a URL. A destination with no scheme
- * (relative or scheme-relative) is always allowed.
+ * because browsers ignore those inside a URL. Relative paths are allowed.
+ * Scheme-relative URLs are allowed unless explicitly disabled.
  *
  * Raw HTML policy: escape (default), strip, or allow. See RawHtmlPolicy.
  * An optional final-fragment sanitizer can preserve a curated HTML subset
@@ -64,6 +64,7 @@ final class HtmlPolicy
         public readonly bool $filtersUrls,
         public readonly RawHtmlPolicy $rawHtml,
         private readonly ?HtmlSanitizer $sanitizer = null,
+        private readonly bool $allowSchemeRelativeUrls = true,
     ) {}
 
     /**
@@ -117,7 +118,7 @@ final class HtmlPolicy
             $map[strtolower($scheme)] = true;
         }
 
-        return new self($map, true, $this->rawHtml, $this->sanitizer);
+        return new self($map, true, $this->rawHtml, $this->sanitizer, $this->allowSchemeRelativeUrls);
     }
 
     /**
@@ -125,12 +126,21 @@ final class HtmlPolicy
      */
     public function allowingScheme(string $scheme): self
     {
-        return new self($this->schemes + [strtolower($scheme) => true], true, $this->rawHtml, $this->sanitizer);
+        return new self($this->schemes + [strtolower($scheme) => true], true, $this->rawHtml, $this->sanitizer, $this->allowSchemeRelativeUrls);
+    }
+
+    /**
+     * Enable URL filtering with the current scheme list and reject URLs that
+     * inherit the page scheme but supply their own host.
+     */
+    public function withoutSchemeRelativeUrls(): self
+    {
+        return new self($this->schemes, true, $this->rawHtml, $this->sanitizer, false);
     }
 
     public function withRawHtml(RawHtmlPolicy $rawHtml): self
     {
-        return new self($this->schemes, $this->filtersUrls, $rawHtml, $this->sanitizer);
+        return new self($this->schemes, $this->filtersUrls, $rawHtml, $this->sanitizer, $this->allowSchemeRelativeUrls);
     }
 
     /**
@@ -139,7 +149,7 @@ final class HtmlPolicy
      */
     public function withSanitizer(HtmlSanitizer $sanitizer): self
     {
-        return new self($this->schemes, $this->filtersUrls, RawHtmlPolicy::Allow, $sanitizer);
+        return new self($this->schemes, $this->filtersUrls, RawHtmlPolicy::Allow, $sanitizer, $this->allowSchemeRelativeUrls);
     }
 
     public function sanitizesHtml(): bool
@@ -170,7 +180,9 @@ final class HtmlPolicy
             ? ''
             : '|' . get_debug_type($this->sanitizer) . ':' . $this->sanitizer->cacheKey();
 
-        return $this->cacheKey = ($this->filtersUrls ? 'f' : 'p') . '|' . $this->rawHtml->name . '|' . implode(',', $schemes) . $sanitizer;
+        $filter = $this->allowSchemeRelativeUrls ? ($this->filtersUrls ? 'f' : 'p') : 'strict';
+
+        return $this->cacheKey = $filter . '|' . $this->rawHtml->name . '|' . implode(',', $schemes) . $sanitizer;
     }
 
     /**
@@ -189,8 +201,8 @@ final class HtmlPolicy
         $probe = (string) preg_replace('/%0[0-9A-Fa-f]|%1[0-9A-Fa-f]|%20|[\x00-\x20]/', '', $url);
 
         if (1 !== preg_match('/^([A-Za-z][A-Za-z0-9+.\-]*):/', $probe, $matches)) {
-            // No scheme: a relative or scheme-relative reference is safe.
-            return true;
+            // Browsers also treat backslashes as separators on HTTP(S) pages.
+            return $this->allowSchemeRelativeUrls || 2 !== strspn($probe, '/\\', 0, 2);
         }
 
         return isset($this->schemes[strtolower($matches[1])]);

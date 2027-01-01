@@ -84,6 +84,22 @@ final class HtmlPolicyTest extends TestCase
         self::assertFalse($policy->allowsUrl('https://example.com'));
     }
 
+    public function testSchemeRelativeUrlsCanBeDisabledIndependentlyOfAllowedSchemes(): void
+    {
+        $base = HtmlPolicy::safe();
+        $strict = $base->withoutSchemeRelativeUrls();
+        self::assertTrue($base->allowsUrl('//example.org/a'));
+        self::assertNotSame($base->cacheKey(), $strict->cacheKey());
+        self::assertTrue($strict->allowsUrl('/docs/'));
+        self::assertTrue($strict->allowsUrl('#install'));
+        self::assertTrue($strict->allowsUrl('https://example.org/a'));
+        self::assertFalse($strict->allowsUrl('//example.org/a'));
+        self::assertFalse($strict->allowsUrl(" /\t/example.org/a"));
+        self::assertFalse($strict->allowsUrl('/\\example.org/a'));
+        self::assertFalse($strict->allowsUrl('\\\\example.org/a'));
+        self::assertFalse($strict->withRawHtml(RawHtmlPolicy::Strip)->allowingScheme('custom')->withAllowedSchemes('https')->allowsUrl('//example.org/a'));
+    }
+
     public function testRawHtmlModeChangesWithoutChangingTheUrlPolicy(): void
     {
         $original = HtmlPolicy::safe();
