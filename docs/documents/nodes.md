@@ -149,6 +149,11 @@ meaning. A heading is also a [block](#block).
   `setTitleAttribute(?string $title)` change it and return the new `Link`
   handle.
 
+In a GFM table you can edit links and images in the header or body with the
+same methods. Changing a destination preserves the surrounding cell padding
+and delimiters. A table is one block, so query the table again before using
+another stored handle from it.
+
 Changing one use of a reference link rewrites that use as an inline link, and
 the shared definition keeps serving the other uses:
 

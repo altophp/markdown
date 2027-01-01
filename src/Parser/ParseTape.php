@@ -353,7 +353,7 @@ final class ParseTape implements ReadOnlyParseTape
         $this->payload[$ordinal] .= $part;
     }
 
-    public function copySubtreeFrom(ParseTape $source, int $sourceOrdinal, int $parentOrdinal, int $startOffset, int $endOffset, int $generation): int
+    public function copySubtreeFrom(ParseTape $source, int $sourceOrdinal, int $parentOrdinal, ?int $startOffset, ?int $endOffset, int $generation): int
     {
         if (!isset($source->kind[$sourceOrdinal])) {
             $source->throwOrdinal($sourceOrdinal);
@@ -363,8 +363,8 @@ final class ParseTape implements ReadOnlyParseTape
             $this->throwLinkTarget($parentOrdinal, 'parent ordinal');
         }
 
-        $ordinal = $this->allocate($source->kind[$sourceOrdinal], $parentOrdinal, $startOffset, $generation);
-        $this->setEndOffset($ordinal, $endOffset);
+        $ordinal = $this->allocate($source->kind[$sourceOrdinal], $parentOrdinal, $startOffset ?? $source->startOffset[$sourceOrdinal], $generation);
+        $this->setEndOffset($ordinal, $endOffset ?? $source->endOffset[$sourceOrdinal]);
         $this->setFlags($ordinal, $source->flags[$sourceOrdinal]);
 
         if (isset($source->payload[$sourceOrdinal])) {

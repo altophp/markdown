@@ -234,6 +234,17 @@ final class LinkRewriterExtensionTest extends TestCase
         );
     }
 
+    public function testExplicitRewriteIncludesTableCells(): void
+    {
+        $source = "| [Guide](/a) |\n| --- |\n| ![Logo](/b) [Home](/a) |\n";
+        $document = Markdown::github()->fromString($source);
+        $result = LinkRewriter::map(['/a' => '/index', '/b' => '/i'])->rewriteDocument($document);
+        self::assertSame(3, $result->rewritten);
+        $expected = str_replace(['(/a)', '(/b)'], ['(/index)', '(/i)'], $source);
+        self::assertSame($expected, $document->toMarkdown());
+        self::assertSame(Markdown::github()->toHtml($expected), $document->toHtml());
+    }
+
     public function testExplicitMutationPlansMultipleMinimalEditsBeforeApplyingThem(): void
     {
         $rewriter = LinkRewriter::baseUri('https://docs.example');

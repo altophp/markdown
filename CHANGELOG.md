@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- Query and edit links and images in GFM and GitHub table cells.
+  Document statistics now count these links and images.
+
 ## [0.10.1] - 2027-01-01
 
 ### Fixed

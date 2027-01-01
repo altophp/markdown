@@ -97,7 +97,7 @@ final class ImageHandle extends InlineNodeHandle implements Image
         $range = $this->model->inlineMutationPatchRange($this->id(), $this->inlineOrdinal, InlineKind::IMAGE);
         $affectedRange = $range ?? $this->model->range($this->id());
         $title = $this->titleAttribute();
-        $replacement = $replaceLabel
+        $replacement = $replaceLabel || null !== $this->model->inlineImageAltTextOverride($this->id()->ordinal, $this->inlineOrdinal)
             ? InlineLinkSyntax::image($altText, $destination, $title)
             : InlineLinkSyntax::withLabel(
                 $this->model->inlineLinkLabelMarkdown($this->id(), $this->inlineOrdinal, InlineKind::IMAGE),

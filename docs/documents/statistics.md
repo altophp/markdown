@@ -90,7 +90,8 @@ All properties are public and read-only.
 - A link is internal when its destination starts with `#`, and external
   otherwise.
 - Links follow the rules of [`links()`](queries.md#links-and-images): autolinks and
-  links in table cells stay outside `linkCount`, while reference links count.
+  GFM extended autolinks stay outside `linkCount`. Reference links count.
+  Table cells contribute to `linkCount` and `imageCount`.
 
 ## Custom metrics
 

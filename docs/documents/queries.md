@@ -122,7 +122,7 @@ bool(false)
 ## Links and images
 
 `links()` returns a collection of `Link`, and `images()` a collection of
-`Image`, from paragraphs, headings, list items, block quotes, and alerts:
+`Image`, from paragraphs, headings, list items, block quotes, alerts and table cells:
 
 ```php
 use Alto\Markdown\Markdown;
@@ -153,12 +153,16 @@ notes -> notes.md
 Logo
 ```
 
-Reference links count, with the destination of their definition. Three kinds
-of links stay out of both collections:
+Reference links count, with the destination of their definition. In the GFM
+and GitHub profiles the collections include links and images in table headers
+and body cells, in source order. The ranges refer to the original document,
+including any padding and escaped pipes before a link. You can iterate over
+the collections and change destinations as in [Nodes](nodes.md#link).
+After inserting a new table as a fragment, parse the updated Markdown
+before querying links in that fragment.
 
-- `<https://example.com>` autolinks;
-- GFM extended autolinks such as `www.example.com`;
-- links and images inside table cells.
+Both collections skip autolinks such as `<https://example.com>` and GFM
+extended autolinks such as `www.example.com`.
 
 ## Code blocks
 

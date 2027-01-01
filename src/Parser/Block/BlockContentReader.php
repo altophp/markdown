@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Parser\Block;
 
+use Alto\Markdown\Operation\SourcePatch;
 use Alto\Markdown\Parser\Inline\Href;
 use Alto\Markdown\Parser\Input\SourceBuffer;
 use Alto\Markdown\Parser\Instrumentation;
@@ -216,19 +217,60 @@ final readonly class BlockContentReader
     }
 
     /**
+     * Locate each cell in the original row, before unescaping pipes. Only
+     * columns rendered by the table can contain editable destinations.
+     *
+     * @return \Generator<SourceRange>
+     */
+    public function tableCellRanges(int $ordinal): \Generator
+    {
+        [$header, $alignment, $body] = explode('|', $this->tape->payload($ordinal) ?? '||', 3);
+        $width = 1 + substr_count($alignment, ',');
+        foreach ([$header, ...('' === $body ? [] : explode(';', $body))] as $pair) {
+            $line = $this->lineFromPair($pair);
+            if (!str_contains($line, '[')) {
+                continue;
+            }
+
+            $offset = (int) $pair;
+            $cursor = 0;
+            foreach (GfmTableParser::splitRow($line, raw: true) as $column => $cell) {
+                if ($column >= $width) {
+                    break;
+                }
+                if ('' === $cell) {
+                    continue;
+                }
+
+                $start = strpos($line, $cell, $cursor);
+                if (false === $start) {
+                    break;
+                }
+                $cursor = $start + \strlen($cell);
+                if (str_contains($cell, '[')) {
+                    yield new SourceRange($offset + $start, $offset + $cursor);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param list<SourcePatch> $edits
+     *
      * @return array{list<string>, list<string>, list<list<string>>}
      */
-    public function tableParts(int $ordinal): array
+    public function tableParts(int $ordinal, array $edits = []): array
     {
+        $cursor = 0;
         $payload = $this->tape->payload($ordinal) ?? '||';
         [$headerPart, $alignmentPart, $bodyPart] = array_pad(explode('|', $payload, 3), 3, '');
-        $header = GfmTableParser::splitRow($this->lineFromPair($headerPart));
+        $header = GfmTableParser::splitRow($this->lineFromPair($headerPart, $edits, $cursor));
         $alignments = '' === $alignmentPart ? [] : explode(',', $alignmentPart);
         $body = [];
 
         if ('' !== $bodyPart) {
             foreach (explode(';', $bodyPart) as $pair) {
-                $body[] = GfmTableParser::splitRow($this->lineFromPair($pair));
+                $body[] = GfmTableParser::splitRow($this->lineFromPair($pair, $edits, $cursor));
             }
         }
 
@@ -393,12 +435,22 @@ final readonly class BlockContentReader
         return Href::resolve($info);
     }
 
-    private function lineFromPair(string $pair): string
+    /**
+     * @param list<SourcePatch> $edits
+     */
+    private function lineFromPair(string $pair, array $edits = [], int &$cursor = 0): string
     {
         $parts = explode(':', $pair, 3);
         $start = (int) $parts[0];
         $end = (int) ($parts[1] ?? 0);
 
-        return $this->buffer->substring($start, $end);
+        $line = '';
+        while (isset($edits[$cursor]) && $edits[$cursor]->range->startOffset < $end) {
+            $patch = $edits[$cursor++];
+            $line .= $this->buffer->substring($start, $patch->range->startOffset) . $patch->replacement;
+            $start = $patch->range->endOffset;
+        }
+
+        return $line . $this->buffer->substring($start, $end);
     }
 }

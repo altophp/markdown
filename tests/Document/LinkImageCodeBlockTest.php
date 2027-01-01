@@ -60,6 +60,111 @@ final class LinkImageCodeBlockTest extends TestCase
         );
     }
 
+    public function testInsertedTableDoesNotReadOffsetsFromAnotherDocument(): void
+    {
+        $document = Markdown::github()->fromString("# [a](b)\n\nParagraph.\n");
+        $document->headings()->first()?->insertAfter("| [x](y) |\n| --- |\n| [c](d) |\n");
+
+        self::assertCount(1, $document->links());
+        self::assertSame(Markdown::github()->toHtml($document->toMarkdown()), $document->toHtml());
+        self::assertCount(3, Markdown::github()->fromString($document->toMarkdown())->links());
+    }
+
+    public function testTableEditsKeepOriginalCellRangesAndFormatting(): void
+    {
+        $source = "[Before](b)\r\n\r\n  É\\|x [A](a)  | [A](a)\r\n  :--- | ---:\r\n  ![i](i) | [![i](i)](a)\r\n\r\n[After](z)\r\n";
+        foreach ([Markdown::github(), Markdown::gfm()] as $factory) {
+            $document = $factory->fromString($source);
+            $document->toHtml();
+            self::assertSame(['b', 'a', 'a', 'a', 'z'], array_map(static fn(Link $link): string => $link->destination(), $document->links()->all()));
+            self::assertSame(5, $document->stats()->linkCount);
+            self::assertSame(2, $document->stats()->imageCount);
+
+            foreach ([$document->links(), $document->images()] as $nodes) {
+                foreach ($nodes as $node) {
+                    $range = $node->range();
+                    self::assertStringContainsString('](' . $node->destination() . ')', substr($source, $range->startOffset, $range->endOffset - $range->startOffset));
+                    $node->setDestination('/docs/' . $node->destination());
+                }
+            }
+
+            $expected = str_replace('](', '](/docs/', $source);
+            self::assertSame($expected, $document->toMarkdown());
+            self::assertSame($factory->toHtml($expected), $document->toHtml());
+            self::assertSame('/docs/i', $document->images()->first()?->destination());
+            self::assertTrue($document->hasChanges());
+        }
+    }
+
+    public function testTableReferencesAndLabelsCanBeEditedIndividually(): void
+    {
+        $source = "| A | B |\n| --- | --- |\n| [one][r] | ![i](old) [two][r] |\n\n[r]: /old\n";
+        $document = Markdown::github()->fromString($source);
+        $link = $document->links()->first();
+        self::assertNotNull($link);
+        self::assertSame('one', $link->text());
+        $link->setDestination('/new');
+        $document->images()->first()?->setAltText('alt|text');
+        $expected = str_replace(['[one][r]', '![i]'], ['[one](/new)', '![alt\\|text]'], $source);
+        self::assertSame($expected, $document->toMarkdown());
+        self::assertSame(Markdown::github()->toHtml($expected), $document->toHtml());
+        self::assertSame('/old', $document->links()->all()[1]->destination());
+    }
+
+    public function testTableImageEditsComposeInBothOrders(): void
+    {
+        foreach ([true, false] as $altFirst) {
+            $document = Markdown::gfm()->fromString("| A |\n| --- |\n| ![old](a) |\n");
+            $image = $document->images()->first();
+            self::assertNotNull($image);
+            if ($altFirst) {
+                $image->setAltText('alt')->setDestination('/image');
+            } else {
+                $image->setDestination('/image')->setAltText('alt');
+            }
+            $expected = "| A |\n| --- |\n| ![alt](/image) |\n";
+            self::assertSame($expected, $document->toMarkdown());
+            self::assertSame(Markdown::gfm()->toHtml($expected), $document->toHtml());
+        }
+    }
+
+    public function testTableLinkTitleAndDestinationSurviveSave(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'table-links-');
+        self::assertNotFalse($path);
+        try {
+            $source = "> | Name |\n> | ---- |\n> | [x](old) |\n";
+            file_put_contents($path, $source);
+            $file = Markdown::github()->open($path);
+            $link = $file->links()->first();
+            self::assertNotNull($link);
+            $link->setDestination('old');
+            self::assertFalse($file->hasChanges());
+            $link->setTitleAttribute('A|B');
+            $expected = str_replace('(old)', '(old "A\\|B")', $source);
+            self::assertSame($expected, $file->toMarkdown());
+            self::assertSame(Markdown::github()->toHtml($expected), $file->toHtml());
+            self::assertStringContainsString('A\\|B', $file->diff()->toUnifiedString());
+            $file->save();
+            self::assertSame($expected, file_get_contents($path));
+            self::assertFalse($file->hasChanges());
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function testTableQueriesRespectCellBoundariesAndCodeSpans(): void
+    {
+        $document = Markdown::github()->fromString(<<<'MD'
+            | [start | end](x) |
+            | --- | --- |
+            | `[code](x)` | <https://example.org> |
+            | a | b | [ignored](x) |
+            MD);
+        self::assertCount(0, $document->links());
+        self::assertCount(0, $document->images());
+    }
+
     public function testCodeBlocksIncludeFencedAndIndentedBlocks(): void
     {
         $document = Markdown::github()->fromString(<<<'MD'
