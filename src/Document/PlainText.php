@@ -24,19 +24,21 @@ use Alto\Markdown\Parser\ParseTape;
  */
 final class PlainText
 {
-    public static function fromInlineTape(SourceBuffer $buffer, ParseTape $inlineTape, int $parent): string
+    public static function fromInlineTape(SourceBuffer $buffer, ParseTape $inlineTape, int $parent, bool $forHeadingSlug = false): string
     {
         $text = '';
         $node = $inlineTape->firstChildOrdinal($parent);
 
         while (ParseTape::NONE !== $node) {
             $text .= match ($inlineTape->kindId($node)) {
+                InlineKind::HTML_INLINE => $forHeadingSlug ? '' : $buffer->substring($inlineTape->startOffset($node), $inlineTape->endOffset($node)),
+                InlineKind::IMAGE => $forHeadingSlug ? '' : self::fromInlineTape($buffer, $inlineTape, $node),
                 InlineKind::TEXT, InlineKind::CODE_SPAN => $inlineTape->payload($node) ?? $buffer->substring($inlineTape->startOffset($node), $inlineTape->endOffset($node)),
                 InlineKind::SOFT_BREAK, InlineKind::HARD_BREAK => "\n",
-                InlineKind::AUTOLINK, InlineKind::HTML_INLINE => $buffer->substring($inlineTape->startOffset($node), $inlineTape->endOffset($node)),
+                InlineKind::AUTOLINK => $buffer->substring($inlineTape->startOffset($node), $inlineTape->endOffset($node)),
                 default => $inlineTape->hasExtensionInlineNode($node)
                     ? $inlineTape->extensionInlineNode($node)->text
-                    : self::fromInlineTape($buffer, $inlineTape, $node),
+                    : self::fromInlineTape($buffer, $inlineTape, $node, $forHeadingSlug),
             };
             $node = $inlineTape->nextSiblingOrdinal($node);
         }
