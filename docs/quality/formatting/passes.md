@@ -100,8 +100,7 @@ echo "\n";
 
 ```text
 'Hard  
-break and tab
-End.
+break and tab End.
 '
 ```
 
@@ -189,7 +188,7 @@ echo json_encode($document->format()->toMarkdown())."\n";
 ```
 
 ```text
-"One.\r\nTwo.\r\n"
+"One. Two.\r\n"
 ```
 
 ## Paragraphs
@@ -246,8 +245,8 @@ echo $document->toMarkdown();
 
 ```markdown
 > A quote that is written on
-> short lines, and that goes on
-> long enough to need a few
+> short lines, and that goes
+> on long enough to need a few
 > lines at a width of thirty.
 ```
 

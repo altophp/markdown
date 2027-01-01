@@ -140,17 +140,21 @@ final class SnippetChecker
     private function defaultTargets(): array
     {
         $targets = self::DEFAULT_TARGETS;
-        $docs = glob($this->rootDir . '/docs/*.md');
+        $directory = $this->rootDir . '/docs';
+        if (!is_dir($directory)) {
+            return $targets;
+        }
 
-        if (false === $docs) {
-            throw new \RuntimeException('Unable to list public documentation files.');
+        $docs = [];
+        $files = new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS);
+        foreach (new \RecursiveIteratorIterator($files) as $file) {
+            if ($file instanceof \SplFileInfo && !$file->isLink() && $file->isFile() && 'md' === $file->getExtension()) {
+                $docs[] = $this->displayPath($file->getPathname());
+            }
         }
 
         sort($docs);
-
-        foreach ($docs as $path) {
-            $targets[] = $this->displayPath($path);
-        }
+        array_push($targets, ...$docs);
 
         return $targets;
     }
