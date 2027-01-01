@@ -30,6 +30,7 @@ final readonly class AnchorCheck
      * @param bool        $htmlAnchors whether HTML anchors count as targets
      * @param bool        $ignoreCase  whether the comparison ignores case
      * @param LintProblem $problem     the problem to report when the anchor is missing
+     * @param string|null $documentPath the absolute path of the document containing the link
      */
     public function __construct(
         public string $target,
@@ -37,6 +38,7 @@ final readonly class AnchorCheck
         public bool $htmlAnchors,
         public bool $ignoreCase,
         public LintProblem $problem,
+        public ?string $documentPath = null,
     ) {}
 
     /**
