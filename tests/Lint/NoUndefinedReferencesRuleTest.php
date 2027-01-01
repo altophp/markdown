@@ -53,6 +53,13 @@ final class NoUndefinedReferencesRuleTest extends TestCase
         );
     }
 
+    public function testGitHubAlertMarkersAreNotShortcutReferences(): void
+    {
+        $options = new NoUndefinedReferencesOptions(shortcutSyntax: true, ignoredLabels: []);
+
+        self::assertSame([], self::problems("> [!note]\n> Body\n\n> [!TiP]\n> Body\n", $options));
+    }
+
     public function testTaskListMarkersAreNotReported(): void
     {
         $options = new NoUndefinedReferencesOptions(shortcutSyntax: true, ignoredLabels: []);

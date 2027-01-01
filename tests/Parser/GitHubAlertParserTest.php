@@ -37,6 +37,8 @@ final class GitHubAlertParserTest extends TestCase
     public static function alertTypes(): iterable
     {
         yield 'note' => ['NOTE', 'note'];
+        yield 'lowercase' => ['note', 'note'];
+        yield 'mixed case' => ['TiP', 'tip'];
         yield 'tip' => ['TIP', 'tip'];
         yield 'important' => ['IMPORTANT', 'important'];
         yield 'warning' => ['WARNING', 'warning'];
