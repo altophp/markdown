@@ -153,6 +153,14 @@ final class NoDeadCrossFileAnchorsRuleTest extends TestCase
         self::assertCount(0, $report);
         self::assertCount(2, $resolver->checks);
         [$missing, $found] = $resolver->checks;
+        self::assertSame($root . '/docs/index.md', $missing->documentPath);
+        new Linter(LintConfig::recommended())->lint(
+            Markdown::gfm()->fromString("[c](../README.md#instal)\n"),
+            new LinkContext($root . '/docs/other.md', $resolver),
+        );
+        self::assertCount(3, $resolver->checks);
+        self::assertSame($root . '/docs/other.md', $resolver->checks[2]->documentPath);
+        self::assertSame($missing->target, $resolver->checks[2]->target);
         self::assertSame($root . '/README.md', $missing->target);
         self::assertSame('instal', $missing->fragment);
         self::assertFalse($missing->htmlAnchors);

@@ -107,5 +107,12 @@ Implement `LinkTargetResolver`, from `Alto\Markdown\Lint\Link`, to answer from
 another source, such as a virtual file system. `LintRuleMetadata::$crossFile`
 marks the rules that read the context.
 
+A `DeferringLinkTargetResolver` can queue an `AnchorCheck` by returning
+`true` from `defer()`. Each check carries the path of the document containing
+the link in `$check->documentPath` and the linked file in `$check->target`.
+When the target's anchors are available, call `$check->problemFor($anchors)`.
+Report any problem against the linking document. Deferred results are
+separate from the counts and problems in the original `LintReport`.
+
 Next, [Reports](reports.md) turns the byte ranges of a report into lines and
 columns.

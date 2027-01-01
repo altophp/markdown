@@ -147,6 +147,7 @@ final readonly class NoDeadCrossFileAnchorsRule implements BlockKindFilter, Conf
                 $range,
                 severity: $context->config->severityFor($this->id()),
             ),
+            $links->documentPath,
         );
 
         if ($links->resolver instanceof DeferringLinkTargetResolver && $links->resolver->defer($check)) {
