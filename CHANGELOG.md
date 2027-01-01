@@ -1,14 +1,13 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.10.1] - 2027-01-01
 
 ### Fixed
 
-- Lint and format the current Markdown after edits. Fixes to a renamed or
-  inserted heading could previously overwrite text in an unrelated paragraph.
+- Lint and format the latest edits. Fixes to renamed or inserted headings
+  now leave unrelated paragraphs intact.
 - Keep HTML, queries, statistics and lint reports in sync after `fix()` and
-  `format()`. Fetch node handles again when either pass changes the source.
-  Diffs and saves still include all pending changes.
+  `format()`. Fetch node handles again when either method changes the source.
 
 ## [0.10.0] - 2026-12-29
 
@@ -73,5 +72,6 @@
 
 - Initial release.
 
+[0.10.1]: https://github.com/altophp/markdown/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/altophp/markdown/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/altophp/markdown/releases/tag/v0.9.0
