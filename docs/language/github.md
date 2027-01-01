@@ -64,8 +64,8 @@ MD);
 
 ### Marker rules
 
-- Write the marker in uppercase. With `[!note]` or an unknown name such as
-  `[!FOO]`, the block quote stays a block quote.
+- Marker names are case-insensitive. Both `[!NOTE]` and `[!note]` start a note.
+  An unknown marker such as `[!FOO]` leaves the block quote intact.
 - Text after the marker on the same line becomes the first line of the alert
   body.
 - An alert with only its marker renders its title alone.

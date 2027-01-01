@@ -856,7 +856,7 @@ final class BlockParser
         $end = (int) ($first[1] ?? 0);
         $line = $state->buffer->substring($start, $end);
 
-        if (1 !== preg_match('/^\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)](?:[ \\t]+)?/', $line, $match, \PREG_OFFSET_CAPTURE)) {
+        if (1 !== preg_match('/^\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)](?:[ \\t]+)?/i', $line, $match, \PREG_OFFSET_CAPTURE)) {
             return;
         }
 
