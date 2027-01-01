@@ -69,11 +69,38 @@ final readonly class TrailingSpaceOperationFactory
         // lookbehind starts a match at the run start only (linear time).
         preg_match_all('/(?<![ \t])[ \t]++(?=[\r\n]|\z)/', $bytes, $runs, \PREG_OFFSET_CAPTURE);
 
+        // Runs and leaf events arrive in source order. Skip containers (which
+        // overlap their children) and keep each cursor on the next possible match.
+        $block = 0;
+        $inline = 0;
         foreach ($runs[0] as [$run, $start]) {
             $range = new SourceRange($start, $start + \strlen($run));
 
-            if (!$this->isOpaquePayload($bytes, $range, $events, $inlineEvents)) {
-                $hardBreak = $this->isParagraphHardBreak($bytes, $range, $events);
+            while (isset($events[$block])) {
+                $candidate = $events[$block];
+                if ($candidate->range->endOffset >= $range->endOffset && \in_array($candidate->kind->name, [
+                    'paragraph', 'setext-heading', 'indented-code', 'fenced-code', 'html-block', 'frontmatter:block',
+                ], true)) {
+                    break;
+                }
+                ++$block;
+            }
+
+            while (isset($inlineEvents[$inline])) {
+                $span = $inlineEvents[$inline];
+                if ($span->range->endOffset >= $range->endOffset && \in_array($span->kind, ['code-span', 'html-inline'], true)) {
+                    break;
+                }
+                ++$inline;
+            }
+
+            $event = $events[$block] ?? null;
+            if (null !== $event && $event->range->startOffset > $start) {
+                $event = null;
+            }
+
+            if (!$this->isOpaquePayload($bytes, $start, $event, $inlineEvents[$inline] ?? null)) {
+                $hardBreak = $this->isParagraphHardBreak($bytes, $range, $event);
                 $replacement = match (true) {
                     !$hardBreak => '',
                     $hardBreakSpaces > 0 => str_repeat(' ', $hardBreakSpaces),
@@ -125,78 +152,41 @@ final readonly class TrailingSpaceOperationFactory
         return $lineEnd;
     }
 
-    /**
-     * @param list<BlockEvent>  $events
-     * @param list<InlineEvent> $inlineEvents
-     */
-    private function isOpaquePayload(string $bytes, SourceRange $range, array $events, array $inlineEvents): bool
+    private function isOpaquePayload(string $bytes, int $start, ?BlockEvent $event, ?InlineEvent $inline): bool
     {
-        foreach ($events as $event) {
-            if (\in_array($event->kind->name, ['indented-code', 'html-block', 'frontmatter:block'], true)
-                && $event->range->startOffset <= $range->startOffset
-                && $range->endOffset <= $event->range->endOffset
-            ) {
-                return true;
-            }
-
-            if ('fenced-code' !== $event->kind->name) {
-                continue;
-            }
-
-            $payloadStart = $this->nextLineStart($bytes, $this->lineEnd($bytes, $event->range->startOffset));
-
-            if ($payloadStart <= $range->startOffset && $range->endOffset <= $event->range->endOffset) {
-                return true;
-            }
+        if (null !== $inline && $inline->range->startOffset <= $start) {
+            return true;
         }
 
-        foreach ($inlineEvents as $event) {
-            if (\in_array($event->kind, ['code-span', 'html-inline'], true)
-                && $event->range->startOffset <= $range->startOffset
-                && $range->endOffset <= $event->range->endOffset
-            ) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Whether the whitespace is two or more spaces ending a paragraph or
-     * setext heading line that another line of the same block follows.
-     *
-     * @param list<BlockEvent> $events
-     */
-    private function isParagraphHardBreak(string $bytes, SourceRange $range, array $events): bool
-    {
-        $length = $range->endOffset - $range->startOffset;
-
-        if ($length < 2 || str_repeat(' ', $length) !== substr($bytes, $range->startOffset, $length)) {
+        if (null === $event) {
             return false;
         }
 
-        // A hard break needs a following line in the same paragraph: on the
-        // last line, CommonMark drops the spaces and renders no break.
-        $nextLineStart = $this->nextLineStart($bytes, $range->endOffset);
+        return match ($event->kind->name) {
+            'indented-code', 'html-block', 'frontmatter:block' => true,
+            'fenced-code' => $start > $this->lineEnd($bytes, $event->range->startOffset),
+            default => false,
+        };
+    }
 
-        foreach ($events as $event) {
-            $kind = $event->kind->name;
-
-            if (('paragraph' === $kind || 'setext-heading' === $kind)
-                && $event->range->startOffset <= $range->startOffset
-                && $range->endOffset <= $event->range->endOffset
-            ) {
-                // A setext heading ends with its underline, which is not content.
-                $contentEnd = 'setext-heading' === $kind
-                    ? $this->lastLineStart($bytes, $event->range)
-                    : $event->range->endOffset;
-
-                return $nextLineStart < $contentEnd;
-            }
+    private function isParagraphHardBreak(string $bytes, SourceRange $range, ?BlockEvent $event): bool
+    {
+        if (null === $event || !\in_array($event->kind->name, ['paragraph', 'setext-heading'], true)) {
+            return false;
         }
 
-        return false;
+        $length = $range->endOffset - $range->startOffset;
+        if ($length < 2 || strspn($bytes, ' ', $range->startOffset, $length) !== $length) {
+            return false;
+        }
+
+        // A hard break needs another content line in this block. A setext
+        // underline does not count as one.
+        $contentEnd = 'setext-heading' === $event->kind->name
+            ? $this->lastLineStart($bytes, $event->range)
+            : $event->range->endOffset;
+
+        return $this->nextLineStart($bytes, $range->endOffset) < $contentEnd;
     }
 
     private function lastLineStart(string $bytes, SourceRange $range): int
