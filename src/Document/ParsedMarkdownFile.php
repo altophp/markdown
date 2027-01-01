@@ -16,7 +16,6 @@ namespace Alto\Markdown\Document;
 use Alto\Markdown\Exception\FileConflictException;
 use Alto\Markdown\Exception\FileWriteException;
 use Alto\Markdown\Exception\MarkdownInternalException;
-use Alto\Markdown\Operation\DisjointPatchLowerer;
 use Alto\Markdown\Operation\SaveOptions;
 use Alto\Markdown\Operation\SymlinkPolicy;
 use Alto\Markdown\Profile\Profile;
@@ -48,7 +47,7 @@ final class ParsedMarkdownFile extends ParsedMarkdownDocument implements \Alto\M
 
     public function save(?SaveOptions $options = null): void
     {
-        if ($this->model()->journal()->isEmpty()) {
+        if (!$this->hasChanges()) {
             return;
         }
 
@@ -75,10 +74,8 @@ final class ParsedMarkdownFile extends ParsedMarkdownDocument implements \Alto\M
 
     private function bytesToWrite(SaveOptions $options): string
     {
-        $source = $this->model()->source();
-        $bytes = $this->model()->journal()->isEmpty()
-            ? $source->bytes
-            : new DisjointPatchLowerer()->lower($this->model(), $this->model()->journal())->bytes;
+        $source = $this->parsedModel()->baseline();
+        $bytes = $this->toMarkdown();
 
         if (!$options->preserveEol || LineEnding::Lf !== $source->dominantEol) {
             $bytes = $this->normalizeEol($bytes, $source->dominantEol);

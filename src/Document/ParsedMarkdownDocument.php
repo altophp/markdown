@@ -31,7 +31,6 @@ use Alto\Markdown\Node\Image;
 use Alto\Markdown\Node\Link;
 use Alto\Markdown\Node\Section;
 use Alto\Markdown\Operation\Diff;
-use Alto\Markdown\Operation\DisjointPatchLowerer;
 use Alto\Markdown\Parser\ParseTape;
 use Alto\Markdown\Profile\Profile;
 use Alto\Markdown\Query\Collection;
@@ -170,11 +169,7 @@ class ParsedMarkdownDocument implements MarkdownDocument
             return new MarkdownRenderer()->render($this->model, $options);
         }
 
-        if ($this->model->journal()->isEmpty()) {
-            return $this->model->source()->bytes;
-        }
-
-        return new DisjointPatchLowerer()->lower($this->model, $this->model->journal())->bytes;
+        return $this->model->editedBytes();
     }
 
     public function toHtml(?RenderOptions $options = null): string
@@ -184,17 +179,11 @@ class ParsedMarkdownDocument implements MarkdownDocument
 
     public function hasChanges(): bool
     {
-        return !$this->model->journal()->isEmpty();
+        return $this->model->baseline()->bytes !== $this->toMarkdown();
     }
 
     public function diff(): Diff
     {
-        if ($this->model->journal()->isEmpty()) {
-            return new Diff(true, '');
-        }
-
-        $result = new DisjointPatchLowerer()->lower($this->model, $this->model->journal());
-
-        return Diff::between($this->model->source()->bytes, $result->bytes);
+        return Diff::between($this->model->baseline()->bytes, $this->toMarkdown());
     }
 }

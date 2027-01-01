@@ -37,6 +37,10 @@ final readonly class Linter
     {
         $registry = new RuleRegistry();
         $model = $document->model();
+        if ($model instanceof ParsedDocumentModel) {
+            $model = $model->forAnalysis();
+        }
+
         $definitions = $model instanceof ParsedDocumentModel
             ? $model->compiledProfile()->lintRules
             : [];
@@ -47,6 +51,20 @@ final readonly class Linter
             customRules: $rules->custom,
         )->run($model, $this->config, $links);
 
-        return new LintReport($report->problems, $model->source());
+        $source = $model->source();
+        $problems = $report->problems;
+        foreach ($problems as $index => $problem) {
+            if (null !== $problem->fix) {
+                $problems[$index] = new LintProblem(
+                    $problem->ruleId,
+                    $problem->message,
+                    $problem->range,
+                    new ReportedFix($problem->fix, $source),
+                    $problem->severity,
+                );
+            }
+        }
+
+        return new LintReport($problems, $source);
     }
 }

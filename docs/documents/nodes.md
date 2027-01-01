@@ -31,6 +31,8 @@ state of its document:
   handles of the same block stale, along with the handle you called.
 - A structural change, such as a section append or a block insert, makes
   stored link and image handles stale everywhere.
+- `fix()` and `format()` make every stored handle stale when they change
+  the source. A pass that leaves the bytes unchanged preserves handles.
 - `save()` makes every stored handle stale.
 
 A stale handle answers `exists()` with `false`, and any other call throws

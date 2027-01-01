@@ -14,9 +14,9 @@ declare(strict_types=1);
 namespace Alto\Markdown\Formatter;
 
 use Alto\Markdown\Document\ParsedDocumentModel;
+use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Fixer\FixPlan;
 use Alto\Markdown\MarkdownDocument;
-use Alto\Markdown\Operation\Operation;
 use Alto\Markdown\Render\MarkdownStyle;
 
 /**
@@ -62,7 +62,13 @@ final class DocumentFormatRunner
 
     public function apply(): MarkdownDocument
     {
-        new FixPlan($this->operations())->applyTo($this->document->model());
+        $model = $this->document->model();
+        if ($model instanceof ParsedDocumentModel) {
+            $input = $model->forAnalysis();
+            $model->applyFixPlan($this->plan($input), $input->source());
+        } else {
+            $this->plan($model)->applyTo($model);
+        }
 
         return $this->document;
     }
@@ -72,15 +78,12 @@ final class DocumentFormatRunner
         return $this->style;
     }
 
-    /**
-     * @return list<Operation>
-     */
-    private function operations(): array
+    public function plan(DocumentModel $model): FixPlan
     {
         $operations = [];
 
         foreach ($this->passes as $pass) {
-            $result = $pass->format($this->document->model(), $this->style);
+            $result = $pass->format($model, $this->style);
 
             if ($result->isEmpty()) {
                 continue;
@@ -89,6 +92,6 @@ final class DocumentFormatRunner
             array_push($operations, ...$result->operations);
         }
 
-        return $operations;
+        return new FixPlan($operations);
     }
 }

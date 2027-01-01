@@ -119,9 +119,10 @@ if ($file->hasChanges()) {
 }
 ```
 
-Source ranges use original byte offsets. `toMarkdown()` preserves unchanged
-bytes, line endings, and a UTF-8 BOM. ALTO rejects an edit when it cannot apply
-it safely under the documented V1 contract.
+Lint ranges use byte offsets in the source checked by the report. When
+`fix()` or `format()` changes the source, fetch node handles again for the
+updated document. `toMarkdown()` preserves unchanged bytes, line endings,
+and a UTF-8 BOM. ALTO rejects edits it cannot apply safely.
 
 The documentation covers this in more depth: [Queries](docs/documents/queries.md)
 and [Statistics](docs/documents/statistics.md) to inspect structure and metrics;

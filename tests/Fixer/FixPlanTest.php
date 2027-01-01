@@ -124,6 +124,33 @@ final class FixPlanTest extends TestCase
         self::assertSame([$operation], $document->model()->journal()->operations());
     }
 
+    public function testApplyingPlansKeepsDisjointEditsAndSkipsAlreadyAppliedPatches(): void
+    {
+        $document = Markdown::github()->fromString("* a\n\nText   \n");
+        $model = $document->model();
+        $trailing = self::operation(9, 12, '', 'trim spaces');
+        $bullet = self::operation(0, 1, '-', 'format bullet marker');
+
+        new FixPlan([$trailing])->applyTo($model);
+        new FixPlan([$bullet, $trailing])->applyTo($model);
+
+        self::assertSame([$trailing, $bullet], $model->journal()->operations());
+        self::assertSame("- a\n\nText\n", $document->toMarkdown());
+    }
+
+    public function testSeparatePlansKeepTheFinalNewlineAfterAnInsertedLanguage(): void
+    {
+        $document = Markdown::github()->fromString('~~~');
+        $newline = self::operation(3, 3, "\n", 'final newline');
+        $language = self::operation(3, 3, 'text', 'language');
+
+        new FixPlan([$newline])->applyTo($document->model());
+        new FixPlan([$language])->applyTo($document->model());
+
+        self::assertSame([$language, $newline], $document->model()->journal()->operations());
+        self::assertSame("~~~text\n", $document->toMarkdown());
+    }
+
     public function testPlanRejectsCollisionWithAnExistingJournalPatch(): void
     {
         $document = Markdown::github()->fromString("abcd\n");

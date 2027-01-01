@@ -15,6 +15,7 @@ namespace Alto\Markdown\Fixer;
 
 use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Exception\PatchConflictException;
+use Alto\Markdown\Lint\ReportedFix;
 use Alto\Markdown\Operation\Operation;
 use Alto\Markdown\Operation\SourcePatch;
 
@@ -88,6 +89,11 @@ final readonly class FixPlan
         }
 
         foreach ($this->operations as $operation) {
+            // Reject mixed revisions before applying any part of the batch.
+            if ($operation instanceof ReportedFix) {
+                $operation->assertApplicableTo($model);
+            }
+
             $patch = $operation->toPatch($model);
 
             if (!$patch instanceof SourcePatch) {

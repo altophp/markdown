@@ -6,7 +6,7 @@ and `toArray()` turns the whole report into data any tool can read.
 
 ## Find source positions
 
-`$document->model()->source()` returns the `SourceDocument` that was linted,
+`$report->source` holds the `SourceDocument` that was linted,
 and `span(SourceRange $range): SourceSpan` gives the start and end positions
 of a range:
 
@@ -16,7 +16,7 @@ use Alto\Markdown\Markdown;
 
 $document = Markdown::gfm()->fromString("# Café\n\nVoir https://example.com\n");
 $report = $document->lint(LintConfig::none()->withRule('no-bare-urls'));
-$source = $document->model()->source();
+$source = $report->source ?? throw new \LogicException();
 
 foreach ($report as $problem) {
     $span = $source->span($problem->range);
@@ -56,9 +56,10 @@ use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Markdown;
 
 $document = Markdown::gfm()->fromString("𝄞 See https://example.com\n");
-$source = $document->model()->source();
+$report = $document->lint(LintConfig::none()->withRule('no-bare-urls'));
+$source = $report->source ?? throw new \LogicException();
 
-foreach ($document->lint(LintConfig::none()->withRule('no-bare-urls')) as $problem) {
+foreach ($report as $problem) {
     echo $source->span($problem->range)->start->column.' ';
     echo $source->lineIndex()->utf16Column($problem->range->startOffset)."\n";
 }

@@ -68,7 +68,8 @@ shows the fix at work.
 
 ## Preview the changes
 
-`diff(): Diff` compares the current source with the parsed one.
+`diff(): Diff` compares the current source with the bytes you opened,
+parsed or last saved.
 `toUnifiedString()` writes it in unified diff format:
 
 ```php
@@ -95,9 +96,8 @@ echo $document->diff()->toUnifiedString();
 
 ## Lint again after a fix
 
-`lint()` reads the source the document was parsed from, so after `fix()` the
-same object still reports the problems it had before. This is a known bug.
-Until it is fixed, parse `toMarkdown()` again to lint the fixed source:
+A fix runs one lint pass. Call `lint()` again on the same document to see
+which problems remain or appeared after the change.
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
@@ -105,10 +105,10 @@ use Alto\Markdown\Markdown;
 
 $config = LintConfig::none()->withRule('no-bare-urls');
 $document = Markdown::github()->fromString("Visit https://example.com\n");
-$document->fix($config);
 
 echo count($document->lint($config))."\n";
-echo count(Markdown::github()->fromString($document->toMarkdown())->lint($config))."\n";
+$document->fix($config);
+echo count($document->lint($config))."\n";
 ```
 
 ```text
@@ -116,8 +116,9 @@ echo count(Markdown::github()->fromString($document->toMarkdown())->lint($config
 0
 ```
 
-Parse again the same way when one fix can reveal another problem: `fix()`
-runs one lint pass, and the next pass needs the new source.
+After a fix changes the source, HTML, queries and statistics reflect the
+fixed document. Fetch [node handles](../documents/nodes.md#handle-lifetimes)
+again before making further edits.
 
 ## Overlapping fixes
 
