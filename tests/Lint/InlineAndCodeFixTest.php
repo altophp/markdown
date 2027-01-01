@@ -42,14 +42,16 @@ final class InlineAndCodeFixTest extends TestCase
         $path = $this->writeTempFile("```\necho hi\n```\n");
         $file = Markdown::github()->open($path);
 
-        $file->fix((new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text')));
-
-        $entry = $file->model()->journal()->entries()[0];
-        $range = $entry->affectedRange;
+        $config = (new LintConfig())->withRule('require-code-block-language', options: new RequireCodeBlockLanguageOptions('text'));
+        $fix = $file->lint($config)->problems[0]->fix;
+        $range = $fix?->toPatch($file->model())?->affectedRange;
         self::assertNotNull($range);
         self::assertSame(3, $range->startOffset);
         self::assertSame(3, $range->endOffset);
 
+        $file->fix($config);
+        self::assertTrue($file->lint($config)->isClean());
+        self::assertStringContainsString('class="language-text"', $file->toHtml());
         $file->save();
 
         $reparsed = Markdown::github()->open($path);

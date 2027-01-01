@@ -26,6 +26,7 @@ use Alto\Markdown\Extension\Stats\StatsContext;
 use Alto\Markdown\Extension\Stats\StatsMetric;
 use Alto\Markdown\Extension\Stats\StatsMetricDefinition;
 use Alto\Markdown\Extension\StatsExtensionInterface;
+use Alto\Markdown\Formatter\DocumentFormatRunner;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Parser\Instrumentation;
 use Alto\Markdown\Source\SourceRange;
@@ -55,12 +56,16 @@ final class PublicFormatterStatsExtensionTest extends TestCase
         self::assertSame(":::note\nBody with [link](https://example.com).\n:::\n", $fixed->toMarkdown());
 
         $formatted = $factory->fromString($source);
+        $runner = new DocumentFormatRunner($formatted, $formatted->profile()->style());
+        $plan = $runner->plan($formatted->model());
         $formatted->format();
         self::assertSame(":::note\nBody with [link](https://example.com).\n:::\n", $formatted->toMarkdown());
         self::assertSame(['lowercase callout label'], array_map(
-            static fn($entry): string => $entry->operation->describe(),
-            $formatted->model()->journal()->entries(),
+            static fn($operation): string => $operation->describe(),
+            $plan->operations(),
         ));
+        self::assertSame($fixed->toHtml(), $formatted->toHtml());
+        self::assertStringContainsString('callout-note', $formatted->toHtml());
         self::assertSame(
             $formatted->toMarkdown(),
             $factory->fromString($formatted->toMarkdown())->format()->toMarkdown(),

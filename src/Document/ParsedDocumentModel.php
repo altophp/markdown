@@ -23,16 +23,19 @@ use Alto\Markdown\Document\Handle\TapeNodeHandle;
 use Alto\Markdown\DocumentModel;
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
 use Alto\Markdown\Exception\MarkdownInternalException;
+use Alto\Markdown\Exception\PatchConflictException;
 use Alto\Markdown\Exception\StaleHandleException;
 use Alto\Markdown\Extension\Block\BlockState;
 use Alto\Markdown\Extension\DescriptionList\DescriptionListExtension;
 use Alto\Markdown\Extension\FrontMatter\FrontMatterExtension;
 use Alto\Markdown\Extension\Gfm\GfmExtension;
 use Alto\Markdown\Extension\Inline\InlineNode;
+use Alto\Markdown\Fixer\FixPlan;
 use Alto\Markdown\Node\Id\NodeId;
 use Alto\Markdown\Node\Kind\NodeKind;
 use Alto\Markdown\Node\NodeHandle;
 use Alto\Markdown\Operation\BlockInsertPosition;
+use Alto\Markdown\Operation\DisjointPatchLowerer;
 use Alto\Markdown\Operation\EditJournal;
 use Alto\Markdown\Parser\Block\BlockContentReader;
 use Alto\Markdown\Parser\Block\BlockKind;
@@ -135,6 +138,10 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
     private ?EditJournal $journal = null;
 
+    private ?self $analysis = null;
+
+    private ?SourceDocument $baseline = null;
+
     private SourceBuffer $buffer;
 
     private ParseTape $tape;
@@ -214,6 +221,67 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         return $this->journal ??= new InMemoryEditJournal();
     }
 
+    public function baseline(): SourceDocument
+    {
+        return $this->baseline ?? $this->source();
+    }
+
+    public function hasSource(SourceDocument $source): bool
+    {
+        return $this->source() === $source && $this->generation === $this->generationFloor;
+    }
+
+    public function editedBytes(): string
+    {
+        if (null === $this->journal || $this->journal->isEmpty()) {
+            return $this->source()->bytes;
+        }
+
+        return new DisjointPatchLowerer()->lower($this, $this->journal)->bytes;
+    }
+
+    /**
+     * Traversal of edited blocks can yield fragment-local offsets. Source-based
+     * passes need a tape whose ranges all refer to the same current bytes.
+     * Keep reads separate from the live workspace so handles remain usable.
+     */
+    public function forAnalysis(): self
+    {
+        if (null === $this->journal || $this->journal->isEmpty()) {
+            return $this;
+        }
+
+        $bytes = $this->editedBytes();
+        if (null === $this->analysis || $this->analysis->source()->bytes !== $bytes) {
+            $this->analysis = new self($this->prepareRebase($bytes), $this->inlineParser, $this->syntaxParser);
+        }
+
+        return $this->analysis;
+    }
+
+    /**
+     * Stage the batch on its input syntax. A conflict or failed parse must
+     * leave both the live tape and any edits made before this pass intact.
+     */
+    public function applyFixPlan(FixPlan $plan, ?SourceDocument $source): void
+    {
+        if ($plan->isEmpty()) {
+            return;
+        }
+
+        $input = $this->forAnalysis();
+        if ($source !== $input->source()) {
+            throw new PatchConflictException('The document changed while planning edits.');
+        }
+
+        $staged = new self($input->syntax, $this->inlineParser, $this->syntaxParser);
+        $plan->applyTo($staged);
+        $bytes = $staged->editedBytes();
+        if ($bytes !== $source->bytes) {
+            $this->adoptRebase($this->prepareRebase($bytes), preserveBaseline: true);
+        }
+    }
+
     public function rebase(string $bytes): void
     {
         $this->adoptRebase($this->prepareRebase($bytes));
@@ -224,9 +292,11 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         return $this->syntaxParser->parse($bytes, $this->parseOptions);
     }
 
-    public function adoptRebase(ParsedSyntax $syntax): void
+    public function adoptRebase(ParsedSyntax $syntax, bool $preserveBaseline = false): void
     {
+        $this->baseline = $preserveBaseline ? $this->baseline() : null;
         $this->adoptSyntax($syntax);
+        $this->analysis = null;
         $this->generationFloor = ++$this->generation;
         $this->inlineCache = null;
         $this->tableCellHtmlCache = null;

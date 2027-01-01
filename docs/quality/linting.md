@@ -82,12 +82,12 @@ Each `LintProblem` has these public properties:
 - `fix` (`?Operation`): the safe change that [`fix()`](fixing.md) applies, or
   `null`.
 
+`lint()` reads the current Markdown, including pending edits, fixes and
+formatting. Each report keeps the source it checked, so its positions
+remain valid for that revision even after you edit the document again.
+
 ## Limits
 
-- `lint()` reads the source that the document was parsed from. After `fix()`,
-  `format()`, or an edit, the same object still reports the old problems. To
-  lint the new source, parse `toMarkdown()` again, as
-  [Fixing](fixing.md#lint-again-after-a-fix) shows.
 - A misspelled built-in rule id throws `UnknownLintRuleException`, from
   `Alto\Markdown\Exception`, when you build the config. An extension rule id,
   such as `acme:product-name`, throws the same exception when `lint()` runs on

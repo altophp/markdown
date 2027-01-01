@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Fixed
+
+- Lint and format the current Markdown after edits. Fixes to a renamed or
+  inserted heading could previously overwrite text in an unrelated paragraph.
+- Keep HTML, queries, statistics and lint reports in sync after `fix()` and
+  `format()`. Fetch node handles again when either pass changes the source.
+  Diffs and saves still include all pending changes.
+
 ## [0.10.0] - 2026-12-29
 
 ### Changed

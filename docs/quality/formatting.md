@@ -73,11 +73,12 @@ whole source. When you run both, give them the same choices: the
 `list-marker-style` rule expects the first marker of the document, while the
 `bullet-marker` pass writes `bulletMarker`.
 
-## Limits
+## After formatting
 
-After `format()`, `lint()` on the same object reads the source parsed before
-formatting. Parse `toMarkdown()` again to lint the result, as
-[Fixing](fixing.md#lint-again-after-a-fix) shows.
+`format()` includes pending edits. You can render, query and
+[lint the result](fixing.md#lint-again-after-a-fix) on the same document.
+If formatting changed the source, fetch [node handles](../documents/nodes.md#handle-lifetimes)
+again. The changes stay in memory until you save the file.
 
 ## Go further
 

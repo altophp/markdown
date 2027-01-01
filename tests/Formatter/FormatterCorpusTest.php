@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Tests\Formatter;
 
+use Alto\Markdown\Formatter\DocumentFormatRunner;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\MarkdownFactory;
 use Alto\Markdown\Operation\DisjointPatchLowerer;
@@ -217,13 +218,18 @@ final class FormatterCorpusTest extends TestCase
     private function formatOnce(MarkdownFactory $factory, string $source): array
     {
         $document = $factory->fromString($source);
-        $document->format(new MarkdownStyle(wrapWidth: 0));
+        $style = new MarkdownStyle(wrapWidth: 0);
+        $runner = new DocumentFormatRunner($document, $style);
+        $runner->plan($document->model())->applyTo($document->model());
         $lowered = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
 
+        $formatted = $factory->fromString($source)->format($style);
+        self::assertSame($lowered->bytes, $formatted->toMarkdown());
+
         return [
-            'bytes' => $lowered->bytes,
+            'bytes' => $formatted->toMarkdown(),
             'operations' => \count($document->model()->journal()->operations()),
-            'diffEmpty' => $document->diff()->isEmpty(),
+            'diffEmpty' => $formatted->diff()->isEmpty(),
             'patches' => $lowered->patches,
             'fallbacks' => $lowered->fallbacks,
         ];

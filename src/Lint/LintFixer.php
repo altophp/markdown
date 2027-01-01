@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Markdown\Lint;
 
+use Alto\Markdown\Document\ParsedDocumentModel;
 use Alto\Markdown\Fixer\FixPlan;
 use Alto\Markdown\Fixer\FixResult;
 use Alto\Markdown\MarkdownDocument;
@@ -32,7 +33,8 @@ final readonly class LintFixer
     {
         $results = [];
 
-        foreach ((new Linter($this->config))->lint($document) as $problem) {
+        $report = (new Linter($this->config))->lint($document);
+        foreach ($report as $problem) {
             if (null === $problem->fix) {
                 continue;
             }
@@ -40,7 +42,13 @@ final readonly class LintFixer
             $results[] = new FixResult([$problem->fix]);
         }
 
-        FixPlan::fromResults($results)->applyTo($document->model());
+        $model = $document->model();
+        $plan = FixPlan::fromResults($results);
+        if ($model instanceof ParsedDocumentModel) {
+            $model->applyFixPlan($plan, $report->source);
+        } else {
+            $plan->applyTo($model);
+        }
 
         return $document;
     }

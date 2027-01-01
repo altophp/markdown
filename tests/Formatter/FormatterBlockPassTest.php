@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Markdown\Tests\Formatter;
 
 use Alto\Markdown\Exception\InvalidMarkdownArgumentException;
+use Alto\Markdown\Formatter\DocumentFormatRunner;
 use Alto\Markdown\Lint\LintConfig;
 use Alto\Markdown\Markdown;
 use Alto\Markdown\Operation\DisjointPatchLowerer;
@@ -170,7 +171,7 @@ final class FormatterBlockPassTest extends TestCase
             range(1, 2_000),
         ));
         $started = hrtime(true);
-        $formatted = $this->format($source)['bytes'];
+        $formatted = Markdown::github()->fromString($source)->format()->toMarkdown();
         $elapsed = (hrtime(true) - $started) / 1e9;
 
         self::assertSame($source, $formatted);
@@ -393,8 +394,10 @@ final class FormatterBlockPassTest extends TestCase
     private function format(string $source, ?MarkdownStyle $style = null): array
     {
         $document = Markdown::github()->fromString($source);
-        $document->format($style);
+        $runner = new DocumentFormatRunner($document, $style ?? $document->profile()->style());
+        $runner->plan($document->model())->applyTo($document->model());
         $result = new DisjointPatchLowerer()->lower($document->model(), $document->model()->journal());
+        self::assertSame($result->bytes, Markdown::github()->fromString($source)->format($style)->toMarkdown());
         $operations = array_map(
             static fn($entry): string => $entry->operation->describe(),
             $document->model()->journal()->entries(),
