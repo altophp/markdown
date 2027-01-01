@@ -161,7 +161,7 @@ final class FrontMatterSource
 
         $value = match ($raw[0]) {
             '"' => 1 === preg_match('/^"((?:[^"\\\\]|\\\\.)*)"/', $raw, $match)
-                ? stripcslashes($match[1])
+                ? self::decodeEscapes($match[1])
                 : null,
             "'" => match (true) {
                 $this->isToml() => 1 === preg_match('/^\'([^\']*)\'/', $raw, $match) ? $match[1] : null,
@@ -264,8 +264,11 @@ final class FrontMatterSource
                 }
 
                 if ($sequenceParent && ('-' === $line || str_starts_with($line, '- '))) {
-                    $value = substr($line, 1);
-                    $state = self::follow($value, [0, null]);
+                    $value = ltrim(substr($line, 1), " \t");
+                    if (1 === preg_match(self::YAML_KEY, $value, $item)) {
+                        $value = substr($value, \strlen($item[0]));
+                    }
+                    $state = self::followYaml($value);
 
                     if (0 !== $state[0] || null !== $state[1]) {
                         $open = $state;
@@ -288,7 +291,7 @@ final class FrontMatterSource
 
                 if ('<<' !== $plain) {
                     $name = match (true) {
-                        '"' === $line[0] => stripcslashes($match[1]),
+                        '"' === $line[0] => self::decodeEscapes($match[1]),
                         "'" === $line[0] => str_replace("''", "'", $match[2] ?? ''),
                         default => $plain,
                     };
@@ -297,7 +300,7 @@ final class FrontMatterSource
                 }
             }
 
-            $state = self::follow($value, [0, null]);
+            $state = $toml ? self::follow($value, [0, null]) : self::followYaml($value);
 
             if (0 !== $state[0] || null !== $state[1]) {
                 $open = $state;
@@ -324,6 +327,35 @@ final class FrontMatterSource
         if (false === $this->invalid) {
             $this->invalid = [$range, $message];
         }
+    }
+
+    /**
+     * Brackets inside a plain YAML scalar are literal text.
+     *
+     * @return array{int, ?string}
+     */
+    private static function followYaml(string $value): array
+    {
+        $first = ltrim($value, " \t")[0] ?? '';
+
+        return \in_array($first, ['[', '{', '"', "'", '&', '!'], true) ? self::follow($value, [0, null]) : [0, null];
+    }
+
+    private static function decodeEscapes(string $value): string
+    {
+        return preg_replace_callback('/\\\\(?:u[[:xdigit:]]{4}|U[[:xdigit:]]{8}|x[[:xdigit:]]{2}|.)/', static function (array $match): string {
+            $escape = $match[0];
+            if (2 === \strlen($escape)) {
+                return stripcslashes($escape);
+            }
+
+            $code = (int) hexdec(substr($escape, 2));
+            if ($code > 0x10FFFF || ($code >= 0xD800 && $code <= 0xDFFF)) {
+                return $escape;
+            }
+
+            return (string) mb_chr($code, 'UTF-8');
+        }, $value) ?? $value;
     }
 
     /**
@@ -391,7 +423,7 @@ final class FrontMatterSource
     private static function unquote(string $key): string
     {
         return match ($key[0]) {
-            '"' => stripcslashes(substr($key, 1, -1)),
+            '"' => self::decodeEscapes(substr($key, 1, -1)),
             "'" => substr($key, 1, -1),
             default => $key,
         };
