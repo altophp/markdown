@@ -26,6 +26,23 @@ use PHPUnit\Framework\TestCase;
 
 final class BlankLineAndLengthRulesTest extends TestCase
 {
+    public function testBlankLineCannotTurnAHeadingIntoIndentedCode(): void
+    {
+        $config = LintConfig::none()->withRule('blank-lines-around');
+        foreach (['    ', "\t", "   \t"] as $indent) {
+            $source = "[r]: /x\n{$indent}Heading\n===\n";
+            $document = Markdown::github()->fromString($source);
+            $report = $document->lint($config);
+            self::assertCount(1, $report);
+            self::assertNull($report->problems[0]->fix);
+            self::assertSame($source, $document->fix($config)->toMarkdown());
+            self::assertSame("<h1>Heading</h1>\n", $document->toHtml());
+        }
+
+        $document = Markdown::github()->fromString("[r]: /x\n   Heading\n===\n");
+        self::assertSame("[r]: /x\n\n   Heading\n===\n", $document->fix($config)->toMarkdown());
+    }
+
     public function testMaxLineLengthCountsCodePoints(): void
     {
         $options = new MaxLineLengthOptions(max: 10);

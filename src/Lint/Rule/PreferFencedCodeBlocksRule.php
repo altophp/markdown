@@ -62,7 +62,7 @@ final class PreferFencedCodeBlocksRule implements BlockKindFilter
             $range = $event->model->codeBlockPatchRange($event->id);
             $fix = new SourcePatchOperation(new SourcePatch(
                 $range,
-                $this->fenced($code, $this->language($context)),
+                $this->fenced($code, $this->language($context), $event->model->source()->dominantEol->value),
                 $range,
                 'convert indented code block to fenced code block',
             ));
@@ -81,7 +81,7 @@ final class PreferFencedCodeBlocksRule implements BlockKindFilter
      * The fence is one backtick longer than the longest backtick run in the
      * code, and at least three, so no code line can close it.
      */
-    private function fenced(string $code, ?string $language): string
+    private function fenced(string $code, ?string $language, string $eol): string
     {
         $longest = 2;
 
@@ -93,7 +93,9 @@ final class PreferFencedCodeBlocksRule implements BlockKindFilter
 
         $fence = str_repeat('`', $longest + 1);
 
-        return $fence . ($language ?? '') . "\n" . rtrim($code, "\n") . "\n" . $fence;
+        $content = str_replace("\n", $eol, rtrim($code, "\n"));
+
+        return $fence . ($language ?? '') . $eol . $content . $eol . $fence;
     }
 
     /**
