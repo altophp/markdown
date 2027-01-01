@@ -37,6 +37,7 @@ use Alto\Markdown\Node\NodeHandle;
 use Alto\Markdown\Operation\BlockInsertPosition;
 use Alto\Markdown\Operation\DisjointPatchLowerer;
 use Alto\Markdown\Operation\EditJournal;
+use Alto\Markdown\Operation\SourcePatch;
 use Alto\Markdown\Parser\Block\BlockContentReader;
 use Alto\Markdown\Parser\Block\BlockKind;
 use Alto\Markdown\Parser\CaseFold;
@@ -110,6 +111,11 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
      * @var array<int, array{int, array{list<string>, list<string>, list<list<string>>}}>
      */
     private array $tablePartsCache = [];
+
+    /**
+     * @var array<int, array<int, SourcePatch>> Table edits keyed by their original byte offset.
+     */
+    private array $tableEdits = [];
 
     private ParsedSyntax $syntax;
 
@@ -301,6 +307,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         $this->inlineCache = null;
         $this->tableCellHtmlCache = null;
         $this->tablePartsCache = [];
+        $this->tableEdits = [];
         $this->inlineMarkdownOverrides = [];
         $this->codeBlockOverrides = [];
         $this->frontMatterContentOverrides = [];
@@ -805,7 +812,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         $targets = [];
 
         foreach ($this->descendants($this->rootOrdinal) as $blockOrdinal) {
-            if (!$this->hasInlineContent($blockOrdinal)) {
+            if (!$this->hasInlineContent($blockOrdinal) && !$this->isSourceTable($blockOrdinal)) {
                 continue;
             }
 
@@ -907,6 +914,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         string $destination,
         ?string $title,
         ?string $imageAltText,
+        ?SourcePatch $tableEdit,
     ): NodeId {
         $inlineTape = $this->assertInlineKind($blockId, $inlineOrdinal, $expectedKind);
         $existingParts = explode("\x00", $inlineTape->payload($inlineOrdinal) ?? '', 3);
@@ -918,6 +926,10 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
             } elseif (\array_key_exists(2, $existingParts)) {
                 $payload .= "\x00" . $existingParts[2];
             }
+        }
+
+        if (null !== $tableEdit) {
+            $this->tableEdits[$blockId->ordinal][$tableEdit->range->startOffset] = $tableEdit;
         }
 
         $inlineTape->setPayload($inlineOrdinal, $payload);
@@ -1486,7 +1498,9 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
             return $cached[1];
         }
 
-        $parts = $this->blockContent->tableParts($ordinal);
+        $edits = $this->tableEdits[$ordinal] ?? [];
+        ksort($edits);
+        $parts = $this->blockContent->tableParts($ordinal, array_values($edits));
         $this->tablePartsCache[$ordinal] = [$generation, $parts];
 
         return $parts;
@@ -1511,6 +1525,14 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
     public function traversalInlineEvents(int $blockOrdinal): iterable
     {
         if (!$this->hasInlineContent($blockOrdinal)) {
+            if ($this->isSourceTable($blockOrdinal)) {
+                foreach ($this->traversalInlineChildren($this->inlineTape($blockOrdinal), 0) as $event) {
+                    if ('link' === $event[1] || 'image' === $event[1]) {
+                        yield $event;
+                    }
+                }
+            }
+
             return;
         }
 
@@ -1606,7 +1628,7 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
     private function inlineHandles(int $inlineKind): \Generator
     {
         foreach ($this->descendants($this->rootOrdinal) as $blockOrdinal) {
-            if (!$this->hasInlineContent($blockOrdinal)) {
+            if (!$this->hasInlineContent($blockOrdinal) && !$this->isSourceTable($blockOrdinal)) {
                 continue;
             }
 
@@ -1618,6 +1640,12 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
                 }
             }
         }
+    }
+
+    public function isSourceTable(int $ordinal): bool
+    {
+        return $this->tape->startOffset($ordinal) < $this->tape->endOffset($ordinal)
+            && $this->tape->kindId($ordinal) === $this->findNodeKind(GfmExtension::TABLE_KIND)?->id;
     }
 
     private function hasInlineContent(int $ordinal): bool
@@ -1867,6 +1895,11 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
     private function copyDetachedOverrides(ParsedDocumentModel $detached, int $sourceOrdinal, int $targetOrdinal): void
     {
+        if ($detached->isSourceTable($sourceOrdinal)) {
+            // The row offsets belong to the fragment, not the receiving document.
+            $this->tablePartsCache[$targetOrdinal] = [$this->tape->generation($targetOrdinal), $detached->tableParts($sourceOrdinal)];
+        }
+
         if ($detached->hasInlineContent($sourceOrdinal)) {
             $this->inlineMarkdownOverrides[$targetOrdinal] = $detached->inlineMarkdownSource($sourceOrdinal);
         }
@@ -2244,6 +2277,36 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         }
     }
 
+    /**
+     * Parse each cell independently so delimiters cannot span columns. Keep
+     * document offsets for handles, including the children of linked images.
+     */
+    private function tableInlineTape(int $ordinal): ParseTape
+    {
+        $tape = new ParseTape();
+        $root = $tape->allocate(InlineKind::ROOT, ParseTape::NONE, $this->tape->startOffset($ordinal), 0);
+        $last = ParseTape::NONE;
+        foreach ($this->blockContent->tableCellRanges($ordinal) as $range) {
+            $cell = $this->inlineParser->parse(
+                $this->buffer,
+                [[$range->startOffset, $range->endOffset, 0]],
+                $this->referenceMap,
+                $this->inlineCountBudget,
+            );
+            for ($child = $cell->firstChildOrdinal(0); ParseTape::NONE !== $child; $child = $cell->nextSiblingOrdinal($child)) {
+                $copy = $tape->copySubtreeFrom($cell, $child, $root, null, null, 0);
+                if (ParseTape::NONE === $last) {
+                    $tape->linkFirstChild($root, $copy);
+                } else {
+                    $tape->linkNextSibling($last, $copy);
+                }
+                $last = $copy;
+            }
+        }
+
+        return $tape;
+    }
+
     private function inlineTape(int $ordinal, ?InlineSourceView $source = null): ParseTape
     {
         $generation = $this->tape->generation($ordinal);
@@ -2252,6 +2315,13 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
 
         if (null !== $cached) {
             return $cached;
+        }
+
+        if ($this->isSourceTable($ordinal)) {
+            $inlineTape = $this->tableInlineTape($ordinal);
+            $cache->put($ordinal, $generation, $inlineTape);
+
+            return $inlineTape;
         }
 
         $source ??= $this->inlineSourceView($ordinal);
