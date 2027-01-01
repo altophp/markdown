@@ -56,6 +56,17 @@ final class BlockConversionFixTest extends TestCase
         self::assertSame(Markdown::github()->fromString($source)->toHtml(), Markdown::github()->fromString($fixed)->toHtml());
     }
 
+    public function testFencesAndCodeLinesUseTheDocumentLineEnding(): void
+    {
+        $config = LintConfig::none()->withRule('prefer-fenced-code-blocks');
+        foreach (["\r\n", "\r", "\n"] as $eol) {
+            $document = Markdown::github()->fromString("    a{$eol}    b{$eol}");
+            $html = $document->toHtml();
+            self::assertSame("```{$eol}a{$eol}b{$eol}```{$eol}", $document->fix($config)->toMarkdown());
+            self::assertSame($html, $document->toHtml());
+        }
+    }
+
     protected function tearDown(): void
     {
         foreach ($this->paths as $path) {

@@ -98,13 +98,17 @@ final class BlankLinesAroundRule implements AfterTraversalRule, BlockRule, Confi
             $lineStart = $lines->lineStartOffset($line);
             $lineEnd = $lineStart + strcspn($source->bytes, "\r\n", $lineStart);
             $parent = $blocks->parent($index);
-            $insertAt = new SourceRange($lines->lineStartOffset($blocks->firstLine($index)), $lines->lineStartOffset($blocks->firstLine($index)));
+            $offset = $lines->lineStartOffset($blocks->firstLine($index));
+            $insertAt = new SourceRange($offset, $offset);
+            // After a blank line, four columns of indentation can start a code block.
+            $wouldStartCode = 'indented-code' !== $event->kind->name
+                && 1 === preg_match('/\G(?: {4}| {0,3}\t)/', $source->bytes, offset: $offset);
 
             yield new LintProblem(
                 $this->id(),
                 null !== $label ? $label . ' must be preceded by a blank line.' : $previousLabel . ' must be followed by a blank line.',
                 new SourceRange($lineStart, $lineEnd),
-                null !== $parent && 'document' === $blocks->events[$parent]->kind->name
+                null !== $parent && 'document' === $blocks->events[$parent]->kind->name && !$wouldStartCode
                     ? new SourcePatchOperation(new SourcePatch($insertAt, $source->dominantEol->value, $insertAt, 'insert blank line'))
                     : null,
                 severity: $context->config->severityFor($this->id()),
