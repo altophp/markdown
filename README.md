@@ -150,7 +150,6 @@ contracts.
 - [Rendering](docs/extensions/rendering.md): control document and HTML output.
 - [Resources](docs/extensions/resources.md): resolve imported, included, and embedded content.
 - [Security](docs/security.md): define HTML, input, and resource boundaries.
-- [Errors](docs/errors.md): recover from parse, edit, resource, and file failures.
 - [Performance](docs/performance.md): choose the cheapest processing path.
 - [Compliance](docs/language/compliance.md): review supported Markdown specifications.
 - [Documentation index](docs/index.md): browse every guide.
@@ -163,10 +162,11 @@ Contributions of all kinds are welcome. Visit the
 [suggest a feature](https://github.com/altophp/markdown/issues/new), or
 [open a pull request](https://github.com/altophp/markdown/pulls).
 
-Before submitting code, run:
+To run the specification examples, clone the repository and run
+`composer install` followed by `composer test` from its root.
+Before submitting code, run the full checks.
 
 ```bash
-# Runs PHP CS Fixer, PHPStan, and PHPUnit
 composer qa
 ```
 

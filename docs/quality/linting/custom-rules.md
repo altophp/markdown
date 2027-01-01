@@ -132,7 +132,7 @@ the fixes of built-in rules.
 A config treats the qualified id like a built-in one: `withSeverity()`,
 `withoutRule()`, and `select()` accept it.
 
-## Limits and failures
+## Validate a rule
 
 Every exception on this list lives in `Alto\Markdown\Exception`:
 

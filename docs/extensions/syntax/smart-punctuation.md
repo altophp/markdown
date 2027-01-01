@@ -80,7 +80,7 @@ echo $markdown->toHtml("\"Bonjour,\" dit-elle. It's 'fine'.\n");
 
 The ellipsis and dash replacements are fixed.
 
-## Failures
+## Replacement strings
 
 An empty or invalid UTF-8 replacement throws `InvalidExtensionException`,
 from `Alto\Markdown\Exception`, when you create the policy.

@@ -209,7 +209,7 @@ default-language ?string
 
 The [rule reference](../rules.md) is generated from this registry.
 
-## Limits and failures
+## Check rule settings
 
 Every exception on this list lives in `Alto\Markdown\Exception`:
 

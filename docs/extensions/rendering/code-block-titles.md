@@ -70,7 +70,7 @@ MD);
 </figure>
 ```
 
-## Limits and failures
+## Title fallback
 
 - A missing, empty, malformed, or oversized title keeps the plain
   `<pre><code>` output.

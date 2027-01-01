@@ -36,7 +36,7 @@ Two resolvers ship with the package:
 Set origin, size, recursion, and content-type limits in the resolver, and read
 [Security](../security.md) before you resolve resources for untrusted input.
 
-## When a resource is rejected
+## Check resource paths
 
 Resolution happens while the document is parsed, so `fromString()`, `open()`,
 or `toHtml()` throws. Every exception on this list extends
@@ -81,6 +81,11 @@ Alto\Markdown\Exception\UnsupportedResourceException: Resource "notes.md" is uns
 To correct a rejected reference, check that the path is relative to the
 resolver root, uses an allowed extension, and fits the byte limit. Keep the
 root narrow while you fix the path, so untrusted references stay inside it.
-[Errors](../errors.md) covers the other exceptions of the package.
+
+Catch `ResourceResolutionException` to access the original `request`.
+Use a fallback for `ResourceNotFoundException`. For `ResourceDeniedException`
+or `UnsupportedResourceException`, check the path and the allowlist.
+`ResourceTooLargeException` gives the configured `maxBytes` and the
+resource's `actualBytes`.
 
 Next, start with [Embeds](resources/embeds.md).

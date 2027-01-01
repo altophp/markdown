@@ -52,14 +52,14 @@ stylesheet: `source-block`, `source-title`, `source-path`, `line`,
 Line numbers and highlights refer to the original file, also when `lines`
 selects a part of it.
 
-## Limits and failures
+## Directive options
 
 - A directive with invalid options, such as an unquoted title, stays as
   literal text and reads nothing.
 - The file is read once, while the document is parsed. `toMarkdown()` keeps
   the `@source` line.
 - A rejected reference throws, as
-  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  [Check resource paths](../resources.md#check-resource-paths)
   describes.
 
 ## Security

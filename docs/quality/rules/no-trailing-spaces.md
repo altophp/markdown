@@ -58,9 +58,7 @@ Trailing spaces accepted as a hard break: 0, or 2 and more. 0 reports every spac
 
 ## Configuration
 
-The PHP example above enables the rule. The same configuration in
-`alto-markdown.yaml`, the configuration file of the
-[command-line tool](https://github.com/altophp/markdown-cli), reads:
+The following YAML expresses the same rule settings as the PHP example.
 
 ```yaml
 rules:

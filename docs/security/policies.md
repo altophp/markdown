@@ -36,6 +36,10 @@ A policy is immutable: every `with` method returns a new policy.
   specifications require. Since it sanitizes nothing, keep it for input you
   fully trust and for conformance tests.
 
+`HtmlPolicy::curated()` needs the DOM extension. If rendering raises
+`Alto\Markdown\Exception\RenderException`, check the policy and the
+extensions loaded by the PHP runtime serving the page.
+
 ## Raw HTML
 
 `withRawHtml(RawHtmlPolicy $rawHtml)` sets what happens to HTML blocks and

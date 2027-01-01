@@ -82,5 +82,4 @@ response size, content type, timeouts, and credentials. Show resolved embed
 HTML only behind a sanitizer built for the allowed providers and a strict
 Content Security Policy.
 
-[Errors](../errors.md#resources) lists every resource exception. Continue with
-[Performance](../performance.md).
+See [Check resource paths](../extensions/resources.md#check-resource-paths) to inspect a reference before retrying.

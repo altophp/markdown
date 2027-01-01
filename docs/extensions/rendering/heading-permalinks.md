@@ -105,7 +105,7 @@ echo $markdown->toHtml("@toc {min: 2}\n\n## Intro\n");
 [Heading levels](heading-levels.md) change the level that `minLevel` and
 `maxLevel` filter on.
 
-## Failures
+## Heading range
 
 A level outside 1 to 6, or a `minLevel` above `maxLevel`, throws
 `InvalidExtensionException`, from `Alto\Markdown\Exception`, when you create

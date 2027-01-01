@@ -57,13 +57,44 @@ Bounded
   `withMaxSourceBytes(int $bytes)` and `withUnboundedSourceBytes()`, that
   return new options.
 
-### Catch limit failures
+### Inspect a parse limit
 
-Every limit failure extends `Alto\Markdown\Exception\ParseLimitException`,
-and each subclass names the limit it reached: `SourceSizeLimitException`,
-`BlockCountLimitException`, `InlineCountLimitException`,
-`ReferenceCountLimitException`, and `NestingLimitException`.
-[Errors](../errors.md#parse-limits) lists the values each one exposes.
+Catch `Alto\Markdown\Exception\ParseLimitException` to report which
+budget the document reached. Check the input before raising a limit.
+
+| Limit | Exception | Details |
+| --- | --- | --- |
+| Source bytes | `SourceSizeLimitException` | `maxSourceBytes` and `sourceBytes` |
+| Blocks | `BlockCountLimitException` | `maxBlockCount`, `attemptedBlockCount` and `byteOffset` |
+| Inline nodes | `InlineCountLimitException` | `maxInlineCount`, `attemptedInlineCount` and `byteOffset` |
+| References | `ReferenceCountLimitException` | `maxReferenceCount`, `attemptedReferenceCount` and `byteOffset` |
+| Nesting | `NestingLimitException` | Depth information in the message |
+
+At a request or command boundary, `MarkdownExceptionInterface` catches
+all package exceptions. This example sets a 64-byte budget and prints
+the class of the exception raised by the longer input.
+
+```php
+use Alto\Markdown\Exception\MarkdownExceptionInterface;
+use Alto\Markdown\Markdown;
+use Alto\Markdown\Parser\ParseOptions;
+
+try {
+    Markdown::github()->toHtml(
+        str_repeat('Long text. ', 10),
+        new ParseOptions(maxSourceBytes: 64),
+    );
+} catch (MarkdownExceptionInterface $exception) {
+    echo $exception::class."\n";
+}
+```
+
+```text
+Alto\Markdown\Exception\SourceSizeLimitException
+```
+
+Exceptions from application callbacks, decoders and extensions propagate
+unchanged.
 
 ## Check each boundary
 

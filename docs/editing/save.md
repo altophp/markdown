@@ -151,4 +151,10 @@ it over the target.
 `atomic: false` keeps the existing inode and its metadata, at the risk of a
 partial file after an I/O failure.
 
-Continue with [Errors](../errors.md) for every exception a save can throw.
+## Retry a save
+
+`Alto\Markdown\Exception\FileException` exposes the original `path`.
+For `FileReadException`, check that the source is a regular file and
+readable. For `FileWriteException`, check permissions and the symbolic
+link policy. Pending edits remain available. On `FileConflictException`,
+reopen the current file and reapply the changes before saving.

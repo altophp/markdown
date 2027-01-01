@@ -119,7 +119,7 @@ echo count(Markdown::github()->fromString($document->toMarkdown())->lint($config
 Parse again the same way when one fix can reveal another problem: `fix()`
 runs one lint pass, and the next pass needs the new source.
 
-## Limits and failures
+## Overlapping fixes
 
 - Two fixes whose ranges overlap throw `PatchConflictException`, from
   `Alto\Markdown\Exception`, and the document keeps its source. Built-in rules

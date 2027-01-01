@@ -110,7 +110,7 @@ echo $markdown->toHtml("Ask @ada or @octocat.\n");
 
 Definitions are tried in the order you pass them.
 
-## Limits and failures
+## Validate definitions
 
 `InvalidExtensionException`, from `Alto\Markdown\Exception`, is thrown when
 you create the definitions or the extension:

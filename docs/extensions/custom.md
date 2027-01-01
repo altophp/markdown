@@ -269,7 +269,7 @@ the values a metric may return.
 - Block syntax and document transforms: see their interfaces in
   [Extension points](extension-points.md).
 
-## Limits and failures
+## Register extensions
 
 Every exception on this list lives in `Alto\Markdown\Exception`, and `with()`
 throws it before any document is parsed:
@@ -280,6 +280,15 @@ throws it before any document is parsed:
   and a decorator that targets an unknown node kind.
 - `with()` accepts any extension name today, including one with spaces; keep
   to lowercase letters, digits, and hyphens so ids stay readable.
+
+Build the factory at application startup to check configuration early.
+When testing a custom extension, check its return values as well.
+Parser results must satisfy the block and inline contracts
+(`InvalidBlockResultException` and `InvalidInlineResultException`).
+Declare node kinds before using them (`UnknownNodeKindException`)
+and return finite numbers for statistics (`InvalidStatsResultException`).
+Check the source ranges returned by rules and passes
+(`InvalidLintResultException` and `InvalidFormatterResultException`).
 
 Extensions run as trusted PHP code: escape what you emit, and read files or
 the network only through a resolver your application injects.

@@ -57,4 +57,6 @@ match, while `all()` and `count()` walk the whole collection: reach for
 For input from users, set the parse limits of `ParseOptions` so the cost of a
 request stays bounded. [Validate](security/validate.md) lists them.
 
-Continue with [Errors](errors.md).
+If an operation raises `MarkdownInternalException`, `PatchLoweringException`,
+`SourcePatchException` or `SourcePositionException`, report the smallest
+input that reproduces the behavior.

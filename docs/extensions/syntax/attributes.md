@@ -74,7 +74,7 @@ Read the *important*{.accent} note.
 
 `new AttributesExtension()` without a policy allows `id` and `class`.
 
-## Limits and failures
+## Attribute filtering
 
 - An entry whose name is missing from `allowed` is dropped, and the other
   entries apply.

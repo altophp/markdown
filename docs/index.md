@@ -32,7 +32,6 @@ and extensions run as trusted application code.
 - [Conversion](conversion.md): produce HTML or Markdown.
 - [Security](security.md): define input, HTML, and resource boundaries.
 - [Performance](performance.md): choose the cheapest processing path.
-- [Errors](errors.md): catch recoverable failures.
 
 ## Markdown QA
 

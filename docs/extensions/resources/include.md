@@ -63,13 +63,13 @@ takes a policy that bounds the whole expansion:
 A value out of range throws `InvalidExtensionException`, from
 `Alto\Markdown\Exception`, when you create the policy.
 
-## Limits and failures
+## Include depth and cycles
 
 - A file that includes itself, directly or through others, throws
   `ResourceDeniedException` with "a recursive include cycle was detected".
 - Going past `maxDepth` throws `ResourceDeniedException` too.
 - A missing, denied, or unsupported file throws, as
-  [When a resource is rejected](../resources.md#when-a-resource-is-rejected)
+  [Check resource paths](../resources.md#check-resource-paths)
   describes.
 
 ## Security
