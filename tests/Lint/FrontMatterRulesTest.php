@@ -48,6 +48,8 @@ final class FrontMatterRulesTest extends TestCase
     public static function validCases(): iterable
     {
         yield 'no front matter' => ["# Guide\n", []];
+        yield 'plain YAML with a bracket' => ["---\ntitle: see [docs\n---\n", []];
+        yield 'plain YAML sequence item' => ["---\ntags:\n- see [docs\n---\n", []];
         yield 'valid YAML' => ["---\n# comment\ntitle: Guide\n\"quoted\": 'It''s'\n'single': x\ntags:\n  - a\n? complex\n<<: *base\nlist: [a,\n  \"b\"]\ntext: |\n  It's [open\n---\n", []];
         yield 'not a key' => ["---\ntitle: Guide\ntitle Guide\nnext Guide\n---\n", [['title Guide', 'Front matter line is not a "key: value" line.']]];
         yield 'key without a space' => ["---\ntitle:Guide\n---\n", [['title:Guide', 'Front matter line is not a "key: value" line.']]];
@@ -244,6 +246,13 @@ final class FrontMatterRulesTest extends TestCase
         yield 'same' => ["---\ntitle: Guide # comment\n---\n\n# Guide\n", []];
         yield 'different' => ["---\ntitle: Install\n---\n\n## Usage\n\n#\n\n# Installation\n\n# Install\n", $mismatch('Installation', 'Install')];
         yield 'case' => ["---\ntitle: guide\n---\n\n# Guide\n", $mismatch('Guide', 'guide')];
+        yield 'escaped YAML character' => ["---\ntitle: \"Caf\\u00e9\"\n---\n\n# Café\n", []];
+        yield 'escaped YAML byte' => ["---\ntitle: \"Caf\\xE9\"\n---\n\n# Café\n", []];
+        yield 'escaped TOML character' => ["+++\ntitle = \"\\U0001F332\"\n+++\n\n# \u{1F332}\n", []];
+        yield 'out of range' => ["---\ntitle: \"\\U00110000\"\n---\n\n# \\U00110000\n", []];
+        yield 'surrogate' => ["---\ntitle: \"\\uD800\"\n---\n\n# \\uD800\n", []];
+        yield 'escaped key' => ["---\n\"titl\\u0065\": Install\n---\n\n# Guide\n", $mismatch('Guide', 'Install')];
+        yield 'escaped backslash' => ["---\ntitle: \"Caf\\\\u00e9\"\n---\n\n# Caf\\u00e9\n", []];
         yield 'double quoted' => ["---\ntitle: \"A \\\"B\\\"\"\n---\n\n# A \"B\"\n", []];
         yield 'single quoted' => ["---\ntitle: 'It''s'\n---\n\n# It's\n", []];
         yield 'TOML literal' => ["+++\ntitle = 'A\\B'\n+++\n\n# A\\B\n", []];
