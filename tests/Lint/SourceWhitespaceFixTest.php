@@ -53,6 +53,19 @@ final class SourceWhitespaceFixTest extends TestCase
         self::assertTrue(Markdown::github()->open($path)->lint((new LintConfig())->withRule('no-trailing-spaces'))->isClean());
     }
 
+    public function testTrailingSpaceScanMovesBetweenNestedBlocksAndInlineCode(): void
+    {
+        $source = "> a   \n> b \n\n- c   \n  d \n\n```\ne   \n```\n\n**f `g   \nh`**   \ni \n";
+        $expected = "> a  \n> b\n\n- c  \n  d\n\n```\ne   \n```\n\n**f `g   \nh`**  \ni\n";
+        $config = LintConfig::none()->withRule('no-trailing-spaces');
+        $document = Markdown::github()->fromString($source);
+        $html = $document->toHtml();
+
+        self::assertSame($expected, $document->fix($config)->toMarkdown());
+        self::assertSame($html, $document->toHtml());
+        self::assertTrue($document->lint($config)->isClean());
+    }
+
     public function testNoTrailingSpacesFindsEveryLineEnding(): void
     {
         $source = "cr \rcrlf\t\r\n  \t \nmid  dle\n" . str_repeat(' ', 5000) . "x\nend   ";
