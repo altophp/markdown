@@ -78,12 +78,17 @@ foreach ([RawHtmlPolicy::Escape, RawHtmlPolicy::Strip, RawHtmlPolicy::Allow] as 
 ## URL schemes
 
 `safe()` and `curated()` allow `http`, `https`, `mailto`, and `tel`, plus
-relative paths and fragments. A Markdown link or image with any other scheme
+relative paths, fragments and scheme-relative URLs such as `//cdn.example.org/logo.png`.
+A Markdown link or image with any other scheme
 keeps its text and gets an empty destination.
 
 - `withAllowedSchemes(string ...$schemes)` replaces the list. Relative paths
   and fragments stay allowed.
 - `allowingScheme(string $scheme)` adds one scheme.
+- `withoutSchemeRelativeUrls()` rejects destinations that supply a host
+  without an explicit scheme. It turns on filtering with the current list,
+  which is empty for `spec()`. Start with `safe()` or `curated()` to keep
+  ordinary HTTPS links.
 - `allowedSchemes(): array` returns the current list.
 - `allowsUrl(string $url): bool` answers what rendering does with a URL under
   the policy. `spec()` filters nothing, so it accepts every URL.

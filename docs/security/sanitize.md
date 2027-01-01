@@ -23,6 +23,18 @@ echo Markdown::github()->toHtml(
 MathML, unsafe URLs, and unsupported attributes. The Markdown source stays as
 it was.
 
+Use `HtmlPolicy::curated()->withoutSchemeRelativeUrls()` to reject URLs
+such as `//example.org/file` in both Markdown and raw HTML. Explicit HTTPS
+links and paths such as `/docs/` still work.
+
+## Unclosed HTML
+
+An unclosed `<style>`, `<script>`, `<iframe>`, `<textarea>` or HTML comment
+can consume the rest of the fragment during HTML parsing. Removing that
+element or comment also removes the text it consumed, even across blank lines.
+For input where readers must see malformed markup and the text that follows,
+use `HtmlPolicy::safe()` to escape raw HTML.
+
 ## Requirements
 
 The curated sanitizer uses PHP's DOM extension. Without it, rendering throws

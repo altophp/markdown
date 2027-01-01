@@ -50,6 +50,41 @@ final class CuratedHtmlPolicyTest extends TestCase
         self::assertStringNotContainsString('script', $direct);
     }
 
+    public function testSchemeRelativePolicyAppliesToMarkdownAndRawHtml(): void
+    {
+        $source = <<<'MD'
+            [link](//example.org/page) ![logo](//example.org/logo.png)
+
+            <a href="//example.org/page">raw</a> <img src="//example.org/logo.png">
+
+            [local](/docs/) [web](https://example.org/)
+            MD;
+        $factory = Markdown::github();
+        $policy = HtmlPolicy::curated()->withoutSchemeRelativeUrls();
+        $options = new RenderOptions(htmlPolicy: $policy);
+        $html = $factory->toHtml($source, renderOptions: $options);
+
+        self::assertSame($html, $factory->fromString($source)->toHtml($options));
+        self::assertStringNotContainsString('//example.org/page', $html);
+        self::assertStringNotContainsString('//example.org/logo.png', $html);
+        self::assertStringContainsString('>link</a>', $html);
+        self::assertStringContainsString('>raw</a>', $html);
+        self::assertStringContainsString('href="/docs/"', $html);
+        self::assertStringContainsString('href="https://example.org/"', $html);
+    }
+
+    public function testUnclosedHtmlCanConsumeTheRestOfTheFragment(): void
+    {
+        $factory = Markdown::github();
+        $options = new RenderOptions(htmlPolicy: HtmlPolicy::curated());
+
+        foreach (['<script>', '<style>', '<iframe>', '<textarea>', '<!--'] as $opening) {
+            $source = $opening . "text\n\nafter";
+            self::assertSame('', $factory->toHtml($source, renderOptions: $options));
+            self::assertStringContainsString('after', $factory->toHtml($source));
+        }
+    }
+
     public function testCuratedPolicyBypassesGfmTagFilterBeforeFinalSanitization(): void
     {
         $html = Markdown::gfm()->toHtml(
