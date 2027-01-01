@@ -195,7 +195,7 @@ final class SyntaxHtmlRenderSource implements HtmlRenderSource
 
             $source = $this->inlineSourceView($ordinal);
             $view = $this->inlineTapeView($ordinal, $source);
-            $slugs[$ordinal] = $sequence->next(PlainText::fromInlineTape($view->buffer, $view->tape, 0));
+            $slugs[$ordinal] = $sequence->next(PlainText::fromInlineTape($view->buffer, $view->tape, 0, forHeadingSlug: true));
         }
 
         return $slugs;

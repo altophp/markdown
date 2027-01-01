@@ -1707,7 +1707,12 @@ final class ParsedDocumentModel implements DocumentModel, HtmlRenderSource
         $sequence = new GitHubSlugSequence();
 
         foreach ($this->headingOrdinals() as $ordinal) {
-            $slugs[$ordinal] = $sequence->next($this->plainText($ordinal));
+            $slugs[$ordinal] = $sequence->next(PlainText::fromInlineTape(
+                $this->inlineSourceBuffer($ordinal),
+                $this->inlineTape($ordinal),
+                0,
+                forHeadingSlug: true,
+            ));
         }
 
         return $slugs;

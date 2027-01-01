@@ -19,8 +19,10 @@ echo $markdown->toHtml("# Hello, **world!**\n\n## Hello world\n");
 
 ## Slugs
 
-The slug comes from the heading text, without markup or punctuation, and the
-prefix. Two headings with the same slug get numeric suffixes, `-1`, `-2`, in
+The slug uses the heading text, including code spans and the text between
+inline HTML tags. Tags and image descriptions contribute no text. For example,
+`Using <kbd>Ctrl</kbd>+C` gives `using-ctrlc` before the prefix is added.
+Two headings with the same slug get numeric suffixes, `-1`, `-2`, in
 document order. Slugs are allocated over the whole document, so rendering a
 part of it keeps the same IDs. Renaming a heading changes its slug, and can
 change the suffixes of later headings with the same text.

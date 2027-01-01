@@ -60,12 +60,36 @@ final class SlugIndexTest extends TestCase
         yield 'capital sharp s lowercases to sharp s' => ["\u{1E9E}", "\u{00DF}"];
         yield 'micro sign is not folded' => ["5 \u{00B5}s", "5-\u{00B5}s"];
         yield 'greek capitals' => ['ΑΒΓ', 'αβγ'];
+        yield 'final sigma' => ['ΟΔΟΣ', 'οδος'];
+        yield 'Cherokee' => ['ᎠᎡ', 'ꭰꭱ'];
         yield 'greek capital with prosgegrammeni' => ["\u{1F88}", "\u{1F80}"];
         yield 'combining marks kept' => ["Cafe\u{0301}", "cafe\u{0301}"];
         yield 'cjk' => ['日本語 テスト', '日本語-テスト'];
         yield 'superscript digits removed' => ['x² note', 'x-note'];
         yield 'non-breaking space removed' => ["a\u{00A0}b", 'ab'];
         yield 'only punctuation' => ['!!!', ''];
+    }
+
+    public function testAnchorsUseHeadingTextWithoutTagsOrImageDescriptions(): void
+    {
+        $source = <<<'MD'
+            # Using **<kbd>Ctrl</kbd>**+C
+
+            # Using Ctrl+C![icon](icon.png)
+
+            # `<kbd>`
+
+            [First](#using-ctrlc) [Second](#using-ctrlc-1) [Code](#kbd)
+            MD;
+        $factory = Markdown::github()->with(new HeadingPermalinkExtension());
+        $document = $factory->fromString($source);
+        self::assertTrue($document->lint(LintConfig::none()->withRule('no-dead-anchor'))->isClean());
+
+        $html = $factory->toHtml($source);
+        self::assertSame($html, $document->toHtml());
+        self::assertStringContainsString('id="content-using-ctrlc"', $html);
+        self::assertStringContainsString('id="content-using-ctrlc-1"', $html);
+        self::assertStringContainsString('id="content-kbd"', $html);
     }
 
     public function testDuplicateSlugsFollowGitHubSuffixes(): void
