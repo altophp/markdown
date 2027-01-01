@@ -32,7 +32,7 @@ and the options classes in `Alto\Markdown\Lint\Options`.
 ## Start from a preset
 
 - `LintConfig::none()`: no rule.
-- `LintConfig::recommended()`: the 18 rules that suit most documents.
+- `LintConfig::recommended()`: the 19 rules that suit most documents.
 - `LintConfig::all()`: all 39 built-in rules.
 
 `recommended()` leaves out rules that fit only some documents. For example,
@@ -62,6 +62,7 @@ no-dead-relative-links
 no-missing-images
 no-dead-cross-file-anchors
 list-marker-style
+paragraph-layout
 no-multiple-blank-lines
 blank-lines-around
 front-matter-valid
@@ -152,6 +153,7 @@ array is what a YAML parser returns for the `rules:` key of a file:
 
 ```php
 use Alto\Markdown\Lint\LintConfig;
+use Alto\Markdown\Lint\Options\MaxLineLengthOptions;
 use Alto\Markdown\Lint\RuleRegistry;
 
 $rules = [
@@ -172,7 +174,10 @@ foreach ($rules as $ruleId => $values) {
     }
 }
 
-var_dump($config->isEnabled('single-h1'), $config->optionsFor('max-line-length')->max);
+$options = $config->optionsFor('max-line-length');
+if ($options instanceof MaxLineLengthOptions) {
+    var_dump($config->isEnabled('single-h1'), $options->max);
+}
 ```
 
 ```text
@@ -193,7 +198,8 @@ files (`crossFile`), its options, and an example:
 ```php
 use Alto\Markdown\Lint\RuleRegistry;
 
-$rule = new RuleRegistry()->metadataFor('require-code-block-language');
+$rule = new RuleRegistry()->metadataFor('require-code-block-language')
+    ?? throw new \LogicException('Missing rule metadata.');
 
 echo $rule->category->value.': '.$rule->summary."\n";
 
